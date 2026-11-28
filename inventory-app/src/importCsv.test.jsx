@@ -10,7 +10,7 @@ const summary = res => res.rows.map(r => r.action + ':' + r.item.name + '/' + r.
 
 describe('reading a CSV file', () => {
   it('reads a file made by Export CSV, matching items already in the inventory', () => {
-    const csv = toCSV(SAMPLE_ITEMS).replace('Haversack,Senior,Equipment,2,3,11.40', 'Haversack,Senior,Equipment,9,3,12.00');
+    const csv = toCSV(SAMPLE_ITEMS).replace('Haversack,Senior,Equipment,2,pcs,3,11.40', 'Haversack,Senior,Equipment,9,pcs,3,12.00');
     const res = readImport(csv, SAMPLE_ITEMS);
     expect(res.problems).toEqual([]);
     expect(res.rows.map(r => r.action)).toEqual(['update', 'update', 'update', 'update', 'update']);
@@ -22,7 +22,8 @@ describe('reading a CSV file', () => {
 
   it('reads the template', () => {
     const res = readImport(TEMPLATE_CSV, []);
-    expect(summary(res)).toEqual(['new:Brigade Tee (M)/junior/Uniform/5/3/3500', 'new:Target Badge/senior/Badges/21/5/250']);
+    expect(summary(res)).toEqual(['new:Brigade Tee (M)/junior/Uniform/5/3/3500', 'new:Target Badge/senior/Badges/21/5/250', 'new:White Gloves/senior/Uniform/8/4/600']);
+    expect(res.rows.map(r => r.item.uom)).toEqual(['pcs', 'pcs', 'pair']);
   });
 
   it('reads a simple Item, Size, Qty list: sizes go into the name, section and category are worked out from the name', () => {
@@ -158,5 +159,12 @@ describe('Import CSV on the page', () => {
     unmount();
     render(<App store={mk('uni')} />);
     expect(screen.getByRole('button', { name: 'Import CSV' })).toBeInTheDocument();
+  });
+  it('reads a UOM column (pcs, pairs, sets, boxes) and keeps an item\'s unit when the file has none', () => {
+    const res = readImport('Item Name,Section,Category,Stock Level,UOM\r\nGloves,Senior,Uniform,4,Pairs\r\nBelt,Senior,Uniform,2,pc\r\nX,Senior,Uniform,1,dozen\r\n', []);
+    expect(res.rows.map(r => r.item.uom)).toEqual(['pair', 'pcs']);
+    expect(res.problems[0].message).toMatch(/UOM "dozen" is not pcs, pair, set or box/);
+    const kept = readImport('Item Name,Section,Category,Stock Level\r\nGloves,Senior,Uniform,9\r\n', [{ id: 'g1', name: 'Gloves', section: 'senior', category: 'Uniform', stock: 4, threshold: 0, priceSen: 0, uom: 'pair' }]);
+    expect(kept.rows[0].item.uom).toBe('pair');
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { totalSen, statusOf, formatRM, SORT_KEYS, sortDescription, SECTIONS, SECTION_LABEL, readDraft, draftOf, parseCount, draftTotal } from '../inventory.js';
+import { totalSen, statusOf, formatRM, SORT_KEYS, sortDescription, SECTIONS, SECTION_LABEL, readDraft, draftOf, parseCount, draftTotal, UOMS, uomOf, uomWord } from '../inventory.js';
 
 import StatusBadge from './StatusBadge.jsx';
 import CategoryPicker from './CategoryPicker.jsx';
@@ -67,7 +67,10 @@ function EditRow({ item, items, categories, onSave, onCancel, oneSection }) {
           onChange={set('category')} />
         {shown.category && <small className="err">{shown.category}</small>}
       </td>
-      <td data-label="Stock level" className="num"><EditInput id={p + '-stock'} field="stock" label="Stock level" value={draft.stock} error={shown.stock} mode="numeric" onChange={set('stock')} /></td>
+      <td data-label="Stock level" className="num"><EditInput id={p + '-stock'} field="stock" label="Stock level" value={draft.stock} error={shown.stock} mode="numeric" onChange={set('stock')} />
+        <select id={p + '-uom'} data-field="uom" className="input uom-pick" aria-label="Unit (UOM)" value={draft.uom || 'pcs'} onChange={e => set('uom')(e.target.value)}>
+          {UOMS.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
+        </select></td>
       <td data-label="Reorder threshold" className="num"><EditInput id={p + '-threshold'} field="threshold" label="Reorder threshold" value={draft.threshold} error={shown.threshold} mode="numeric" onChange={set('threshold')} /></td>
       <td data-label="Unit price" className="num"><EditInput id={p + '-price'} field="price" label="Unit price (RM)" value={draft.price} error={shown.price} mode="decimal" onChange={set('price')} /></td>
       <td data-label="Total value" className="num total" aria-live="polite">{(() => { const t = draftTotal(draft); return t.state === 'ok' ? formatRM(t.sen) : <span className="muted" title={t.state === 'bad' ? 'Check the ' + t.bad.join(' and ') : 'Fill in ' + t.missing.join(' and ')}>–</span>; })()}</td>
@@ -145,8 +148,8 @@ export default function InventoryTable({ items, allItems, everyItem, categories,
               <th scope="row" data-label="Item name">{it.name}</th>
               <td data-label="Section" className="col-sec">{SECTION_LABEL[it.section] || '–'}</td>
               <td data-label="Category">{it.category}</td>
-              <td data-label="Stock level" className="num">{it.stock}</td>
-              <td data-label="Reorder threshold" className="num">{it.threshold}</td>
+              <td data-label="Stock level" className="num">{it.stock} <span className="uom">{uomWord(it.stock, uomOf(it))}</span></td>
+              <td data-label="Reorder threshold" className="num">{it.threshold} <span className="uom">{uomWord(it.threshold, uomOf(it))}</span></td>
               <td data-label="Unit price" className="num">{formatRM(it.priceSen)}</td>
               <td data-label="Total value" className="num total">{formatRM(totalSen(it.stock, it.priceSen))}</td>
               <td data-label="Status"><StatusBadge status={statusOf(it.stock, it.threshold)} /></td>

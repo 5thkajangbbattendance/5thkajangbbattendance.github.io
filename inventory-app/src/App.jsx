@@ -34,6 +34,8 @@ export default function App({ store: given }) {
   const [editingId, setEditingId] = useState(null);
   const [deleteId, setDeleteId] = useState(null);
   const [notice, setNotice] = useState('');
+  const [uomBlocked, setUomBlocked] = useState(false);
+  useEffect(() => { const f = () => setUomBlocked(true); window.addEventListener('inv-uom-blocked', f); return () => window.removeEventListener('inv-uom-blocked', f); }, []);
   const [view, setView] = useState(NO_FILTERS);
   const [section, setSection] = useState('');            // '' = all sections
   const [addSection, setAddSection] = useState('');      // the add form's Section; a section tab sets it
@@ -86,6 +88,13 @@ export default function App({ store: given }) {
           <p className="banner bad" role="alert">
             <span>{saveError}</span>
             <button type="button" className="linkbtn" onClick={() => setSaveError('')}>Dismiss</button>
+          </p>
+        )}
+
+        {uomBlocked && (
+          <p className="banner bad" role="alert">
+            <span>Saved, but without the unit (pcs, pair…): the database does not know units yet. Ask the Owner to publish the latest firestore.rules in the Firebase console.</span>
+            <button type="button" className="linkbtn" onClick={() => setUomBlocked(false)}>Dismiss</button>
           </p>
         )}
 

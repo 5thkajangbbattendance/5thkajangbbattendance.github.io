@@ -225,7 +225,7 @@ describe('the app', () => {
     expect(p.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(alerts()).toEqual(['Handbook (English): Out of Stock', 'Senior Cap Badge: Low Stock', 'Haversack: Low Stock']);
     expect(p).toHaveTextContent('3 items need reordering');
-    expect(within(p).getByText('Senior Cap Badge').closest('li')).toHaveTextContent('7 in stock · reorder at 10');
+    expect(within(p).getByText('Senior Cap Badge').closest('li')).toHaveTextContent('7 pcs in stock · reorder at 10');
   });
 
   it('badges and the alert update by themselves when stock changes (edit, add, delete)', async () => {
@@ -756,9 +756,9 @@ describe('Export CSV', () => {
       { name: '=HYPERLINK("x")', section: 'primers', category: '+Gear', stock: 0, threshold: 0, priceSen: 0 },
     ]);
     expect(csv.split('\r\n')).toEqual([
-      'Item Name,Section,Category,Stock Level,Reorder Threshold,Unit Price (RM),Total Value (RM),Status',
-      '"Shirt, ""XL""",Senior,Uniform,2,3,35.50,71.00,Low Stock',
-      '"\'=HYPERLINK(""x"")",Primers,\'+Gear,0,0,0.00,0.00,Out of Stock',
+      'Item Name,Section,Category,Stock Level,UOM,Reorder Threshold,Unit Price (RM),Total Value (RM),Status',
+      '"Shirt, ""XL""",Senior,Uniform,2,pcs,3,35.50,71.00,Low Stock',
+      '"\'=HYPERLINK(""x"")",Primers,\'+Gear,0,pcs,0,0.00,0.00,Out of Stock',
       '',
     ]);
     expect(csvFilename('prejunior', new Date(2026, 10, 22))).toBe('inventory-pre-junior-2026-11-22.csv');
@@ -785,13 +785,13 @@ describe('Export CSV', () => {
     expect(names()).toEqual(['Haversack', 'Senior Cap Badge']);
     await u.click(exportBtn());
     expect(await dataRows()).toEqual([
-      'Haversack,Senior,Equipment,2,3,11.40,22.80,Low Stock',
-      'Senior Cap Badge,Senior,Badges,7,10,5.00,35.00,Low Stock',
+      'Haversack,Senior,Equipment,2,pcs,3,11.40,22.80,Low Stock',
+      'Senior Cap Badge,Senior,Badges,7,pcs,10,5.00,35.00,Low Stock',
     ]);
     expect(files[0].filename).toMatch(/^inventory-senior-/);
     await u.type(screen.getByRole('searchbox'), 'badge');
     await u.click(exportBtn());
-    expect(await dataRows()).toEqual(['Senior Cap Badge,Senior,Badges,7,10,5.00,35.00,Low Stock']);
+    expect(await dataRows()).toEqual(['Senior Cap Badge,Senior,Badges,7,pcs,10,5.00,35.00,Low Stock']);
     expect(screen.getByRole('status')).toHaveTextContent('Exported 1 row to CSV.');
   });
 

@@ -158,6 +158,8 @@ main { display: flex; flex-direction: column; gap: var(--s-5); }
 .inv tr.editing .acts .btn + .btn { margin: 6px 0 0; }
 .inv tr.editing .err { display: block; margin-top: 4px; text-align: left; white-space: normal; }
 .sec-in-name { margin-top: 6px; }
+.inv .uom { color: var(--muted, #5b6472); font-size: .86em; font-weight: 500; }
+.inv tr.editing .num .uom-pick { margin-top: 6px; text-align: left; text-align-last: left; padding-left: 8px; padding-right: 4px; max-width: 110px; }
 .sec-in-name .input { width: 100%; }
 
 /* status badges */

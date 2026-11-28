@@ -251,7 +251,8 @@ service cloud.firestore {
     function canInv() { return canWrite('inv'); }
     function wholeNum(d, k, max) { return d[k] is int && d[k] >= 0 && d[k] <= max; }
     function invItemOk(d) {
-      return d.keys().hasOnly(['name', 'section', 'category', 'stock', 'threshold', 'priceSen', 'createdAt', 'updatedAt', 'by', 'byUid'])
+      return d.keys().hasOnly(['name', 'section', 'category', 'stock', 'threshold', 'priceSen', 'uom', 'createdAt', 'updatedAt', 'by', 'byUid'])
+        && (!('uom' in d) || d.uom in ['pcs', 'pair', 'set', 'box'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.section in ['prejunior', 'junior', 'senior', 'officers', 'primers']
         && d.category is string && d.category.size() > 0 && d.category.size() <= 40

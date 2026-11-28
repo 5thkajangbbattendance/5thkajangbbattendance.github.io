@@ -58,6 +58,25 @@ export function parsePriceSen(text) {
   return Math.round(parseFloat(t) * 100);
 }
 
+/* ---------- Unit of measure (UOM): how the stock is counted ---------- */
+export const UOMS = [{ id: 'pcs', one: 'pc', many: 'pcs', label: 'pcs (pieces)' }, { id: 'pair', one: 'pair', many: 'pairs', label: 'pair' },
+  { id: 'set', one: 'set', many: 'sets', label: 'set' }, { id: 'box', one: 'box', many: 'boxes', label: 'box' }];
+export const UOM_BY_ID = Object.fromEntries(UOMS.map(u => [u.id, u]));
+export const uomOf = it => (it && UOM_BY_ID[it.uom] ? it.uom : 'pcs');
+/** "1 pc", "6 pcs", "1 pair", "3 pairs" */
+export function qtyText(n, uom) { const u = UOM_BY_ID[uom] || UOM_BY_ID.pcs; return n + ' ' + (n === 1 ? u.one : u.many); }
+export function uomWord(n, uom) { const u = UOM_BY_ID[uom] || UOM_BY_ID.pcs; return n === 1 ? u.one : u.many; }
+/** Reads "pcs", "Pieces", "pr", "Pairs", "set", "boxes"… ('' when empty, null when it is not a unit we know). */
+export function parseUom(text) {
+  const t = String(text ?? '').trim().toLowerCase().replace(/\.$/, '');
+  if (!t) return '';
+  if (/^(pc|pcs|piece|pieces|unit|units|each|ea|nos?|no)$/.test(t)) return 'pcs';
+  if (/^(pair|pairs|pr|prs)$/.test(t)) return 'pair';
+  if (/^(set|sets)$/.test(t)) return 'set';
+  if (/^(box|boxes|bx)$/.test(t)) return 'box';
+  return null;
+}
+
 /** A whole number from 0 to 100000 ("6", " 6 ", "1,000"), or NaN. */
 export function parseCount(text) {
   let t = String(text ?? '').trim();
@@ -76,6 +95,7 @@ export function readDraft(draft, items, editingId) {
   const stock = parseCount(draft.stock);
   const threshold = parseCount(draft.threshold);
   const priceSen = parsePriceSen(draft.price);
+  const uom = UOM_BY_ID[draft.uom] ? draft.uom : 'pcs';
   if (!name) errors.name = 'Enter the item name.';
   else if (name.length > 80) errors.name = 'Keep the name under 80 characters.';
   // the same name may exist once per section and category: a Brigade Tee for Pre-Junior and for Junior,
@@ -88,14 +108,14 @@ export function readDraft(draft, items, editingId) {
   if (Number.isNaN(stock)) errors.stock = 'Enter a whole number, 0 or more.';
   if (Number.isNaN(threshold)) errors.threshold = 'Enter a whole number, 0 or more.';
   if (Number.isNaN(priceSen)) errors.price = 'Enter a price such as 12.50 (up to 2 decimals).';
-  return { errors, item: { name, section, category, stock, threshold, priceSen } };
+  return { errors, item: { name, section, category, stock, threshold, priceSen, uom } };
 }
 
 export function draftOf(item) {
-  return { name: item.name, section: item.section, category: item.category, stock: String(item.stock), threshold: String(item.threshold), price: (item.priceSen / 100).toFixed(2) };
+  return { name: item.name, section: item.section, category: item.category, stock: String(item.stock), threshold: String(item.threshold), price: (item.priceSen / 100).toFixed(2), uom: uomOf(item) };
 }
 
-export const EMPTY_DRAFT = { name: '', section: '', category: '', stock: '', threshold: '', price: '' };
+export const EMPTY_DRAFT = { name: '', section: '', category: '', stock: '', threshold: '', price: '', uom: 'pcs' };
 
 /** Total for a draft while it is being typed.
     state: 'ok' (sen is the total), 'missing' (stock or price still empty) or 'bad' (one of them cannot be read). */
@@ -107,13 +127,13 @@ export function draftTotal(draft) {
   if (!pr) missing.push('unit price'); else if (Number.isNaN(p)) bad.push('unit price');
   if (bad.length) return { state: 'bad', sen: 0, bad, missing };
   if (missing.length) return { state: 'missing', sen: 0, bad, missing };
-  return { state: 'ok', sen: totalSen(s, p), stock: s, priceSen: p, bad, missing };
+  return { state: 'ok', sen: totalSen(s, p), stock: s, priceSen: p, uom: UOM_BY_ID[draft.uom] ? draft.uom : 'pcs', bad, missing };
 }
 export function draftTotalSen(draft) { return draftTotal(draft).sen; }
 
 /** The line under the total: the sum itself, or what still needs filling in or fixing. */
 export function totalHint(t) {
-  if (t.state === 'ok') return t.stock + ' × ' + formatRM(t.priceSen);
+  if (t.state === 'ok') return t.stock + ' × ' + formatRM(t.priceSen) + (t.uom && t.uom !== 'pcs' ? ' a ' + UOM_BY_ID[t.uom].one : '');
   if (t.state === 'bad') return 'Check the ' + t.bad.join(' and the ') + (t.bad.includes('unit price') ? ', e.g. 12.50' : ', e.g. 6');
   return 'Fill in the ' + t.missing.join(' and the ');
 }
@@ -229,7 +249,7 @@ export function categoryList(items) {
 
 /* ---------- Export CSV (only the rows the table is showing) ---------- */
 
-export const CSV_COLUMNS = ['Item Name', 'Section', 'Category', 'Stock Level', 'Reorder Threshold', 'Unit Price (RM)', 'Total Value (RM)', 'Status'];
+export const CSV_COLUMNS = ['Item Name', 'Section', 'Category', 'Stock Level', 'UOM', 'Reorder Threshold', 'Unit Price (RM)', 'Total Value (RM)', 'Status'];
 
 function csvCell(v) {
   let t = String(v ?? '');
@@ -242,7 +262,7 @@ function csvCell(v) {
 export function toCSV(rows) {
   const money = sen => (sen / 100).toFixed(2);
   const lines = [CSV_COLUMNS].concat(rows.map(it => [
-    it.name, SECTION_LABEL[it.section] || '', it.category, it.stock, it.threshold,
+    it.name, SECTION_LABEL[it.section] || '', it.category, it.stock, uomOf(it), it.threshold,
     money(it.priceSen), money(totalSen(it.stock, it.priceSen)), STATUS_LABEL[statusOf(it.stock, it.threshold)],
   ]));
   return lines.map(l => l.map(csvCell).join(',')).join('\r\n') + '\r\n';

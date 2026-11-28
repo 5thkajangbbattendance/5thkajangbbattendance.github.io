@@ -27,10 +27,20 @@ export function connect() {
   return h && h.me ? { ...localStore(), me: h.me } : localStore();
 }
 
-const clean = it => ({
+// Units (UOM) need the latest database rules. Until they are published, items still save, without the unit.
+let withUom = true;
+const clean = it => Object.assign({
   name: it.name, section: it.section, category: it.category,
   stock: it.stock, threshold: it.threshold, priceSen: it.priceSen,
-});
+}, withUom ? { uom: ['pcs', 'pair', 'set', 'box'].includes(it.uom) ? it.uom : 'pcs' } : {});
+function retryWithoutUom(run) {
+  return run().catch(e => {
+    if (!withUom || !e || e.code !== 'permission-denied') throw e;
+    withUom = false;
+    try { window.dispatchEvent(new CustomEvent('inv-uom-blocked')); } catch { /* old browser */ }
+    return run();
+  });
+}
 
 /** The Google Sheet's web app link, only if it is a real Apps Script link. */
 export function sheetHook(sheet) { const h = (sheet && sheet.hook) || ''; return HOOK_RE.test(h) ? h : ''; }
@@ -78,7 +88,7 @@ export function firebaseStore(h) {
   // Activity log: Parade HQ builds the entry (who, when, what changed); it goes in the same save as the change.
   const cache = new Map();
   const logTo = (b, items) => { const e = items && h.log ? h.log(items) : null; if (e) b.set(db.collection('activity').doc(), e); };
-  const FIELDS = [['name', 'Name'], ['section', 'Section'], ['category', 'Category'], ['stock', 'Stock'], ['threshold', 'Reorder level'], ['priceSen', 'Price']];
+  const FIELDS = [['name', 'Name'], ['section', 'Section'], ['category', 'Category'], ['stock', 'Stock'], ['uom', 'Unit'], ['threshold', 'Reorder level'], ['priceSen', 'Price']];
   const show = (k, v) => (v === undefined || v === null || v === '' ? '—' : k === 'priceSen' ? 'RM ' + (v / 100).toFixed(2) : String(v));
   const what = it => 'Item “' + String(it.name || '').slice(0, 50) + '”';
   const diffs = (a, b) => FIELDS.filter(([k]) => show(k, a && a[k]) !== show(k, b[k])).map(([k, f]) => ({ f, from: a ? show(k, a[k]) : '', to: show(k, b[k]) }));
@@ -111,13 +121,13 @@ export function firebaseStore(h) {
     },
     add(item) {
       const t = stamp();
-      return commit(b => b.set(db.collection(ITEMS).doc(item.id), plain({ ...clean(item), createdAt: t, updatedAt: t, by: String(me.name || '').slice(0, 80), byUid: me.uid })),
-        [{ area: 'inv', what: what(item), kind: 'add', diffs: diffs(null, item).filter(d => d.to !== '—').slice(0, 6) }]);
+      return retryWithoutUom(() => commit(b => b.set(db.collection(ITEMS).doc(item.id), plain({ ...clean(item), createdAt: t, updatedAt: t, by: String(me.name || '').slice(0, 80), byUid: me.uid })),
+        [{ area: 'inv', what: what(item), kind: 'add', diffs: diffs(null, item).filter(d => d.to !== '—').slice(0, 7) }]));
     },
     save(item) {
       const d = diffs(cache.get(item.id), item);
-      return commit(b => b.update(db.collection(ITEMS).doc(item.id), plain({ ...clean(item), updatedAt: stamp(), by: String(me.name || '').slice(0, 80), byUid: me.uid })),
-        d.length ? [{ area: 'inv', what: what(item), kind: 'edit', diffs: d }] : null);
+      return retryWithoutUom(() => commit(b => b.update(db.collection(ITEMS).doc(item.id), plain({ ...clean(item), updatedAt: stamp(), by: String(me.name || '').slice(0, 80), byUid: me.uid })),
+        d.length ? [{ area: 'inv', what: what(item), kind: 'edit', diffs: d }] : null));
     },
     remove(id) { return commit(b => b.delete(db.collection(ITEMS).doc(id)), [{ area: 'inv', what: what(cache.get(id) || { name: id }), kind: 'delete', diffs: [] }]); },
     /** Import CSV: saves in groups of 400 (a database save holds at most 500 changes), then tells the sheet once. */

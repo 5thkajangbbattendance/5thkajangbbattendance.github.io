@@ -3,13 +3,14 @@
 // Accepts the file Export CSV makes (so a download can be edited in Excel or Google Sheets and uploaded again),
 // a file made from the template, and simpler lists such as "Item, Size, Qty". Columns are found by their names,
 // in any order; Total Value, Status and other extra columns are ignored, because they are worked out.
-import { SECTIONS, SECTION_LABEL, CATEGORIES, canonicalCategory, parseCount, parsePriceSen, newId } from './inventory.js';
+import { SECTIONS, SECTION_LABEL, CATEGORIES, canonicalCategory, parseCount, parsePriceSen, newId, parseUom } from './inventory.js';
 
 export const MAX_ROWS = 2000;
-export const TEMPLATE_COLUMNS = ['Item Name', 'Section', 'Category', 'Stock Level', 'Reorder Threshold', 'Unit Price (RM)'];
+export const TEMPLATE_COLUMNS = ['Item Name', 'Section', 'Category', 'Stock Level', 'UOM', 'Reorder Threshold', 'Unit Price (RM)'];
 export const TEMPLATE_CSV = TEMPLATE_COLUMNS.join(',') + '\r\n'
-  + 'Brigade Tee (M),Junior,Uniform,5,3,35.00\r\n'
-  + 'Target Badge,Senior,Badges,21,5,2.50\r\n';
+  + 'Brigade Tee (M),Junior,Uniform,5,pcs,3,35.00\r\n'
+  + 'Target Badge,Senior,Badges,21,pcs,5,2.50\r\n'
+  + 'White Gloves,Senior,Uniform,8,pair,4,6.00\r\n';
 
 const ALIASES = {
   name: ['item name', 'item', 'name', 'item / description', 'description'],
@@ -18,6 +19,7 @@ const ALIASES = {
   category: ['category', 'type'],
   stock: ['stock level', 'stock', 'qty', 'quantity', 'in stock', 'count'],
   threshold: ['reorder threshold', 'reorder at', 'reorder level', 'threshold', 'reorder', 'minimum', 'min'],
+  uom: ['uom', 'unit', 'units', 'unit of measure', 'u/m', 'u.o.m.', 'measure'],
   price: ['unit price (rm)', 'unit price', 'price (rm)', 'price', 'u/price', 'unit cost (rm)', 'unit cost', 'cost'],
 };
 const norm = s => String(s ?? '').replace(/^\uFEFF/, '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -93,7 +95,7 @@ export function readImport(text, existingItems, opts = {}) {
   let cols = mapColumns(all[0].cells), body = all.slice(1);
   if (cols.name === undefined) {
     // no header row: take the columns in the order Export CSV writes them
-    cols = { name: 0, section: 1, category: 2, stock: 3, threshold: 4, price: 5 };
+    cols = parseUom(all[0].cells[4]) ? { name: 0, section: 1, category: 2, stock: 3, uom: 4, threshold: 5, price: 6 } : { name: 0, section: 1, category: 2, stock: 3, threshold: 4, price: 5 };
     body = all;
     if (all[0].cells.length < 2) return { rows, notes, problems: [{ line: 1, message: 'No "Item Name" column found. Download the template to see the columns to use.' }], columns: {}, needs };
     notes.push('There is no header row, so the columns are read in the Export CSV order: Item Name, Section, Category, Stock Level, Reorder Threshold, Unit Price.');
@@ -140,12 +142,15 @@ export function readImport(text, existingItems, opts = {}) {
     const priceSen = priceText === '' ? 0 : parsePriceSen(priceText);
     if (Number.isNaN(priceSen)) return bad('Unit price "' + priceText + '" is not a price such as 12.50.');
 
+    let uom;
+    if (cols.uom !== undefined) { const ut = cell(r, 'uom'); uom = parseUom(ut); if (uom === null) return bad('UOM "' + ut + '" is not pcs, pair, set or box.'); }
     const item = { name, section, category, stock, threshold, priceSen };
+    if (uom) item.uom = uom;
     const k = keyOf(item);
     if (seen.has(k)) return bad('Same item as line ' + seen.get(k) + ' (' + name + ', ' + SECTION_LABEL[section] + ', ' + category + '); only the first is used.');
     seen.set(k, r.line);
     const old = existing.get(k);
-    rows.push({ line: r.line, item: old ? { ...old, ...item } : { id: newId(), ...item }, action: old ? (onExisting === 'skip' ? 'skip' : 'update') : 'new', existing: old || null });
+    rows.push({ line: r.line, item: old ? { ...old, ...item } : { id: newId(), uom: 'pcs', ...item }, action: old ? (onExisting === 'skip' ? 'skip' : 'update') : 'new', existing: old || null });
   });
   return { rows, problems, notes, columns: cols, needs };
 }

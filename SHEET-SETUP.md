@@ -9,7 +9,7 @@ Parade HQ is still where changes are made. The spreadsheet is a copy: anything t
 | Summary | Total items, units in stock, total inventory value, low stock and out of stock items, and when it last copied |
 | Inventory | Laid out like the page: a band for each section (Pre-Junior, Junior, Senior, Officers, Primers), a heading for each category (Uniform, Used Uniform, Badges, Books, Equipment…), then each item with stock, reorder level, unit price, total value and status (green, amber or red) |
 | Reorder | Every Low Stock and Out of Stock item, most urgent first |
-| All items | One plain row per item (section, category, stock, reorder threshold, prices, status, when it last changed and by whom), for sorting, filters or Excel |
+| All items | One plain row per item (section, category, stock, unit (UOM), reorder threshold, prices, status, when it last changed and by whom), for sorting, filters or Excel |
 
 ## Before you start: publish the database rules
 

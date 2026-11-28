@@ -1,4 +1,4 @@
-import { statusOf, SECTION_LABEL } from '../inventory.js';
+import { statusOf, SECTION_LABEL, uomOf, uomWord } from '../inventory.js';
 import StatusBadge from './StatusBadge.jsx';
 
 /** Every Low Stock and Out of Stock item, worked out from the saved stock levels. Out of Stock first. */
@@ -30,7 +30,7 @@ export default function ReorderAlert({ items, scope }) {
                 <span>{SECTION_LABEL[it.section]} · {it.category}</span>
               </div>
               <div className="al-n">
-                <b>{it.stock}</b> in stock<span> · reorder at {it.threshold}</span>
+                <b>{it.stock}</b> {uomWord(it.stock, uomOf(it))} in stock<span> · reorder at {it.threshold}</span>
               </div>
               <StatusBadge status={status} />
             </li>

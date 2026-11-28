@@ -1,4 +1,4 @@
-import { SECTIONS } from '../inventory.js';
+import { SECTIONS, UOMS } from '../inventory.js';
 import CategoryPicker from './CategoryPicker.jsx';
 
 // The fields a person fills in. Total Value and Status are never typed: they are worked out.
@@ -7,6 +7,7 @@ const FIELDS = [
   { key: 'section', label: 'Section', select: true },
   { key: 'category', label: 'Category', picker: true },
   { key: 'stock', label: 'Stock level', placeholder: '0', mode: 'numeric' },
+  { key: 'uom', label: 'Unit (UOM)', uom: true },
   { key: 'threshold', label: 'Reorder threshold', placeholder: '0', mode: 'numeric' },
   { key: 'price', label: 'Unit price (RM)', placeholder: '0.00', mode: 'decimal' },
 ];
@@ -27,6 +28,10 @@ export default function ItemFields({ idPrefix, draft, errors, categories, onChan
             {f.picker ? (
               <CategoryPicker key={'cat' + round} id={id} value={draft.category} categories={categories} invalid={!!err} describedBy={err ? id + '-err' : undefined}
                 onChange={v => onChange({ ...draft, category: v }, 'category')} />
+            ) : f.uom ? (
+              <select {...common} value={draft.uom || 'pcs'}>
+                {UOMS.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
+              </select>
             ) : f.select ? (
               <select {...common}>
                 <option value="" disabled>Choose…</option>

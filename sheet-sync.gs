@@ -178,11 +178,11 @@ function writeAll_(ss, items) {
   colourStatus_(ss.getSheetByName('Reorder'), 6, urgent);
 
   // All items: one plain row per item, for sorting, filters or Excel
-  tab_(ss, 'All items', ['Item Name', 'Section', 'Category', 'Stock Level', 'Reorder Threshold', 'Unit Price (RM)', 'Total Value (RM)', 'Status', 'Last changed', 'Changed by'],
+  tab_(ss, 'All items', ['Item Name', 'Section', 'Category', 'Stock Level', 'UOM', 'Reorder Threshold', 'Unit Price (RM)', 'Total Value (RM)', 'Status', 'Last changed', 'Changed by'],
     items.map(function (it) {
-      return [it.name, sectionLabel(it.section), it.category, +it.stock || 0, +it.threshold || 0, rm(+it.priceSen || 0), rm(totalSen(it)), STATUS[statusOf(it)], stamp(it.updatedAt), it.by || ''];
-    }), { 6: MONEY, 7: MONEY, 9: STAMP });
-  colourStatus_(ss.getSheetByName('All items'), 8, items);
+      return [it.name, sectionLabel(it.section), it.category, +it.stock || 0, it.uom || 'pcs', +it.threshold || 0, rm(+it.priceSen || 0), rm(totalSen(it)), STATUS[statusOf(it)], stamp(it.updatedAt), it.by || ''];
+    }), { 7: MONEY, 8: MONEY, 10: STAMP });
+  colourStatus_(ss.getSheetByName('All items'), 9, items);
 
   OLD_TABS.forEach(function (n) { var sh = ss.getSheetByName(n); if (sh && ss.getSheets().length > 1) ss.deleteSheet(sh); });
   TABS.forEach(function (n, i) { var sh = ss.getSheetByName(n); if (sh) { ss.setActiveSheet(sh); ss.moveActiveSheet(i + 1); } });
