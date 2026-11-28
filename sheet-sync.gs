@@ -27,7 +27,7 @@ var TABS = ['Summary', 'Inventory', 'Reorder', 'All items'];
 var OLD_TABS = ['Stock', 'Stock list', 'Owed to officers', 'Collected', 'Stock in', 'Sold & issued', 'Member payments', 'Repayments'];
 
 var MONEY = '"RM "#,##0.00', STAMP = 'd mmm yyyy, h:mm am/pm';
-var SECTIONS = [['prejunior', 'Pre-Junior'], ['junior', 'Junior'], ['senior', 'Senior'], ['officers', 'Officers'], ['primers', 'Primers']];
+var SECTIONS = [['prejunior', 'Pre-Junior'], ['junior', 'Junior'], ['senior', 'Senior'], ['officers', 'Officers'], ['primers', 'Primers'], ['general', 'General (Company)']];
 var CATEGORIES = ['Uniform', 'Used Uniform', 'Badges', 'Books', 'Equipment'];
 var STATUS = { ok: 'In Stock', low: 'Low Stock', out: 'Out of Stock' };
 var COLOURS = { navy: '#1f3a8a', band: '#16275e', group: '#e3e9fb', groupInk: '#1f3a8a', ink: '#1f2937', white: '#ffffff',

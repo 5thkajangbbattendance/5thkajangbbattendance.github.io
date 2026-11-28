@@ -17,6 +17,7 @@ export const SECTIONS = [
   { id: 'senior', label: 'Senior' },
   { id: 'officers', label: 'Officers' },
   { id: 'primers', label: 'Primers' },
+  { id: 'general', label: 'General (Company)' },   // company-wide items, such as the company shirt
 ];
 export const SECTION_LABEL = Object.fromEntries(SECTIONS.map(s => [s.id, s.label]));
 const SECTION_RANK = Object.fromEntries(SECTIONS.map((s, i) => [s.id, i]));
@@ -172,7 +173,7 @@ function sortValue(it, key) {
   }
 }
 
-const DIR_WORDS = { text: ['A to Z', 'Z to A'], number: ['low to high', 'high to low'], status: ['most urgent first', 'least urgent first'], section: ['Pre-Junior first', 'Primers first'] };
+const DIR_WORDS = { text: ['A to Z', 'Z to A'], number: ['low to high', 'high to low'], status: ['most urgent first', 'least urgent first'], section: ['Pre-Junior first', 'General first'] };
 /** "Unit Price, low to high" */
 export function sortDescription(key, dir) {
   const w = DIR_WORDS[key] || (SORT_KEYS[key].text ? DIR_WORDS.text : DIR_WORDS.number);

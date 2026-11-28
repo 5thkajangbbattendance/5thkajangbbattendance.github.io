@@ -52,7 +52,7 @@ describe('reading a CSV file', () => {
     expect(res.rows.map(r => r.item.name)).toEqual(['Good Tee', 'Second Tee']);
     expect(res.rows[1].item).toMatchObject({ stock: 0, threshold: 0, priceSen: 0 });       // empty numbers are 0
     expect(res.problems).toEqual([
-      { line: 3, message: '"Cubs" is not a section. Use Pre-Junior, Junior, Senior, Officers or Primers.' },
+      { line: 3, message: '"Cubs" is not a section. Use Pre-Junior, Junior, Senior, Officers, Primers or General.' },
       { line: 4, message: 'Stock "2.5" is not a whole number from 0 to 100000.' },
       { line: 5, message: 'Unit price "abc" is not a price such as 12.50.' },
       { line: 6, message: 'No item name.' },
@@ -166,5 +166,11 @@ describe('Import CSV on the page', () => {
     expect(res.problems[0].message).toMatch(/UOM "dozen" is not pcs, pair, set or box/);
     const kept = readImport('Item Name,Section,Category,Stock Level\r\nGloves,Senior,Uniform,9\r\n', [{ id: 'g1', name: 'Gloves', section: 'senior', category: 'Uniform', stock: 4, threshold: 0, priceSen: 0, uom: 'pair' }]);
     expect(kept.rows[0].item.uom).toBe('pair');
+  });
+  it('reads General (Company) for company-wide items, also written "Company" or "General"', () => {
+    const res = readImport('Item Name,Section,Category,Stock Level\r\nCompany Shirt (M),General (Company),Uniform,10\r\nLanyard,Company,Equipment,5\r\nFlag,general,Equipment,1\r\n', []);
+    expect(res.problems).toEqual([]);
+    expect(res.rows.map(r => r.item.section)).toEqual(['general', 'general', 'general']);
+    expect(readImport('Item Name,Category,Stock Level\r\nCompany Polo,Uniform,3\r\n', []).rows[0].item.section).toBe('general');
   });
 });

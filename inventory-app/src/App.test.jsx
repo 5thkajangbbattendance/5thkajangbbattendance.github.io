@@ -497,8 +497,8 @@ describe('sections', () => {
 
   it('has the five sections, each sample item belongs to one, and the tabs count them', () => {
     render(<App />);
-    expect([...sectionSelect().options].map(o => o.textContent)).toEqual(['Choose…', 'Pre-Junior', 'Junior', 'Senior', 'Officers', 'Primers']);
-    expect(tabs()).toEqual(['All sections5', 'Pre-Junior0', 'Junior1', 'Senior4', 'Officers0', 'Primers0']);
+    expect([...sectionSelect().options].map(o => o.textContent)).toEqual(['Choose…', 'Pre-Junior', 'Junior', 'Senior', 'Officers', 'Primers', 'General (Company)']);
+    expect(tabs()).toEqual(['All sections5', 'Pre-Junior0', 'Junior1', 'Senior4', 'Officers0', 'Primers0', 'General (Company)0']);
     expect(rows().map(r => cell(r, 'Section').textContent)).toEqual(['Junior', 'Senior', 'Senior', 'Senior', 'Senior']);
   });
 
@@ -557,7 +557,7 @@ describe('sections', () => {
     await addItem(u, 'Officer Lanyard', 'officers', '10', '2', '5', 'Equipment');
     expect(screen.getByText('Officer Lanyard added to Officers. Choose the Officers tab to see it.')).toBeInTheDocument();
     expect(names()).toEqual(['Primer Polo Tee']);
-    expect(tabs()).toEqual(['All sections7', 'Pre-Junior0', 'Junior1', 'Senior4', 'Officers1', 'Primers1']);
+    expect(tabs()).toEqual(['All sections7', 'Pre-Junior0', 'Junior1', 'Senior4', 'Officers1', 'Primers1', 'General (Company)0']);
     await u.click(tab('Officers'));
     expect(names()).toEqual(['Officer Lanyard']);
     expect(sectionSelect()).toHaveValue('officers');
@@ -589,7 +589,7 @@ describe('sections', () => {
     await u.selectOptions(sel, 'officers');
     await u.click(within(editRow()).getByRole('button', { name: 'Save' }));
     expect(names()).not.toContain('Haversack');
-    expect(tabs()).toEqual(['All sections5', 'Pre-Junior0', 'Junior1', 'Senior3', 'Officers1', 'Primers0']);
+    expect(tabs()).toEqual(['All sections5', 'Pre-Junior0', 'Junior1', 'Senior3', 'Officers1', 'Primers0', 'General (Company)0']);
     expect(kpi('low')).toBe('1');
     await u.click(tab('Officers'));
     expect(names()).toEqual(['Haversack']);

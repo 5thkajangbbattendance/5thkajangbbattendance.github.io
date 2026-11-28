@@ -56,6 +56,7 @@ function mapColumns(header) {
 export function sectionFrom(text) {
   const n = norm(text).replace(/[\s_-]+/g, '');
   if (!n) return '';
+  if (/^(general|company|generalcompany|general\(company\)|companywide|all|allsections|common)$/.test(n)) return 'general';
   const hit = SECTIONS.find(s => s.id === n || norm(s.label).replace(/[\s_-]+/g, '') === n || norm(s.label).replace(/[\s_-]+/g, '') === n + 's');
   return hit ? hit.id : null;           // null = written but not a section
 }
@@ -67,6 +68,7 @@ export function guessSection(name) {
   if (/^senior\b/.test(n)) return 'senior';
   if (/^officers?\b/.test(n)) return 'officers';
   if (/^primers?\b/.test(n)) return 'primers';
+  if (/^company\b/.test(n)) return 'general';
   return '';
 }
 /** "Used …" → Used Uniform, "… badge" → Badges, handbooks → Books. Empty when unclear. */
@@ -120,7 +122,7 @@ export function readImport(text, existingItems, opts = {}) {
 
     const secText = cell(r, 'section');
     let section = sectionFrom(secText);
-    if (section === null) return bad('"' + secText + '" is not a section. Use Pre-Junior, Junior, Senior, Officers or Primers.');
+    if (section === null) return bad('"' + secText + '" is not a section. Use Pre-Junior, Junior, Senior, Officers, Primers or General.');
     if (!section) section = guessSection(name) || defaultSection;
     if (!section) { needs.section = true; return bad('No section for "' + name + '". Add a Section column or choose one for these rows below.'); }
 

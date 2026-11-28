@@ -254,7 +254,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['name', 'section', 'category', 'stock', 'threshold', 'priceSen', 'uom', 'createdAt', 'updatedAt', 'by', 'byUid'])
         && (!('uom' in d) || d.uom in ['pcs', 'pair', 'set', 'box'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 80
-        && d.section in ['prejunior', 'junior', 'senior', 'officers', 'primers']
+        && d.section in ['prejunior', 'junior', 'senior', 'officers', 'primers', 'general']
         && d.category is string && d.category.size() > 0 && d.category.size() <= 40
         && wholeNum(d, 'stock', 100000) && wholeNum(d, 'threshold', 100000) && wholeNum(d, 'priceSen', 100000000)
         && shortText(d, 'createdAt', 40) && shortText(d, 'updatedAt', 40) && shortText(d, 'by', 80)
