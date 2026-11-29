@@ -851,18 +851,40 @@ p,li,dd,.lead{text-wrap:pretty}
 .act-q{grid-column:span 2}
 @media (max-width:700px){.act-q{grid-column:1 / -1}}
 .act-reset{margin-top:8px;min-height:32px}
-.sm-hist{margin-top:18px}
-.smh-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}
-.smh{padding:14px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
-.smh:first-child{border-top:0}
-.smh-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.smh-note{color:var(--ink-2);font-style:italic}
-.smh p{margin:0}
-.smh-d summary{cursor:pointer;font-size:var(--text-sm);font-weight:600;color:var(--accent-text)}
-.smh-d p{margin-top:6px}
-.smh-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
-.smh-acts select{width:auto;min-width:150px}
-.smh-more{display:flex;justify-content:center;margin-top:8px}
+.linkbtn{background:none;border:0;padding:0 2px;min-height:32px;font:inherit;font-size:var(--text-sm);font-weight:700;color:var(--accent-text);text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:flex-start}
+.linkbtn:hover{text-decoration-thickness:2px}
+.sm-tabs{margin:-4px 0 4px}
+.sm-tabs .seg{display:inline-flex}
+.sm-hist{display:flex;flex-direction:column;gap:14px}
+.smh-tools{gap:6px}
+.smh-tools p{margin:0}
+.smh-card{position:relative;gap:12px;border-left:5px solid var(--mc,var(--line-strong));--mc:var(--u);--mbg:var(--u-bg);--mbd:var(--u-bd)}
+.smh-card[data-s="P"]{--mc:var(--p);--mbg:var(--p-bg);--mbd:var(--p-bd)} .smh-card[data-s="L"]{--mc:var(--lt);--mbg:var(--lt-bg);--mbd:var(--lt-bd)} .smh-card[data-s="H"]{--mc:var(--hd);--mbg:var(--hd-bg);--mbd:var(--hd-bd)} .smh-card[data-s="E"]{--mc:var(--lv);--mbg:var(--lv-bg);--mbd:var(--lv-bd)} .smh-card[data-s="A"]{--mc:var(--a);--mbg:var(--a-bg);--mbd:var(--a-bd)}
+.smh-head{display:flex;align-items:center;gap:12px}
+.smh-badge{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:1.05rem;color:var(--mc);background:var(--mbg);border:1px solid var(--mbd)}
+.smh-title{flex:1;min-width:0}
+.smh-title h3{margin:0;font-size:var(--text-lg,1.1rem)}
+.smh-title p{margin:2px 0 0;color:var(--muted);font-size:var(--text-sm)}
+.smh-when{flex:none;color:var(--muted);font-size:var(--text-sm);white-space:nowrap}
+.smh-note{display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;border-radius:10px;background:var(--surface-2);color:var(--ink-2);font-size:var(--text-sm)}
+.smh-note svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.smh-row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:start}
+.smh-k{color:var(--muted);font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding-top:6px}
+.smh-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.smh-chips .chip{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:var(--text-sm);font-weight:600}
+.pchip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 10px 2px 3px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:var(--text-sm)}
+.pchip .av{width:24px;height:24px;font-size:.62rem}
+.pchip.hit{border-color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent-text);font-weight:700}
+.smh-meta{margin:0;color:var(--muted);font-size:var(--text-sm)}
+.smh-meta b{color:var(--ink-2)}
+.smh-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:12px;border-top:1px solid var(--line)}
+.smh-acts .smh-k{padding-top:0}
+.smh-marks{display:flex;gap:6px}
+.smh-marks .mk{min-width:46px;min-height:40px;padding:0 10px}
+.smh-marks .mk:disabled{opacity:1;cursor:default}
+.smh-undo{margin-left:auto}
+.smh-more{display:flex;justify-content:center}
+@media (max-width:560px){.smh-row{grid-template-columns:1fr;gap:4px}.smh-k{padding-top:0}.smh-undo{margin-left:0}.smh-marks .mk{min-width:40px;padding:0 6px}}
 button.act-area{border:0;cursor:pointer;font-family:inherit}
 button.act-area:hover{filter:brightness(.95);text-decoration:underline}
 .act-name{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
@@ -1982,13 +2004,15 @@ ACT.revoke=function(b){
 };
 
 /* ---------- Set Marks ---------- */
-var SM={s:'P',dates:null,sel:{},f:'all',from:'',to:'',note:'',hq:'',hn:10};
+var SM={s:'P',dates:null,sel:{},f:'all',from:'',to:'',note:'',hq:'',hn:10,tab:'set',open:{}};
 function smShown(){return roll().filter(function(p){return SM.f==='all'||groupOf(p)===SM.f;});}
 VIEWS.set=function(){
   if(!SM.dates) SM.dates=[D];
   var nSel=Object.keys(SM.sel).filter(function(k){return SM.sel[k]&&ST.people[k];}).length;
   var offs=SM.dates.filter(function(d){return paradeStatus(d)==='off';}).length, usable=SM.dates.length-offs;
-  view.innerHTML=head('Set Marks','Mark many people across several dates at once. Parade-off dates are left alone.')+
+  var nb=smBatches().length, tabs='<div class="sm-tabs">'+segHTML('smTab',[['set','Set marks'],['hist','History'+(nb?' ('+nb+')':'')]],SM.tab)+'</div>';
+  if(SM.tab==='hist'){view.innerHTML=head('Set Marks','Look back at what was set, change a whole batch at once, or undo it.')+tabs+smHistoryCard();return;}
+  view.innerHTML=head('Set Marks','Mark many people across several dates at once. Parade-off dates are left alone.')+tabs+
     
     '<section class="card"><p class="eyebrow">Mark as</p>'+segHTML('smS',MARKS.map(function(k){return [k,MCODE[k]+' · '+MSHORT[k]];}),SM.s)+'</section>'+
     '<section class="card"><p class="eyebrow">Dates</p><div class="grid2"><div class="field"><span>Add date</span><div class="row-btns"><input class="input" type="date" id="smOne" style="flex:1" aria-label="Date to add"><button class="btn" data-act="smAddOne">Add</button></div></div>'+
@@ -1998,9 +2022,9 @@ VIEWS.set=function(){
       segHTML('smF',[['all','All'],['officers','Officers'],['primers','Primers'],['helper','Helper'],['sq1','Squad 1'],['sq2','Squad 2'],['sq3','Squad 3'],['sq4','Squad 4']],SM.f)+
       '<div class="pick">'+smShown().map(function(p){return '<button type="button" data-act="smTog" data-p="'+esc(p.id)+'" aria-pressed="'+(!!SM.sel[p.id])+'"><span><b>'+esc(p.name)+'</b><small>'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</small></span></button>';}).join('')+'</div></section>'+
     '<section class="card"><label class="field"><span>Note <i>(optional)</i></span><input class="input" id="smNote" data-input="smNote" maxlength="120" placeholder="e.g. School exam leave, Camp" value="'+esc(SM.note)+'"></label></section>'+
-    '<button class="btn primary block" data-act="smApply"'+(nSel&&usable?'':' disabled')+'>Set '+plural(nSel,'person','people')+' as '+STATUS[SM.s]+' on '+plural(usable,'date')+'</button>'+
-    smHistoryCard();
+    '<button class="btn primary block" data-act="smApply"'+(nSel&&usable?'':' disabled')+'>Set '+plural(nSel,'person','people')+' as '+STATUS[SM.s]+' on '+plural(usable,'date')+'</button>';
 };
+ACT.smTab=function(b){SM.tab=b.dataset.v;render();window.scrollTo(0,0);};
 ON.smNote=function(t){SM.note=t.value;};
 /* ---------- Set Marks history: every "Set" is kept together, so it can be looked up, changed or undone later ---------- */
 function smBatches(){
@@ -2017,31 +2041,40 @@ function smHistoryCard(){
   var all=smBatches(), q=SM.hq.trim().toLowerCase();
   var list=q?all.filter(function(b){return b.people.some(function(pid){var p=ST.people[pid];return p&&(p.name+' '+dispName(p)).toLowerCase().indexOf(q)>=0;})||String(b.note).toLowerCase().indexOf(q)>=0;}):all;
   var shown=list.slice(0,SM.hn);
-  return '<section class="card sm-hist" id="smHist"><div class="card-h"><div><h2>History</h2><p class="card-s">Every time you press Set, the marks are kept together here. Change them all at once, or delete to put the marks back to what they were before.</p></div></div>'+
-    (all.length?'<label class="field"><span>Find a name</span><span class="searchbox">'+ICON.search+'<input class="input" type="search" id="smHq" data-input="smHq" value="'+esc(SM.hq)+'" placeholder="Name or note…"></span></label>':'')+
-    '<div id="smHistList">'+smHistList(shown,list.length,q)+'</div></section>';
+  return '<div class="sm-hist" id="smHist">'+
+    (all.length?'<section class="card smh-tools"><label class="field"><span>Find a name or note</span><span class="searchbox">'+ICON.search+'<input class="input" type="search" id="smHq" data-input="smHq" value="'+esc(SM.hq)+'" placeholder="e.g. Daniel, exam leave…"></span></label><p class="small muted" id="smhCount">'+(q?list.length+' of ':'')+plural(all.length,'batch','batches')+'</p></section>':'')+
+    '<div id="smHistList">'+smHistList(shown,list.length,q)+'</div></div>';
 }
+function smAgo(iso){var t=Date.parse(iso);if(isNaN(t))return '';var m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return plural(h,'hour')+' ago';var d=Math.round(h/24);return d<8?plural(d,'day')+' ago':fmtDate(klNow(new Date(t)).date);}
 function smHistList(shown,total,q){
-  if(!shown.length) return '<p class="empty">'+(q?'No Set Marks for “'+esc(q)+'”.':'Nothing yet. Marks you set from now on appear here.')+'</p>';
-  return '<ul class="smh-list">'+shown.map(function(b){
-    var names=b.people.map(function(pid){var p=ST.people[pid];return p?p.name:'(removed)';}), hit=q?names.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}):[];
-    var st=b.status.length===1?pill(b.status[0]):'<span class="pill m-U">Mixed</span>';
-    return '<li class="smh"><div class="smh-top">'+st+'<b>'+plural(b.people.length,'person','people')+' · '+plural(b.dates.length,'date')+'</b>'+(b.note?'<span class="smh-note">“'+esc(b.note)+'”</span>':'')+'</div>'+
-      '<p class="small muted">Set by '+esc(b.firstBy||'—')+' · '+esc(fmtStamp(b.at))+(b.lastAt!==b.at&&b.lastBy?' · changed by '+esc(b.lastBy)+' '+esc(fmtStamp(b.lastAt)):'')+'</p>'+
-      (hit.length?'<p class="small">Includes <b>'+esc(hit.join(', '))+'</b></p>':'')+
-      '<details class="smh-d"><summary>Names and dates</summary><p class="small"><b>Dates:</b> '+b.dates.map(function(d){return esc(fmtDate(d));}).join(', ')+'</p><p class="small"><b>People:</b> '+esc(names.join(', '))+'</p></details>'+
-      '<div class="smh-acts"><label class="sr" for="smhTo-'+esc(b.id)+'">Change all to</label><select class="input" id="smhTo-'+esc(b.id)+'">'+MARKS.map(function(k){return '<option value="'+k+'"'+(b.status.length===1&&b.status[0]===k?' selected':'')+'>'+MCODE[k]+' · '+MSHORT[k]+'</option>';}).join('')+'</select>'+
-        '<button type="button" class="btn sm" data-act="smhEdit" data-id="'+esc(b.id)+'">Change all</button><button type="button" class="btn sm danger" data-act="smhDel" data-id="'+esc(b.id)+'">'+ICON.x+'Delete</button></div></li>';
-  }).join('')+'</ul>'+(total>shown.length?'<div class="smh-more"><button type="button" class="btn sm" data-act="smhMore">Show more ('+(total-shown.length)+')</button></div>':'');
+  if(!shown.length) return '<section class="card smh-empty"><p class="empty">'+(q?'No batches for “'+esc(q)+'”.':'Nothing here yet. When you press Set on the Set marks tab, the batch appears here so you can change or undo it later.')+'</p>'+(q?'':'<div><button type="button" class="btn sm" data-act="smTab" data-v="set">Go to Set marks</button></div>')+'</section>';
+  return shown.map(function(b){
+    var one=b.status.length===1?b.status[0]:'', open=!!SM.open[b.id];
+    var ppl=b.people.map(function(pid){return ST.people[pid]||{id:pid,name:'(removed)'};}), qq=q?ppl.filter(function(p){return (p.name+' '+dispName(p)).toLowerCase().indexOf(q)>=0;}):[];
+    var showP=open?ppl:ppl.slice(0,8);
+    return '<section class="card smh-card" data-s="'+(one||'U')+'">'+
+      '<div class="smh-head"><span class="smh-badge" aria-hidden="true">'+(one?MCODE[one]:'±')+'</span>'+
+        '<div class="smh-title"><h3>'+(one?esc(STATUS[one]):'Mixed marks')+'</h3><p>'+plural(b.people.length,'person','people')+' · '+plural(b.dates.length,'parade')+'</p></div>'+
+        '<time class="smh-when" datetime="'+esc(b.lastAt)+'" title="'+esc(fmtStamp(b.lastAt))+'">'+esc(smAgo(b.lastAt))+'</time></div>'+
+      (b.note?'<p class="smh-note">'+ICON.notices+'<span>'+esc(b.note)+'</span></p>':'')+
+      '<div class="smh-row"><span class="smh-k">Parades</span><div class="smh-chips">'+b.dates.map(function(d){return '<span class="chip">'+esc(DAYS_FULL[dowOf(d)].slice(0,3)+' '+fmtDate(d))+'</span>';}).join('')+'</div></div>'+
+      '<div class="smh-row"><span class="smh-k">People</span><div class="smh-chips">'+showP.map(function(p){var hit=qq.indexOf(p)>=0;return '<span class="pchip'+(hit?' hit':'')+'">'+avatar(p.name,'xs')+esc(p.name)+'</span>';}).join('')+
+        (ppl.length>8?'<button type="button" class="linkbtn" data-act="smhOpen" data-id="'+esc(b.id)+'">'+(open?'Show fewer':'+'+(ppl.length-8)+' more')+'</button>':'')+'</div></div>'+
+      '<p class="smh-meta">Set by <b>'+esc(b.firstBy||'—')+'</b> · '+esc(fmtStamp(b.at))+(b.lastAt!==b.at&&b.lastBy?' · changed by <b>'+esc(b.lastBy)+'</b> '+esc(fmtStamp(b.lastAt)):'')+'</p>'+
+      '<div class="smh-acts"><span class="smh-k">Change all to</span><div class="smh-marks" role="group" aria-label="Change every mark in this batch">'+MARKS.map(function(k){return '<button type="button" class="mk" data-act="smhTo" data-id="'+esc(b.id)+'" data-v="'+k+'" data-s="'+k+'" aria-pressed="'+(one===k)+'"'+(one===k?' disabled':'')+' title="Change all to '+esc(STATUS[k])+'"><b class="mk-c">'+MCODE[k]+'</b></button>';}).join('')+'</div>'+
+        '<button type="button" class="btn sm danger smh-undo" data-act="smhDel" data-id="'+esc(b.id)+'">'+ICON.left+'Undo</button></div>'+
+    '</section>';
+  }).join('')+(total>shown.length?'<div class="smh-more"><button type="button" class="btn" data-act="smhMore">Show more ('+(total-shown.length)+')</button></div>':'');
 }
-ON.smHq=function(t){SM.hq=t.value;SM.hn=10;var all=smBatches(),q=SM.hq.trim().toLowerCase();var list=q?all.filter(function(b){return b.people.some(function(pid){var p=ST.people[pid];return p&&(p.name+' '+dispName(p)).toLowerCase().indexOf(q)>=0;})||String(b.note).toLowerCase().indexOf(q)>=0;}):all;$('#smHistList').innerHTML=smHistList(list.slice(0,SM.hn),list.length,q);};
+ACT.smhOpen=function(b){SM.open[b.dataset.id]=!SM.open[b.dataset.id];render();};
+ON.smHq=function(t){SM.hq=t.value;SM.hn=10;var all=smBatches(),q=SM.hq.trim().toLowerCase();var list=q?all.filter(function(b){return b.people.some(function(pid){var p=ST.people[pid];return p&&(p.name+' '+dispName(p)).toLowerCase().indexOf(q)>=0;})||String(b.note).toLowerCase().indexOf(q)>=0;}):all;$('#smHistList').innerHTML=smHistList(list.slice(0,SM.hn),list.length,q);var c=$('#smhCount');if(c)c.textContent=(q?list.length+' of ':'')+plural(all.length,'batch','batches');};
 ACT.smhMore=function(){SM.hn+=20;render();};
 function smhFind(id){return smBatches().filter(function(b){return b.id===id;})[0];}
-ACT.smhEdit=function(b){
-  var bt=smhFind(b.dataset.id); if(!bt) return; var to=$('#smhTo-'+bt.id).value;
+ACT.smhTo=function(b){
+  var bt=smhFind(b.dataset.id); if(!bt) return; var to=b.dataset.v;
   var ok=bt.marks.filter(function(m){var p=ST.people[m.pid];return p&&canMark(p,m.date);}), change=ok.filter(function(m){return m.s!==to;});
   if(!change.length){toast('These marks are already '+STATUS[to]+'.');return;}
-  confirmBox('Change '+plural(change.length,'mark')+'?','<p>Every mark in this Set Marks becomes <b>'+STATUS[to]+'</b>: '+plural(bt.people.length,'person','people')+' on '+plural(bt.dates.length,'date')+'.'+(ok.length<bt.marks.length?' '+plural(bt.marks.length-ok.length,'mark')+' you are not allowed to change '+(bt.marks.length-ok.length===1?'is':'are')+' left as '+(bt.marks.length-ok.length===1?'it is':'they are')+'.':'')+'</p>','Change all').then(function(go){
+  confirmBox('Change all to '+STATUS[to]+'?','<p>'+plural(change.length,'mark')+' in this batch become <b>'+MCODE[to]+' · '+STATUS[to]+'</b>: '+plural(bt.people.length,'person','people')+' on '+plural(bt.dates.length,'date')+'.'+(ok.length<bt.marks.length?' '+plural(bt.marks.length-ok.length,'mark')+' you are not allowed to change '+(bt.marks.length-ok.length===1?'is':'are')+' left as '+(bt.marks.length-ok.length===1?'it is':'they are')+'.':'')+'</p>','Change all').then(function(go){
     if(!go) return;
     writeMarks(change.map(function(m){return {date:m.date,pid:m.pid,s:to,set:bt.id,prev:m.prev===undefined?'U':m.prev,note:m.note,setAt:m.setAt,setBy:m.setBy};})).then(function(n){toast('Changed '+plural(n,'mark')+' to '+STATUS[to]);render();},function(e){toast(e.message);});
   });
@@ -2049,9 +2082,9 @@ ACT.smhEdit=function(b){
 ACT.smhDel=function(b){
   var bt=smhFind(b.dataset.id); if(!bt) return;
   var ok=bt.marks.filter(function(m){var p=ST.people[m.pid];return p&&canMark(p,m.date);});
-  confirmBox('Delete this Set Marks?','<p>The '+plural(ok.length,'mark')+' go back to what they were before'+(bt.note?' (“'+esc(bt.note)+'”)':'')+'. People who had no mark become Unmarked. The Changes page keeps a record.</p>','Delete','danger').then(function(go){
+  confirmBox('Undo this batch?','<p>The '+plural(ok.length,'mark')+' go back to what they were before'+(bt.note?' (“'+esc(bt.note)+'”)':'')+'. People who had no mark become Unmarked. The Changes page keeps a record.</p>','Undo','danger').then(function(go){
     if(!go) return;
-    writeMarks(ok.map(function(m){return {date:m.date,pid:m.pid,s:m.prev&&m.prev!==m.s?m.prev:'U'};})).then(function(n){toast(n?'Deleted. '+plural(n,'mark')+' put back':'Nothing to put back');render();},function(e){toast(e.message);});
+    writeMarks(ok.map(function(m){return {date:m.date,pid:m.pid,s:m.prev&&m.prev!==m.s?m.prev:'U'};})).then(function(n){toast(n?'Undone. '+plural(n,'mark')+' put back':'Nothing to put back');render();},function(e){toast(e.message);});
   });
 };
 ACT.smS=function(b){SM.s=b.dataset.v;render();};
@@ -2071,7 +2104,7 @@ ACT.smApply=function(){
   var ids=Object.keys(SM.sel).filter(function(k){return SM.sel[k]&&ST.people[k];}), dates=SM.dates.filter(function(d){return paradeStatus(d)!=='off';}), skipped=SM.dates.length-dates.length;
   confirmBox('Set marks?','<p>Mark <b>'+plural(ids.length,'person','people')+'</b> as <b>'+STATUS[SM.s]+'</b> on <b>'+plural(dates.length,'date')+'</b>.'+(skipped?' '+plural(skipped,'parade-off date')+' will be left alone.':'')+' Existing marks on those dates are replaced.</p>','Set marks').then(function(ok){
     if(!ok) return; var e=[], setId='S'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); dates.forEach(function(d){ids.forEach(function(id){e.push({date:d,pid:id,s:SM.s,set:setId,note:SM.note.trim()});});});
-    writeMarks(e).then(function(n){toast(n?'Saved '+plural(n,'mark')+'. It is in History below.':'Nothing changed. Those marks were already set.');SM.sel={};SM.note='';render();},function(er){toast(er.message);});
+    writeMarks(e).then(function(n){toast(n?'Saved '+plural(n,'mark')+'. You can change or undo it under History.':'Nothing changed. Those marks were already set.');SM.sel={};SM.note='';render();},function(er){toast(er.message);});
   });
 };
 
