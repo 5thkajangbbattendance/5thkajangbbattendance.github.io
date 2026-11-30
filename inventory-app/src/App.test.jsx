@@ -834,3 +834,40 @@ describe('viewItems', () => {
     expect(JSON.stringify(SAMPLE_ITEMS)).toBe(before);
   });
 });
+
+describe('Add an item button', () => {
+  it('keeps the form folded until "Add an item" is pressed, then Close folds it again', async () => {
+    globalThis.INV_ADD_OPEN = false;
+    try {
+      const u = userEvent.setup();
+      render(<App />);
+      expect(screen.queryByLabelText('Item name')).toBeNull();
+      const open = screen.getByRole('button', { name: 'Add an item' });
+      expect(open).toHaveAttribute('aria-expanded', 'false');
+      await u.click(open);
+      expect(screen.getByLabelText('Item name')).toHaveFocus();
+      await u.type(screen.getByLabelText('Item name'), 'Lanyard');
+      await u.selectOptions(screen.getByLabelText('Section', { selector: 'select' }), 'senior');
+      await pickCategory(u, 'Equipment');
+      await u.type(screen.getByLabelText('Stock level'), '5');
+      await u.type(screen.getByLabelText('Reorder threshold'), '1');
+      await u.type(screen.getByLabelText('Unit price (RM)'), '2.00');
+      await u.click(screen.getByRole('button', { name: 'Add item' }));
+      expect(screen.getAllByText(/Lanyard added to Senior/).length).toBeGreaterThan(0);
+      expect(screen.getByLabelText('Item name')).toBeInTheDocument();          // stays open for the next item
+      await u.click(screen.getByRole('button', { name: 'Close' }));
+      expect(screen.queryByLabelText('Item name')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Add an item' })).toHaveFocus();
+    } finally { globalThis.INV_ADD_OPEN = true; }
+  });
+  it('Escape closes the form', async () => {
+    globalThis.INV_ADD_OPEN = false;
+    try {
+      const u = userEvent.setup();
+      render(<App />);
+      await u.click(screen.getByRole('button', { name: 'Add an item' }));
+      await u.keyboard('{Escape}');
+      expect(screen.queryByLabelText('Item name')).toBeNull();
+    } finally { globalThis.INV_ADD_OPEN = true; }
+  });
+});

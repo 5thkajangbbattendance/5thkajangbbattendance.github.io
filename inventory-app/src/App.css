@@ -84,6 +84,11 @@ main { display: flex; flex-direction: column; gap: var(--s-5); }
 
 /* ---------- add form ---------- */
 .add-form { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr) minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); align-items: start; }
+.add-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-3); }
+.add-bar .added { flex: 1 1 240px; }
+.add-open svg, .add-close svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; }
+.add-open { gap: 8px; min-height: 46px; padding: 0 20px; }
+.add-close { gap: 6px; }
 .add-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .total-preview { margin: 0; display: flex; align-items: baseline; gap: 6px var(--s-3); flex-wrap: wrap; color: var(--ink-2); font-size: var(--t-body); }
 .total-preview strong { font-family: var(--fn); font-size: 1.375rem; font-weight: 700; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -274,6 +279,7 @@ main { display: flex; flex-direction: column; gap: var(--s-5); }
   .kpi-v { font-size: 1.625rem; }
   .kpi-l { min-height: 3em; }   /* when titles wrap, keep the numbers in line across a row */
   .add-form { grid-template-columns: 1fr; gap: var(--s-3); }
+  .add-bar .add-open { width: 100%; justify-content: center; }
   .add-foot .btn { width: 100%; }
   .tools-sum .export, .tools-sum .import { margin-left: 0; flex: 1 1 140px; }
   .imp-opts { grid-template-columns: 1fr; }
