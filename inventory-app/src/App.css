@@ -62,6 +62,9 @@ main { display: flex; flex-direction: column; gap: var(--s-5); }
 
 /* ---------- section tabs ---------- */
 .sections { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.sections-pick { display: none; }
+.sections-pick span { font-size: var(--t-label); font-weight: 700; color: var(--ink-2); }
+.sections-pick select { width: 100%; min-height: 48px; font-weight: 600; }
 .sections button { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 40px; padding: 0 14px; border-radius: var(--r-ctl); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); font-size: .875rem; font-weight: 700; cursor: pointer; }
 .sections button:hover { border-color: var(--acc-text); }
 .sections button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -265,9 +268,8 @@ main { display: flex; flex-direction: column; gap: var(--s-5); }
 
 /* small phones (down to 375px wide, about 340px inside Parade HQ) */
 @media (max-width: 560px) {
-  .sections { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .sections::-webkit-scrollbar { display: none; }
-  .sections button { flex: none; }
+  .sections { display: none; }
+  .sections-pick { display: flex; flex-direction: column; gap: 6px; }
   .kpi { padding: var(--s-3) 14px; }
   .kpi-v { font-size: 1.625rem; }
   .kpi-l { min-height: 3em; }   /* when titles wrap, keep the numbers in line across a row */
