@@ -278,7 +278,12 @@ function call_(url, opt, token) {
   opt = opt || {}; opt.muteHttpExceptions = true; opt.headers = token ? { Authorization: 'Bearer ' + token } : {};
   var res = UrlFetchApp.fetch(url, opt), code = res.getResponseCode();
   if (code === 404) return null;
-  if (code === 403) throw new Error('This Parade HQ login cannot see the Inventory page. Use a login with the Uniform duty (or Owner, Admin, Parade Commander or Squad Leader), and check the latest database rules are published.');
+  if (code === 403) {
+    var who = PropertiesService.getUserProperties().getProperty('username');
+    who = who ? 'The login "' + who + '"' : 'This Parade HQ login';
+    if (opt.method === 'patch') throw new Error(who + ' can see Inventory but is not allowed to change it, so the sheet cannot save that it updated. In Parade HQ > Staff, give this login a role with Inventory set to Change (or use Inventory > Connect to Parade HQ with another login, such as the Owner).');
+    throw new Error(who + ' is not allowed to see Inventory any more (it may have been switched off, deleted, or its roles changed). In Parade HQ > Staff, give it a role with Inventory set to Change, or use Inventory > Connect to Parade HQ with another login, such as the Owner. Also check the latest database rules are published.');
+  }
   if (code === 401) { CacheService.getUserCache().remove('idToken'); throw new Error('The sign-in expired. It will retry at the next update.'); }
   if (code >= 300) throw new Error('Parade HQ database error ' + code + ': ' + res.getContentText().slice(0, 200));
   return JSON.parse(res.getContentText() || '{}');
