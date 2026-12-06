@@ -752,6 +752,11 @@ p,li,dd,.lead{text-wrap:pretty}
 .datebar .ibtn:hover,.datebar .icon-btn:hover{background:var(--surface-2);color:var(--ink)}
 .datebar .btn.sm{min-height:36px;border-radius:7px}
 @media (pointer:coarse){.datebar{padding:2px}.datebar .ibtn,.datebar .icon-btn{width:44px;height:44px;min-width:44px;min-height:44px}.datebar .btn.sm{min-height:44px}.datebar input{height:44px}}
+/* every browser (including older iPhone Safari): the arrows never draw their own border or button shape, and nothing pokes out of the box */
+.datebar{box-sizing:border-box;overflow:hidden;isolation:isolate}
+.datebar>button,.datebar>.ibtn,.datebar>.icon-btn{-webkit-appearance:none;appearance:none;border:0 !important;box-shadow:none !important;background:transparent;margin:0;flex:none;display:inline-grid;place-items:center;padding:0;box-sizing:border-box}
+.datebar>button:focus-visible{outline:2px solid var(--ring,var(--accent));outline-offset:-2px}
+.datebar>b{flex:1;text-align:center;white-space:nowrap}
 /* order photos: payment proof, collection checklist, handover photos */
 .od-photos{gap:14px}
 .od-photos .od-status-h{flex-wrap:wrap}
