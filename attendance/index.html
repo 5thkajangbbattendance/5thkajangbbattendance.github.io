@@ -825,6 +825,52 @@ p,li,dd,.lead{text-wrap:pretty}
 .role-form .rf-sec{display:flex;flex-direction:column;gap:2px;padding-top:6px;border-top:1px solid var(--line)}
 .role-form h3{margin:6px 0 0;font-size:var(--text-base)}
 .role-form p{margin:0 0 6px}
+.pm-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pm-set .field{margin:0}
+@media (max-width:560px){.pm-set{grid-template-columns:1fr 1fr}}
+.pm-sum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--text-sm);color:var(--muted);margin:4px 0}
+.pm-sum b{color:var(--ink);font-size:var(--text-md,1rem)}
+.pm-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pm-all{display:flex;gap:6px;padding:8px 10px;background:var(--surface-2,var(--surface));border-bottom:1px solid var(--line)}
+.pm-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer}
+.pm-all+.pm-row{border-top:0}
+.pm-row input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.pm-n{flex:1;min-width:0;display:flex;flex-direction:column}
+.pm-n small{color:var(--muted);font-size:var(--text-xs,.75rem)}
+.pm-mv{display:inline-flex;align-items:center;gap:4px;flex:none}
+.pm-mv svg{width:14px;height:14px;color:var(--muted)}
+.pm-mv .tag{margin:0}
+@media (max-width:480px){.pm-row{flex-wrap:wrap}.pm-mv{margin-left:28px}}
+.pm-more{margin-top:10px}
+.pm-more summary{cursor:pointer;font-weight:600;font-size:var(--text-sm)}
+.dy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px;margin-top:12px}
+.dy-card .card-h h2{font-size:1.02rem}
+.dy-card .card-s{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.dy-first{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.dy-dl{margin:0;display:grid;gap:0}
+.dy-r{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:7px 0;border-top:1px dashed var(--line);align-items:start}
+.dy-r:first-child{border-top:0}
+.dy-r dt{font-size:var(--text-sm);color:var(--muted);font-weight:600;padding-top:3px}
+.dy-r dd{margin:0;display:flex;flex-wrap:wrap;gap:4px}
+.dy-n{display:inline-flex;align-items:center;min-height:26px;padding:3px 9px;line-height:1.3;border-radius:8px;background:var(--surface-3,var(--surface));font-size:var(--text-sm);font-weight:600}
+.dy-n.me{background:var(--accent);color:var(--on-accent,#fff)}
+.dy-note{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--surface-2,var(--surface));font-size:var(--text-sm);white-space:pre-wrap}
+.dy-card .row-btns{margin-top:12px}
+.dy-f{border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;margin:0}
+.dy-f legend{font-weight:700;padding:0 6px}
+.dy-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.dy-c{position:relative;display:inline-flex}
+.dy-c input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.dy-c span{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);font-size:var(--text-sm);font-weight:600;color:var(--muted)}
+.dy-c input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+.dy-c input:focus-visible+span{outline:2px solid var(--ring);outline-offset:1px}
+.dy-tr{margin-bottom:8px}
+.dy-f .input{width:100%}
+.dy-strip{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:var(--text-sm)}
+.dy-strip>svg{width:18px;height:18px;flex:none;color:var(--accent)}
+.dy-strip span{flex:1;min-width:0}
+.dy-strip em{font-style:normal;font-weight:700;color:var(--accent);flex:none}
+.dy-you{color:var(--accent)}
 .perm-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 0;border-top:1px dashed var(--line)}
 .perm-row:first-of-type{border-top:0}
 .pr-t{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}
@@ -1109,6 +1155,11 @@ function bbSeed(today){
   db['config/rosterIndex']=idx;
   people.forEach(function(id,k){var p=db['people/'+id];if(p.section==='members'&&k%5!==4)p.division=['sr','jr','sr','pj'][k%4];}); /* sample BB sections; a few left unset */
   db['config/org']={orgName:"The 5th Kajang Boys' Brigade Company",code:'5THKJBB',est:'2020'};
+  (function(){var t=new Date().toISOString().slice(0,10),dw=new Date(t+'T00:00:00Z').getUTCDay(),sat=new Date(Date.parse(t)+((6-dw+7)%7)*864e5).toISOString().slice(0,10),nx=new Date(Date.parse(sat)+7*864e5).toISOString().slice(0,10),pv=new Date(Date.parse(sat)-7*864e5).toISOString().slice(0,10);
+    var off=people.filter(function(id){return db['people/'+id].section!=='members';}).map(function(id){var p=db['people/'+id],ab={Captain:'Capt.',Lieutenant:'Lt.',Officer:'Offr.',Primer:'Pmr.',Helper:'Hlpr.'};return (ab[p.rank]?ab[p.rank]+' ':'')+String(p.name).toUpperCase();});
+    db['duties/'+sat]={slots:{opening:[off[0]],devotion:[off[1]],drill:[off[2],off[3]],games:[off[4]],closing:[off[0]]},note:'Please come by 2:15 pm. Bring the flag stand.',updatedAt:new Date().toISOString(),updatedBy:'Owner'};
+    db['duties/'+nx]={slots:{opening:[off[2]],drill:[off[1]]},note:'',updatedAt:new Date().toISOString(),updatedBy:'Owner'};
+    db['duties/'+pv]={slots:{opening:[off[3]],devotion:[off[0]],drill:[off[2]],games:[off[1]],closing:[off[3]]},note:'',updatedAt:new Date().toISOString(),updatedBy:'Owner'};})();
   db['config/owner']={uid:'demo-owner'};
   (function(){var at=function(h){return new Date(Date.now()-h*3600000).toISOString();};
     [[30,'demo-web','Website',[{area:'web',what:'Site details',kind:'edit',diffs:[{f:'Phone',from:'012-345 6789',to:'012-888 1234'}]}]],
@@ -1206,6 +1257,7 @@ var ICON={
   command:I+'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
   desk:I+'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',
   members:I+'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>',
+  duty:I+'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="9" cy="15" r="1.5"/><path d="M13 15h4"/></svg>',
   set:I+'<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>',
   report:I+'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
   year:I+'<path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>',
@@ -1250,6 +1302,7 @@ var PAGES=[
   {id:'desk',label:'Parade Desk',short:'Desk',who:['owner','admin','commander']},
   {id:'members',label:'Members',short:'Members',who:['owner','admin','leader']},
   {id:'set',label:'Set Marks',short:'Set',who:['owner','admin']},
+  {id:'duty',label:'Duty roster',short:'Duty',who:['owner','admin','commander','leader']},
   {id:'report',label:'Report',short:'Report',who:['owner','admin']},
   {id:'year',label:'Year Record',short:'Year',who:['owner','admin']},
   {id:'dates',label:'Calendar',short:'Dates',who:['owner','admin','commander','leader']},
@@ -1427,7 +1480,7 @@ var Auth={
 };
 
 /* ---------- state ---------- */
-var ST={activity:{},actCfg:null,roles:{},org:{},people:{},parades:{},staff:{},register:{},services:{},csgroups:{},cshours:{},changes:[],posts:{},enquiries:{},site:{},team:{},orders:{},uniformItems:{},uniCfg:null,rounds:{},forms:{},notices:{},responses:{},recentResp:{}};
+var ST={duties:{},activity:{},actCfg:null,roles:{},org:{},people:{},parades:{},staff:{},register:{},services:{},csgroups:{},cshours:{},changes:[],posts:{},enquiries:{},site:{},team:{},orders:{},uniformItems:{},uniCfg:null,rounds:{},forms:{},notices:{},responses:{},recentResp:{}};
 var ME=null, D=today(), ready=false, got={}, unsubs=[], pendingRender=false, VIEWS={};
 /* ---------- roles & permissions ----------
    A login's access is {read,write,see,mark}: the areas it can see and change, and the attendance groups it can see and mark.
@@ -1504,6 +1557,7 @@ var PAGE_OK={
   desk:function(){return ['officers','primers','helper'].some(sees);},
   members:function(){return ['sq1','sq2','sq3','sq4'].some(sees);},
   set:function(){return canEdit('run');},
+  duty:function(){return seesAny()||canEdit('run');},
   report:function(){return can('reports');}, year:function(){return can('reports');},
   changes:function(){return can('changes');},
   activity:function(){return can('activity');},
@@ -1569,6 +1623,7 @@ function startSubs(){
   unsubs.push(Store.sub('staff',function(m){ST.staff=m;var mine=m[ME.uid];if(!mine&&MODE==='firebase'&&ready&&ME.duty!=='owner'){Auth.signOut().then(function(){location.reload();});return;}if(mine&&MODE==='firebase'){if(mine.active===false){Auth.signOut().then(function(){location.reload();});return;}var changed=mine.duty!==ME.duty||(mine.squad||null)!==ME.squad||accKey(mine.access)!==accKey(ME.access);ME.name=mine.name;ME.roles=mine.roles||null;if(changed&&ready){toast('Your access was changed. Reloading…');setTimeout(function(){location.reload();},1200);return;}}
   else if(mine&&ME.uid!=='demo-owner'&&ME.duty!=='owner'){var ch2=accKey(mine.access)!==accKey(ME.access)||(mine.roles||[]).join()!==(ME.roles||[]).join();ME.access=mine.access||null;ME.roles=mine.roles||null;if(ch2&&ready){buildNav();route();}}onData('staff');}));
   if(can('roster')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
+  if(seesAny()||canEdit('run')) unsubs.push(Store.sub('duties',function(m){ST.duties=m;onData('duties');}));
   if(can('web')){
     unsubs.push(Store.sub('posts',function(m){ST.posts=m;onData('posts');}));
     unsubs.push(Store.sub('team',function(m){ST.team=m;onData('team');}));
@@ -1708,8 +1763,8 @@ function lastSaturday(){var b=(dowOf(today())+1)%7;return addDays(today(),-b);}
 
 /* ---------- navigation ---------- */
 var currentPage='', BNAV=[];
-var NAV_GROUPS=[['Parade',['command','desk','members','set']],['Records',['report','year','dates','changes','activity']],['Company',['roster','data','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
-var BNAV_PRIORITY=['command','members','desk','report','year','dates','cs','set','changes','activity','roster','data','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
+var NAV_GROUPS=[['Parade',['command','desk','members','set','duty']],['Records',['report','year','dates','changes','activity']],['Company',['roster','data','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
+var BNAV_PRIORITY=['command','members','desk','report','year','dates','cs','set','duty','changes','activity','roster','data','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
 function pageOf(id){return PAGES.filter(function(p){return p.id===id;})[0];}
 function dutyLine(){return roleLine(ME);}
 var seenEnq=null;
@@ -1906,6 +1961,127 @@ function trendChart(dates,all){
   });
   return out+'</svg>';
 }
+/* ---------- Duty roster ----------
+   Who is on duty at each Saturday parade. One document per Saturday: duties/{YYYY-MM-DD} = {slots:{<type key>:[names]}, note}.
+   The list of duties lives in duties/settings = {types:[{k,label}]}. Every staff login can see it; logins that run parades can change it. */
+var DUTY_DEF=[{k:'opening',label:'Opening'},{k:'devotion',label:'Devotion'},{k:'drill',label:'Drill'},{k:'games',label:'Games'},{k:'closing',label:'Closing'}];
+var DY={tab:'next'};
+function dutyTypes(){var s=(ST.duties||{}).settings;return s&&Array.isArray(s.types)&&s.types.length?s.types:DUTY_DEF;}
+function dutyOf(d){var x=(ST.duties||{})[d];return x&&d!=='settings'?x:null;}
+function nextSat(from){var t=from||today();return addDays(t,(6-dowOf(t)+7)%7);}
+function dutyDates(tab){
+  var out=[], s=nextSat();
+  if(tab==='past'){
+    Object.keys(ST.duties||{}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d<today();}).sort().reverse().slice(0,12).forEach(function(d){out.push(d);});
+    return out;
+  }
+  for(var i=0;i<8;i++) out.push(addDays(s,7*i));
+  Object.keys(ST.duties||{}).forEach(function(d){if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>out[out.length-1]&&out.indexOf(d)<0)out.push(d);});
+  return out.sort();
+}
+function myNames(){var n=[String(ME&&ME.name||'').trim().toLowerCase()];return n.filter(Boolean);}
+function isMe(name){var n=String(name||'').trim().toLowerCase();return !!n&&myNames().indexOf(n)>=0;}
+function myDuties(d){var x=dutyOf(d);if(!x)return [];return dutyTypes().filter(function(t){return ((x.slots||{})[t.k]||[]).some(isMe);}).map(function(t){return t.label;});}
+function dutyFilled(x){return !!x&&(dutyTypes().some(function(t){return ((x.slots||{})[t.k]||[]).length;})||!!x.note);}
+function whenTag(d){var n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);return n<0?'':n===0?'Today':n<7?'This Saturday':n<14?'Next week':'In '+Math.floor(n/7)+' weeks';}
+function dutyText(d){
+  var x=dutyOf(d)||{}, s=x.slots||{}, org=(ST.org.orgName||"The 5th Kajang Boys' Brigade Company").replace(/'/g,'’');
+  var lines=['*Duty roster · '+org+'*',fmtLong(d),''];
+  dutyTypes().forEach(function(t){var w=s[t.k]||[];lines.push('• '+t.label+': '+(w.length?w.join(', '):'—'));});
+  var pd=ST.parades[d]; if(pd&&pd.status==='off') lines.push('','No parade this day: '+(pd.reason||'parade off'));
+  if(x.note) lines.push('',x.note);
+  lines.push('','Thank you, and see you at the parade!');
+  return lines.join('\n');
+}
+VIEWS.duty=function(){
+  var ed=canEdit('run'), list=dutyDates(DY.tab), types=dutyTypes(), first=nextSat();
+  var html=head('Duty roster','Who is on duty at each Saturday parade.',ed?'<button class="btn" data-act="dyTypes">'+ICON.edit+'Duty list</button><button class="btn primary" data-act="dyEdit" data-d="'+first+'">'+ICON.edit+'Fill this Saturday</button>':'');
+  if(!ed) html+='<div class="notice">'+ICON.alert+'<div><b>View only</b>Logins that run parades fill in the duty roster. You can still send it on WhatsApp.</div></div>';
+  html+='<div class="row-btns">'+segHTML('dyTab',[['next','Coming Saturdays'],['past','Past']],DY.tab)+'</div>';
+  if(!list.length) html+='<p class="empty">No past duty rosters yet.</p>';
+  html+='<div class="dy-grid">'+list.map(function(d,i){
+    var x=dutyOf(d), s=(x&&x.slots)||{}, pd=ST.parades[d], off=pd&&pd.status==='off', mine=myDuties(d), tag=whenTag(d);
+    var rows=types.map(function(t){var w=s[t.k]||[];return '<div class="dy-r"><dt>'+esc(t.label)+'</dt><dd>'+(w.length?w.map(function(n){return '<span class="dy-n'+(isMe(n)?' me':'')+'">'+esc(n)+'</span>';}).join(''):'<span class="muted">—</span>')+'</dd></div>';}).join('');
+    return '<section class="card dy-card'+(d===first&&DY.tab==='next'?' dy-first':'')+'"><div class="card-h"><div><h2>'+esc(fmtLong(d))+'</h2><p class="card-s">'+(tag?'<span class="pill c-brand">'+tag+'</span> ':'')+(off?'<span class="pill c-U">Parade off'+(pd.reason?': '+esc(pd.reason):'')+'</span>':'')+(mine.length?' <span class="pill c-P">You: '+esc(mine.join(', '))+'</span>':'')+'</p></div>'+
+      (ed?'<button class="ibtn sm" data-act="dyEdit" data-d="'+d+'" aria-label="Edit duties for '+esc(fmtDate(d))+'">'+ICON.edit+'</button>':'')+'</div>'+
+      (dutyFilled(x)?'<dl class="dy-dl">'+rows+'</dl>'+(x.note?'<p class="dy-note">'+esc(x.note)+'</p>':''):'<p class="empty">'+(ed?'No one on duty yet. Press the pencil to fill it in.':'Not filled in yet.')+'</p>')+
+      (dutyFilled(x)?'<div class="row-btns"><button class="btn sm wa" data-act="dyWa" data-d="'+d+'">'+ICON.link+'Send on WhatsApp</button><button class="btn sm" data-act="dyCopy" data-d="'+d+'">'+ICON.copy+'Copy text</button></div>':'')+'</section>';
+  }).join('')+'</div>';
+  view.innerHTML=html;
+};
+ACT.dyTab=function(b){DY.tab=b.dataset.v;render();};
+ACT.dyWa=function(b){window.open('https://wa.me/?text='+encodeURIComponent(dutyText(b.dataset.d)),'_blank','noopener');};
+ACT.dyCopy=function(b){var t=dutyText(b.dataset.d);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copied. Paste it into your WhatsApp group.');},function(){openModal({title:'Copy this text',html:'<textarea class="input" rows="10" readonly>'+esc(t)+'</textarea>',actions:[{label:'Close',value:'close',kind:'primary'}]});});};
+/* People to pick from: officers, primers and the helper on the roll. Names already saved stay pickable even if they left. */
+function dutyPool(x,y){
+  var names=roll().filter(function(p){return p.section!=='members';}).sort(rosterSort).map(function(p){return dispName(p);}), seen={};
+  names.forEach(function(n){seen[n]=1;});
+  [x,y].forEach(function(z){Object.keys((z&&z.slots)||{}).forEach(function(k){(z.slots[k]||[]).forEach(function(n){if(!seen[n]){seen[n]=1;names.push(n);}});});});
+  return names;
+}
+function dutyForm(d,x){
+  var s=(x&&x.slots)||{}, prev=Object.keys(ST.duties||{}).filter(function(k){return /^\d{4}/.test(k)&&k<d&&dutyFilled(ST.duties[k]);}).sort().pop(), pool=dutyPool(x,prev&&ST.duties[prev]);
+  return '<form class="form dy-form">'+(prev?'<div class="row-btns"><button type="button" class="btn sm" data-m="dyPrev">'+ICON.copy+'Copy from '+esc(fmtDate(prev))+'</button><button type="button" class="btn sm" data-m="dyClear">Clear all</button></div>':'')+
+    dutyTypes().map(function(t){var cur=s[t.k]||[], inPool=cur.filter(function(n){return pool.indexOf(n)>=0;});
+      return '<fieldset class="dy-f"><legend>'+esc(t.label)+'</legend><div class="dy-chips">'+pool.map(function(n){return '<label class="dy-c"><input type="checkbox" name="dy_'+esc(t.k)+'" value="'+esc(n)+'"'+(inPool.indexOf(n)>=0?' checked':'')+'><span>'+esc(n)+'</span></label>';}).join('')+'</div>'+
+        '<input class="input sm" name="dyo_'+esc(t.k)+'" placeholder="Someone else (e.g. a guest speaker), comma between names" maxlength="120" aria-label="Others on '+esc(t.label)+'"></fieldset>';}).join('')+
+    '<label class="field"><span>Note for everyone</span><textarea class="input" id="dyNote" rows="2" maxlength="300" placeholder="E.g. Please come at 2:15 pm, BB Sunday practice after parade">'+esc((x&&x.note)||'')+'</textarea></label></form>';
+}
+function dutyRead(w){
+  var slots={};
+  dutyTypes().forEach(function(t){
+    var v=$$('input[name="dy_'+t.k+'"]:checked',w).map(function(i){return i.value;});
+    String(($('input[name="dyo_'+t.k+'"]',w)||{}).value||'').split(',').map(function(s){return s.trim().slice(0,40);}).filter(Boolean).forEach(function(n){if(v.indexOf(n)<0)v.push(n);});
+    if(v.length) slots[t.k]=v.slice(0,8);
+  });
+  return {slots:slots,note:$('#dyNote',w).value.trim().slice(0,300)};
+}
+function dutyFill(w,x){
+  var s=(x&&x.slots)||{};
+  dutyTypes().forEach(function(t){var cur=s[t.k]||[];
+    var vals=$$('input[name="dy_'+t.k+'"]',w).map(function(i){i.checked=cur.indexOf(i.value)>=0;return i.value;});
+    var o=$('input[name="dyo_'+t.k+'"]',w); if(o) o.value=cur.filter(function(n){return vals.indexOf(n)<0;}).join(', ');
+  });
+}
+ACT.dyEdit=function(b){
+  if(!canEdit('run')) return;
+  var d=b.dataset.d, x=dutyOf(d);
+  openModal({title:'Duties · '+fmtDate(d),html:dutyForm(d,x),
+    onOpen:function(w){dutyFill(w,x);},
+    actions:[{label:'Cancel',value:'no'}].concat(x?[{label:'Delete',value:'del',kind:'danger'}]:[]).concat([{label:'Save duties',value:'go',kind:'primary'}]),
+    onAction:function(v,w){
+      if(v==='dyPrev'){var prev=Object.keys(ST.duties||{}).filter(function(k){return /^\d{4}/.test(k)&&k<d&&dutyFilled(ST.duties[k]);}).sort().pop();dutyFill(w,ST.duties[prev]);$('#dyNote',w).value=(ST.duties[prev]||{}).note||'';toast('Copied from '+fmtDate(prev)+'. Check it, then Save.');return false;}
+      if(v==='dyClear'){dutyFill(w,null);$('#dyNote',w).value='';return false;}
+      if(v==='del') return confirmBox('Delete the duties for '+fmtDate(d)+'?','<p>Everyone loses this day’s duty list.</p>','Delete','danger').then(function(ok){if(!ok)return false;return Store.commit([{path:'duties/'+d,del:true}]).then(function(){toast('Duties deleted');});});
+      if(v!=='go') return;
+      var r=dutyRead(w);
+      if(!dutyFilled(r)) throw new Error('Pick at least one person, or press Cancel.');
+      return Store.commit([{path:'duties/'+d,data:{slots:r.slots,note:r.note,updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Saved duties for '+fmtDate(d));});
+    }});
+};
+ACT.dyTypes=function(){
+  var ts=dutyTypes();
+  var row=function(t){return '<div class="dy-tr"><input class="input" name="dyt" value="'+esc(t.label)+'" data-k="'+esc(t.k)+'" maxlength="30" aria-label="Duty name"></div>';};
+  openModal({title:'Duty list',html:'<form class="form"><p class="small muted">The duties shown for every Saturday, in this order. Clear a name to remove that duty; names already saved under it stay hidden until you add it back.</p><div id="dyTs">'+ts.map(row).join('')+'</div><button type="button" class="btn sm" data-m="dyAdd">'+ICON.plus+'Add a duty</button></form>',
+    actions:[{label:'Cancel',value:'no'},{label:'Reset to default',value:'reset'},{label:'Save list',value:'go',kind:'primary'}],
+    onAction:function(v,w){
+      if(v==='dyAdd'){$('#dyTs',w).insertAdjacentHTML('beforeend',row({k:'',label:''}));$$('#dyTs input',w).pop().focus();return false;}
+      var types;
+      if(v==='reset') types=DUTY_DEF;
+      else if(v==='go'){var used={};types=$$('#dyTs input',w).map(function(i){var l=i.value.trim().slice(0,30);if(!l)return null;var k=i.dataset.k||l.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20)||'d';while(used[k])k+='x';used[k]=1;return {k:k,label:l};}).filter(Boolean).slice(0,12);
+        if(!types.length) throw new Error('Keep at least one duty.');}
+      else return;
+      return Store.commit([{path:'duties/settings',data:{types:types,updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Duty list saved');});
+    }});
+};
+/* Command page: a short line about the coming Saturday. */
+function dutyStrip(){
+  if(!canSee('duty')) return '';
+  var d=nextSat(), x=dutyOf(d), mine=myDuties(d);
+  if(!dutyFilled(x)) return canEdit('run')?'<a class="dy-strip" href="#duty">'+ICON.members+'<span>No duty roster yet for '+esc(fmtDate(d))+'.</span><em>Fill it in</em></a>':'';
+  var s=x.slots||{}, parts=dutyTypes().filter(function(t){return (s[t.k]||[]).length;}).map(function(t){return '<b>'+esc(t.label)+'</b> '+esc(s[t.k].join(', '));});
+  return '<a class="dy-strip" href="#duty">'+ICON.members+'<span>'+(mine.length?'<b class="dy-you">You are on '+esc(mine.join(' and '))+'.</b> ':'')+'On duty '+esc(fmtDate(d))+': '+parts.join(' · ')+'</span><em>Open</em></a>';
+}
 VIEWS.command=function(){
   var st=paradeStatus(D), pd=ST.parades[D]||{}, all=seen(), c=countsOn(D,all), on=onP(c), posted=all.length, live=D===today();
   var bySec={}; SECTIONS.forEach(function(s){bySec[s]=all.filter(function(p){return p.section===s;}).length;});
@@ -1921,6 +2097,7 @@ VIEWS.command=function(){
   if(nq) att.push([ICON.enquiries,plural(nq,'new enquiry','new enquiries')+' from the website','#enquiries','Reply']);
   if(no) att.push([ICON.orders,plural(no,'new uniform order'),'#orders','Confirm']);
   var nfr=can('notices')?newResponses().length:0; if(nfr) att.push([ICON.forms,plural(nfr,'new form response'),'#forms','View']);
+  html+=dutyStrip();
   if(att.length) html+='<section class="attn" aria-label="To do"><span class="attn-h">To do</span>'+att.map(function(a){return '<a class="attn-i" href="'+a[2]+'">'+a[0]+'<span>'+a[1]+'</span><em>'+a[3]+'</em></a>';}).join('')+'</section>';
   html+='<div class="kpis">'+
     kpi('roster','On the roll',String(posted),fullView()?bySec.officers+' officers, '+bySec.primers+' primers, '+bySec.members+' members':'Posted in '+scopeName())+
@@ -2271,7 +2448,7 @@ function rosterSort(a,b){
 VIEWS.roster=function(){
   var own=canEdit('roster'), all=roll(true);
   var blocks=RS.f==='all'?GROUPS:(RS.f==='members'?['sq1','sq2','sq3','sq4']:[RS.f]);
-  view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?'<button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
+  view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?'<button class="btn" data-act="rsPromo">'+ICON.up+'Year-end promotion</button><button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
     (own?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see the roster but not change it.</div></div>')+
     '<div class="row-btns" style="justify-content:space-between">'+segHTML('rsF',[['all','Whole roll'],['officers','Officers'],['primers','Primers'],['helper','Helper'],['members','Members']],RS.f)+
     '<div class="row-btns">'+segHTML('rsSort',[['mine','My order'],['az','A–Z'],['high','Rank high'],['low','Rank low']],RS.sort)+(own&&RS.sort==='mine'?'<button class="btn sm'+(RS.arrange?' primary':'')+'" data-act="rsArrange">'+(RS.arrange?'Done arranging':'Arrange names')+'</button>':'')+'</div></div>'+
@@ -2327,6 +2504,72 @@ ACT.rsDiv=function(){
       mem.forEach(function(p){var c=$('input[name="dv_'+p.id+'"]:checked',w),val=c?c.value:'';if(val!==divOf(p)){upd[p.id]={division:val};n++;}});
       if(!n) return;
       return savePeople(upd).then(function(){toast('Saved BB sections for '+plural(n,'member'));});
+    }});
+};
+/* ---------- Year-end promotion ----------
+   Suggests moving members up a BB section by the age they reach in the chosen year, from the birth date in Members Data.
+   Age in the year = year − birth year, the same way schools count (Standard 4 is the year a child turns 10, Form 1 the year they turn 13).
+   Nobody is ever moved down. Ticked moves update the roster (BB section) and Members Data (Section) in one save. */
+var PROMO_DEF={jr:10,sr:13,out:19};
+function promoCfg(){var c={};try{c=JSON.parse(localStorage.getItem('bb.promo')||'{}')||{};}catch(e){}return {jr:+c.jr||PROMO_DEF.jr,sr:+c.sr||PROMO_DEF.sr,out:+c.out||PROMO_DEF.out};}
+function promoKeep(c){try{localStorage.setItem('bb.promo',JSON.stringify(c));}catch(e){}}
+function promoYear(){var t=today();return +t.slice(0,4)+(+t.slice(5,7)>=9?1:0);}
+function regRec(p){var k=regOf(p);return k?ST.register[k]:null;}
+function promoPlan(year,c){
+  var out={move:[],stay:[],older:[],nodob:[]};
+  roll().filter(function(p){return p.section==='members';}).forEach(function(p){
+    var r=regRec(p), dob=r&&/^\d{4}-\d{2}-\d{2}$/.test(r.dob||'')?r.dob:'';
+    if(!dob){out.nodob.push({p:p});return;}
+    var age=year-+dob.slice(0,4), want=age>=c.sr?'sr':age>=c.jr?'jr':'pj', cur=divOf(p)||regDiv(p);
+    var row={p:p,age:age,cur:cur,to:want,rid:regOf(p)};
+    if(age>=c.out) out.older.push(row);
+    if(!cur||DIV_KEYS.indexOf(want)>DIV_KEYS.indexOf(cur)) out.move.push(row); else out.stay.push(row);
+  });
+  var by=function(a,b){return (a.p.squad||0)-(b.p.squad||0)||String(a.p.name).localeCompare(b.p.name);};
+  out.move.sort(by);out.stay.sort(by);out.older.sort(by);
+  return out;
+}
+function promoList(year,c){
+  var pl=promoPlan(year,c);
+  var row=function(x){return '<label class="pm-row"><input type="checkbox" name="pm" value="'+esc(x.p.id)+'" checked><span class="pm-n"><b>'+esc(dispName(x.p))+'</b><small>Squad '+(x.p.squad||1)+' · turns '+x.age+' in '+year+'</small></span>'+
+    '<span class="pm-mv">'+(x.cur?'<span class="tag grey">'+DIV_LABEL[x.cur]+'</span>':'<span class="tag grey">Not set</span>')+ICON.right+'<span class="tag">'+DIV_LABEL[x.to]+'</span></span></label>';};
+  var html='<div class="pm-sum"><span><b>'+pl.move.length+'</b> to move up</span><span><b>'+pl.stay.length+'</b> stay</span>'+(pl.nodob.length?'<span><b>'+pl.nodob.length+'</b> no birth date</span>':'')+'</div>';
+  html+=pl.move.length?'<div class="pm-list"><div class="pm-all"><button type="button" class="btn sm" data-m="pmAll" data-v="1">Tick all</button><button type="button" class="btn sm" data-m="pmAll" data-v="0">Untick all</button></div>'+pl.move.map(row).join('')+'</div>'
+    :'<p class="empty">Everyone with a birth date is already in the right section for '+year+'.</p>';
+  if(pl.older.length) html+='<div class="notice">'+ICON.alert+'<div><b>'+plural(pl.older.length,'member')+' turn'+(pl.older.length>1?'':'s')+' '+c.out+' or older in '+year+'</b>'+pl.older.map(function(x){return esc(dispName(x.p))+' ('+x.age+')';}).join(', ')+'. They have finished the Senior section: move them to Primers or take them off the roll from Edit, if that is your plan.</div></div>';
+  if(pl.nodob.length) html+='<details class="pm-more"><summary>'+plural(pl.nodob.length,'member')+' without a birth date in Members Data</summary><p class="small muted">'+pl.nodob.map(function(x){return esc(dispName(x.p));}).join(', ')+'</p><p class="small muted">Add their birth date in Members Data (the English name must match the roster), or set their section by hand with BB sections.</p></details>';
+  if(pl.stay.length) html+='<details class="pm-more"><summary>'+plural(pl.stay.length,'member')+' staying in their section</summary><p class="small muted">'+pl.stay.map(function(x){return esc(dispName(x.p))+' · '+DIV_LABEL[x.cur]+' ('+x.age+')';}).join(', ')+'</p></details>';
+  return html;
+}
+ACT.rsPromo=function(){
+  if(!Object.keys(ST.register||{}).length){toast('Members Data is empty. Add birth dates there first.');return;}
+  var c=promoCfg(), y=promoYear(), y0=+today().slice(0,4);
+  var sets='<div class="pm-set"><label class="field"><span>Promote for</span><select class="input" id="pmYear">'+[y0,y0+1].map(function(v){return opt(v,String(v),y);}).join('')+'</select></label>'+
+    '<label class="field"><span>Junior from age</span><input class="input" type="number" id="pmJr" min="5" max="20" value="'+c.jr+'"></label>'+
+    '<label class="field"><span>Senior from age</span><input class="input" type="number" id="pmSr" min="6" max="25" value="'+c.sr+'"></label>'+
+    '<label class="field"><span>Finished at age</span><input class="input" type="number" id="pmOut" min="10" max="30" value="'+c.out+'"></label></div>';
+  var html='<form class="form"><p class="small muted">Suggested moves for the coming year, using each member’s birth date in Members Data. Age means the age they turn during that year, the way schools count. Untick anyone who should stay, then save. Nobody is moved down.</p>'+sets+'<div id="pmList">'+promoList(y,c)+'</div></form>';
+  var read=function(w){var v={jr:+$('#pmJr',w).value||PROMO_DEF.jr,sr:+$('#pmSr',w).value||PROMO_DEF.sr,out:+$('#pmOut',w).value||PROMO_DEF.out};if(v.sr<=v.jr)v.sr=v.jr+1;return v;};
+  var redo=function(w){var v=read(w);promoKeep(v);$('#pmList',w).innerHTML=promoList(+$('#pmYear',w).value,v);};
+  openModal({title:'Year-end promotion',html:html,
+    onChange:function(e,w){if(e.target.id&&/^pm(Year|Jr|Sr|Out)$/.test(e.target.id))redo(w);},
+    onClick:function(e,w){var b=e.target.closest('[data-m="pmAll"]');if(b){e.stopPropagation();$$('input[name="pm"]',w).forEach(function(x){x.checked=b.dataset.v==='1';});}},
+    actions:[{label:'Cancel',value:'no'},{label:'Promote ticked members',value:'go',kind:'primary'}],
+    onAction:function(v,w){
+      if(v==='pmAll') return false;
+      if(v!=='go') return;
+      var year=+$('#pmYear',w).value, pl=promoPlan(year,read(w)), on={};
+      $$('input[name="pm"]:checked',w).forEach(function(x){on[x.value]=1;});
+      var pick=pl.move.filter(function(x){return on[x.p.id];});
+      if(!pick.length) throw new Error('Tick at least one member, or press Cancel.');
+      var np=clone(ST.people)||{}, ops=[], now=new Date().toISOString();
+      pick.forEach(function(x){np[x.p.id]=Object.assign({},np[x.p.id],{division:x.to});ops.push({path:'people/'+x.p.id,data:np[x.p.id]});
+        if(x.rid) ops.push({path:'register/'+x.rid,merge:true,data:{section:DIV_LABEL[x.to],updatedAt:now,updatedBy:ME.name}});});
+      ops.push({path:'config/rosterIndex',data:buildIndex(np)});
+      return Store.commit(ops).then(function(){
+        var cnt={};pick.forEach(function(x){cnt[x.to]=(cnt[x.to]||0)+1;});
+        toast('Promoted '+plural(pick.length,'member')+': '+DIV_KEYS.filter(function(k){return cnt[k];}).map(function(k){return cnt[k]+' to '+DIV_LABEL[k];}).join(', '));
+      });
     }});
 };
 function personForm(p){
@@ -4517,14 +4760,14 @@ var TS={__ts:1};
 function isTS(v){return v&&typeof v==='object'&&v.__ts===1;}
 function logOn(){return MODE!=='firebase'||!!(ST.actCfg&&ST.actCfg.on);}
 var ACT_COLL={posts:'web',team:'web',postImages:'web',notices:'notices',forms:'notices',formResponses:'notices',enquiries:'enquiries',orders:'orders',
-  uniformItems:'unisetup',uniformRounds:'unisetup',people:'roster',register:'roster',services:'cs',csgroups:'cs',cshours:'cs',parades:'run',
+  uniformItems:'unisetup',uniformRounds:'unisetup',people:'roster',register:'roster',services:'cs',csgroups:'cs',cshours:'cs',parades:'run',duties:'run',
   staff:'staff',logins:'staff',roles:'staff',inventoryItems:'inv'};
 var ACT_DOC={'config/site':['web','Site details','site'],'config/uniform':['unisetup','Uniform ordering','uniCfg'],'config/drive':['drive','Photo storage','drive'],
   'config/org':['staff','Organisation details','org'],'config/recovery':['staff','Owner recovery key',''],'config/activity':['staff','Activity log','actCfg']};
 var ACT_AREA_LABEL={web:'Website',notices:'Notices & forms',enquiries:'Enquiries',orders:'Uniform orders',unisetup:'Uniform setup',roster:'Roster',cs:'Community Services',
   run:'Parades',staff:'Staff & roles',drive:'Photo storage',inv:'Inventory'};
 var ACT_ST={people:'people',staff:'staff',orders:'orders',posts:'posts',team:'team',notices:'notices',forms:'forms',formResponses:'recentResp',enquiries:'enquiries',
-  uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades'};
+  uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades',duties:'duties'};
 /* Fields that are bookkeeping, not content. */
 var ACT_SKIP={lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
   loginChangedAt:1,loginChangedBy:1,order:1,thumb:1,recoveryKey:1,dismissedAt:1,connectedAt:1,connectedBy:1};
@@ -4590,6 +4833,7 @@ function actWhat(coll,id,d){
     case 'services': return 'Service '+q(d.name); case 'csgroups': return 'Group '+q(d.name); case 'cshours': return 'Service hours: '+cut((ST.people[id]||{}).name||id,40);
     case 'staff': return 'Login '+cut(d.name||id,40); case 'logins': return 'Username '+id; case 'roles': return 'Role '+q(d.name);
     case 'team': return 'Our team: '+cut(d.name||id,40); case 'postImages': return 'Post photo'; case 'parades': return 'Parade '+fmtDate(id);
+    case 'duties': return id==='settings'?'Duty list':'Duty roster '+fmtDate(id);
   }
   return coll+'/'+id;
 }
@@ -4627,6 +4871,8 @@ function actEntry(ops){
         if(ACT_SKIP[k]) return;
         if(coll==='services'&&k==='att'&&nd.att&&typeof nd.att==='object'){actAtt(old&&old.att||{},nd.att,o.merge).forEach(function(d){diffs.push(d);});return;}
         if(coll==='cshours'&&k==='entries'&&nd.entries){Object.keys(nd.entries).forEach(function(x){var e=nd.entries[x];if(isDel(e)){var oe=old&&old.entries&&old.entries[x];diffs.push({f:'Hours added by hand',from:oe?oe.h+' h'+(oe.note?' · '+cut(oe.note,40):''):'entry',to:'Deleted'});}else if(!(old&&old.entries&&old.entries[x]))diffs.push({f:'Hours added by hand',from:'',to:'+'+e.h+' h'+(e.note?' · '+cut(e.note,40):'')});});return;}
+        if(coll==='duties'&&k==='slots'){var os=(old&&old.slots)||{},ns=nd.slots||{};dutyTypes().concat(Object.keys(Object.assign({},os,ns)).filter(function(x){return !dutyTypes().some(function(t){return t.k===x;});}).map(function(x){return {k:x,label:x};})).forEach(function(t){var fa=(os[t.k]||[]).join(', '),fb=(ns[t.k]||[]).join(', ');if(fa!==fb)diffs.push({f:t.label,from:fa||'—',to:fb||'—'});});return;}
+        if(coll==='duties'&&k==='types'){var lb=function(v){return (v||[]).map(function(t){return t.label;}).join(', ');};if(lb(a)!==lb(b))diffs.push({f:'Duties',from:lb(a)||'—',to:lb(b)});return;}
         if(coll==='cshours'&&k==='basicsBefore'){diffs.push({f:'Already has Basics',from:old&&old.basicsBefore?'Yes':'No',to:isDel(nd[k])?'No':'Yes'});return;}
         var a=old?old[k]:undefined, b=nd[k];
         if(o.merge&&b&&typeof b==='object'&&!Array.isArray(b)&&!isDel(b)&&!isTS(b)&&a&&typeof a==='object'&&!Array.isArray(a)) b=strip(deepMerge(clone(a),b));
@@ -4818,7 +5064,7 @@ ACT.actOn=function(b){
 /* ---------- full backup (Owner) ----------
    Reads every record straight from the database (not the copies on screen, which are sometimes shortened) and gives
    two files: an Excel workbook to read, and a .json file that keeps everything exactly, for putting records back. */
-var BK_COLLS=[['people','Roster'],['register','Members Data'],['parades','Parades'],['changes','Mark changes'],['services','CS services'],['csgroups','CS groups'],['cshours','CS hours'],
+var BK_COLLS=[['people','Roster'],['register','Members Data'],['parades','Parades'],['changes','Mark changes'],['services','CS services'],['csgroups','CS groups'],['cshours','CS hours'],['duties','Duty roster'],
   ['posts','Website posts'],['team','Our team'],['notices','Notices'],['forms','Forms'],['formResponses','Form responses'],['enquiries','Enquiries'],
   ['orders','Uniform orders'],['uniformItems','Uniform items'],['uniformRounds','Ordering rounds'],['inventoryItems','Inventory'],['inventoryMeta','Inventory sync'],
   ['staff','Staff'],['roles','Roles'],['logins','Logins'],['activity','Activity log'],['postImages','Post photos']];

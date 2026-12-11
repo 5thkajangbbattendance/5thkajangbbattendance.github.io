@@ -104,6 +104,15 @@ service cloud.firestore {
     match /people/{id} { allow read: if readsPeople(); allow write: if canWrite('roster'); }
     match /register/{id} { allow read: if canRead('roster'); allow write: if canWrite('roster'); }
 
+    // Duty roster: one document per Saturday (plus duties/settings for the list of duties).
+    // Every staff login can read it; logins that run parades fill it in.
+    match /duties/{id} {
+      allow read: if isStaff();
+      allow create, update: if canWrite('run')
+        && request.resource.data.keys().hasOnly(['slots', 'note', 'types', 'updatedAt', 'updatedBy']);
+      allow delete: if canWrite('run');
+    }
+
     match /parades/{date} {
       // Only logins that see an attendance group can read parades; Run parades can change anything.
       allow read: if seesAny();
