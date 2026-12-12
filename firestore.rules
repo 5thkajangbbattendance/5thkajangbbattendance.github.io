@@ -106,7 +106,7 @@ service cloud.firestore {
       allow write: if canWrite('roster');
       // Promotion: only the rank, its history and the BB section.
       allow update: if canWrite('promo')
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rank', 'rankSince', 'rankHistory', 'division']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rank', 'rankSince', 'rankHistory', 'division', 'sectionHistory']);
     }
     match /register/{id} {
       allow read: if canRead('roster') || canRead('promo');
