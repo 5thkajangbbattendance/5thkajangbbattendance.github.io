@@ -931,6 +931,25 @@ p,li,dd,.lead{text-wrap:pretty}
 @media (max-width:480px){.pm-row{flex-wrap:wrap}.pm-mv{margin-left:28px}}
 .pm-more{margin-top:10px}
 .pm-more summary{cursor:pointer;font-weight:600;font-size:var(--text-sm)}
+.dy-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 14px}
+.dy-pick .datebar input{max-width:150px}
+.dy-layout{display:grid;gap:14px;align-items:start}
+@media (min-width:1000px){.dy-layout{grid-template-columns:minmax(0,1fr) minmax(280px,380px)}}
+.dy-side{display:grid;gap:14px}
+.dy-layout>*,.dy-side>*,.dy-ul,.dy-ul li{min-width:0}
+.dy-ul{grid-template-columns:minmax(0,1fr)}
+.dy-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:16px;border:1px dashed var(--line-strong);border-radius:12px;background:var(--surface-2)}
+.dy-empty p{margin:0}
+.dy-ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dy-li{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;overflow:hidden;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.dy-li:hover{background:var(--surface-2)}
+.dy-li.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.dy-li-d{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.dy-li-d b{font-size:var(--text-sm)}
+.dy-li-d em{font-style:normal;font-size:var(--text-xs,.75rem);font-weight:700;color:var(--accent);white-space:nowrap}
+.dy-li-s{font-size:var(--text-xs,.75rem);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dy-past summary{cursor:pointer;font-weight:700}
+.dy-past .dy-ul{margin-top:10px}
 .dy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px;margin-top:12px}
 .dy-card .card-h h2{font-size:1.02rem}
 .dy-card .card-s{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
@@ -2058,20 +2077,10 @@ function trendChart(dates,all){
    Who is on duty at each Saturday parade. One document per Saturday: duties/{YYYY-MM-DD} = {slots:{<type key>:[names]}, note}.
    The list of duties lives in duties/settings = {types:[{k,label}]}. Every staff login can see it; logins that run parades can change it. */
 var DUTY_DEF=[{k:'opening',label:'Opening'},{k:'devotion',label:'Devotion'},{k:'drill',label:'Drill'},{k:'games',label:'Games'},{k:'closing',label:'Closing'}];
-var DY={tab:'next'};
+var DY={d:''};
 function dutyTypes(){var s=(ST.duties||{}).settings;return s&&Array.isArray(s.types)&&s.types.length?s.types:DUTY_DEF;}
 function dutyOf(d){var x=(ST.duties||{})[d];return x&&d!=='settings'?x:null;}
 function nextSat(from){var t=from||today();return addDays(t,(6-dowOf(t)+7)%7);}
-function dutyDates(tab){
-  var out=[], s=nextSat();
-  if(tab==='past'){
-    Object.keys(ST.duties||{}).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d)&&d<today();}).sort().reverse().slice(0,12).forEach(function(d){out.push(d);});
-    return out;
-  }
-  for(var i=0;i<8;i++) out.push(addDays(s,7*i));
-  Object.keys(ST.duties||{}).forEach(function(d){if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>out[out.length-1]&&out.indexOf(d)<0)out.push(d);});
-  return out.sort();
-}
 function myNames(){var n=[String(ME&&ME.name||'').trim().toLowerCase()];return n.filter(Boolean);}
 function isMe(name){var n=String(name||'').trim().toLowerCase();return !!n&&myNames().indexOf(n)>=0;}
 function myDuties(d){var x=dutyOf(d);if(!x)return [];return dutyTypes().filter(function(t){return ((x.slots||{})[t.k]||[]).some(isMe);}).map(function(t){return t.label;});}
@@ -2086,23 +2095,37 @@ function dutyText(d){
   lines.push('','Thank you, and see you at the parade!');
   return lines.join('\n');
 }
+/* One date's duties as a card; empty dates get a "Fill in duties" button. */
+function dutyCard(d){
+  var ed=canEdit('run'), x=dutyOf(d), s=(x&&x.slots)||{}, pd=ST.parades[d], off=pd&&pd.status==='off', mine=myDuties(d), tag=whenTag(d);
+  var rows=dutyTypes().map(function(t){var w=s[t.k]||[];return '<div class="dy-r"><dt>'+esc(t.label)+'</dt><dd>'+(w.length?w.map(function(n){return '<span class="dy-n'+(isMe(n)?' me':'')+'">'+esc(n)+'</span>';}).join(''):'<span class="muted">—</span>')+'</dd></div>';}).join('');
+  return '<section class="card dy-card"><div class="card-h"><div><h2>'+esc(fmtLong(d))+'</h2><p class="card-s">'+(tag?'<span class="pill c-brand">'+tag+'</span> ':'')+(d<today()?'<span class="pill c-U">Past</span> ':'')+(off?'<span class="pill c-U">Parade off'+(pd.reason?': '+esc(pd.reason):'')+'</span>':'')+(mine.length?' <span class="pill c-P">You: '+esc(mine.join(', '))+'</span>':'')+'</p></div>'+
+    (ed&&dutyFilled(x)?'<button class="btn sm" data-act="dyEdit" data-d="'+d+'">'+ICON.edit+'Edit</button>':'')+'</div>'+
+    (dutyFilled(x)?'<dl class="dy-dl">'+rows+'</dl>'+(x.note?'<p class="dy-note">'+esc(x.note)+'</p>':'')+
+      '<div class="row-btns"><button class="btn sm wa" data-act="dyWa" data-d="'+d+'">'+ICON.link+'Send on WhatsApp</button><button class="btn sm" data-act="dyCopy" data-d="'+d+'">'+ICON.copy+'Copy text</button></div>'
+     :'<div class="dy-empty"><p>No one is on duty for this day yet.</p>'+(ed?'<button class="btn primary" data-act="dyEdit" data-d="'+d+'">'+ICON.plus+'Fill in duties</button>':'<p class="small muted">Logins that run parades fill this in.</p>')+'</div>')+'</section>';
+}
+function dutySummary(d){var s=(dutyOf(d)||{}).slots||{};return dutyTypes().filter(function(t){return (s[t.k]||[]).length;}).map(function(t){return t.label+': '+s[t.k].join(', ');}).join(' · ');}
+function dutyItem(d,cur){return '<li><button type="button" class="dy-li'+(d===cur?' on':'')+'" data-act="dyPick" data-d="'+d+'"'+(d===cur?' aria-current="date"':'')+'><span class="dy-li-d"><b>'+esc(fmtLong(d))+'</b>'+(whenTag(d)?'<em>'+whenTag(d)+'</em>':'')+'</span><span class="dy-li-s">'+esc(dutySummary(d)||'Note only')+'</span></button></li>';}
 VIEWS.duty=function(){
-  var ed=canEdit('run'), list=dutyDates(DY.tab), types=dutyTypes(), first=nextSat();
-  var html=head('Duty roster','Who is on duty at each Saturday parade.',ed?'<button class="btn" data-act="dyTypes">'+ICON.edit+'Duty list</button><button class="btn primary" data-act="dyEdit" data-d="'+first+'">'+ICON.edit+'Fill this Saturday</button>':'');
+  var ed=canEdit('run'), d=DY.d||nextSat();
+  var filled=Object.keys(ST.duties||{}).filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)&&dutyFilled(ST.duties[k]);});
+  var up=filled.filter(function(k){return k>=today();}).sort(), past=filled.filter(function(k){return k<today();}).sort().reverse();
+  var html=head('Duty roster','Pick a date to see or fill in who is on duty.',ed?'<button class="btn" data-act="dyTypes">'+ICON.edit+'Duty list</button>':'');
   if(!ed) html+='<div class="notice">'+ICON.alert+'<div><b>View only</b>Logins that run parades fill in the duty roster. You can still send it on WhatsApp.</div></div>';
-  html+='<div class="row-btns">'+segHTML('dyTab',[['next','Coming Saturdays'],['past','Past']],DY.tab)+'</div>';
-  if(!list.length) html+='<p class="empty">No past duty rosters yet.</p>';
-  html+='<div class="dy-grid">'+list.map(function(d,i){
-    var x=dutyOf(d), s=(x&&x.slots)||{}, pd=ST.parades[d], off=pd&&pd.status==='off', mine=myDuties(d), tag=whenTag(d);
-    var rows=types.map(function(t){var w=s[t.k]||[];return '<div class="dy-r"><dt>'+esc(t.label)+'</dt><dd>'+(w.length?w.map(function(n){return '<span class="dy-n'+(isMe(n)?' me':'')+'">'+esc(n)+'</span>';}).join(''):'<span class="muted">—</span>')+'</dd></div>';}).join('');
-    return '<section class="card dy-card'+(d===first&&DY.tab==='next'?' dy-first':'')+'"><div class="card-h"><div><h2>'+esc(fmtLong(d))+'</h2><p class="card-s">'+(tag?'<span class="pill c-brand">'+tag+'</span> ':'')+(off?'<span class="pill c-U">Parade off'+(pd.reason?': '+esc(pd.reason):'')+'</span>':'')+(mine.length?' <span class="pill c-P">You: '+esc(mine.join(', '))+'</span>':'')+'</p></div>'+
-      (ed?'<button class="ibtn sm" data-act="dyEdit" data-d="'+d+'" aria-label="Edit duties for '+esc(fmtDate(d))+'">'+ICON.edit+'</button>':'')+'</div>'+
-      (dutyFilled(x)?'<dl class="dy-dl">'+rows+'</dl>'+(x.note?'<p class="dy-note">'+esc(x.note)+'</p>':''):'<p class="empty">'+(ed?'No one on duty yet. Press the pencil to fill it in.':'Not filled in yet.')+'</p>')+
-      (dutyFilled(x)?'<div class="row-btns"><button class="btn sm wa" data-act="dyWa" data-d="'+d+'">'+ICON.link+'Send on WhatsApp</button><button class="btn sm" data-act="dyCopy" data-d="'+d+'">'+ICON.copy+'Copy text</button></div>':'')+'</section>';
-  }).join('')+'</div>';
+  html+='<div class="dy-pick"><div class="datebar"><button class="ibtn" type="button" data-act="dyStep" data-v="-1" aria-label="Previous Saturday">'+ICON.left+'</button><input type="date" id="dyDate" data-on="dyDate" value="'+d+'" aria-label="Duty date"><button class="ibtn" type="button" data-act="dyStep" data-v="1" aria-label="Next Saturday">'+ICON.right+'</button>'+
+    '<button class="btn sm ghost" type="button" data-act="dyThis">This Saturday</button></div>'+(dowOf(d)!==6?'<span class="pill c-E">'+DAYS_FULL[dowOf(d)]+', not a Saturday</span>':'')+'</div>';
+  html+='<div class="dy-layout"><div class="dy-main">'+dutyCard(d)+'</div><aside class="dy-side">'+
+    '<section class="card"><div class="card-h"><div><h2>Planned</h2><p class="card-s">'+(up.length?plural(up.length,'date')+' with duties filled in. Tap one to open it.':'Dates you fill in will be listed here.')+'</p></div></div>'+
+      (up.length?'<ul class="dy-ul">'+up.map(function(k){return dutyItem(k,d);}).join('')+'</ul>':'<p class="empty">Nothing planned yet. Pick a date above and fill in the duties.</p>')+'</section>'+
+    (past.length?'<section class="card"><details class="dy-past"'+(d<today()?' open':'')+'><summary>Past rosters ('+past.length+')</summary><ul class="dy-ul">'+past.slice(0,30).map(function(k){return dutyItem(k,d);}).join('')+'</ul></details></section>':'')+
+    '</aside></div>';
   view.innerHTML=html;
 };
-ACT.dyTab=function(b){DY.tab=b.dataset.v;render();};
+ACT.dyStep=function(b){var d=DY.d||nextSat(), w=dowOf(d);DY.d=+b.dataset.v>0?addDays(d,((6-w+7)%7)||7):addDays(d,-(((w+1)%7)||7));render();};
+ACT.dyThis=function(){DY.d=nextSat();render();};
+ON.dyDate=function(t){if(/^\d{4}-\d{2}-\d{2}$/.test(t.value)){DY.d=t.value;render();}};
+ACT.dyPick=function(b){DY.d=b.dataset.d;render();var m=$('.dy-main');if(m&&window.innerWidth<1000)m.scrollIntoView({behavior:'smooth',block:'start'});};
 ACT.dyWa=function(b){window.open('https://wa.me/?text='+encodeURIComponent(dutyText(b.dataset.d)),'_blank','noopener');};
 ACT.dyCopy=function(b){var t=dutyText(b.dataset.d);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copied. Paste it into your WhatsApp group.');},function(){openModal({title:'Copy this text',html:'<textarea class="input" rows="10" readonly>'+esc(t)+'</textarea>',actions:[{label:'Close',value:'close',kind:'primary'}]});});};
 /* People to pick from: officers, primers and the helper on the roll. Names already saved stay pickable even if they left. */
