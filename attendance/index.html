@@ -938,7 +938,7 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-step:first-child{border-top:0;padding-top:0}
 .bg-step .grow{display:flex;flex-direction:column;gap:6px;min-width:200px}
 .bg-step .field{margin:0}
-.bg-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-weight:800;font-size:.85rem;align-self:center}
+.bg-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-weight:800;font-size:.85rem;align-self:flex-start;margin-top:-4px}
 .bg-hint{margin:8px 0 0}
 .bg-ml,.bg-mem,.bg-list,.bg-ed,.bg-view{list-style:none;margin:0;padding:0}
 .bg-ml{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin-top:6px}
@@ -973,6 +973,30 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-er .bg-st{width:120px}
 .bg-er .input:disabled{opacity:.4}
 .bg-er.on .grow{font-weight:600}
+.bg-mk{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mk);color:var(--mk-t);font-weight:800;font-size:.72rem;letter-spacing:.02em;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),0 0 0 1px var(--line);font-family:var(--font-head,inherit)}
+.bg-mk.sm{width:24px;height:24px;font-size:.58rem}.bg-mk.lg{width:46px;height:46px;font-size:.9rem}
+.bg-pk{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface-2)}
+.bg-pk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bg-pk-bar .searchbox{min-width:200px}
+.bg-tiles{max-height:430px;overflow:auto;margin:0 -4px;padding:0 4px 2px;overscroll-behavior:contain}
+.bg-th{margin:10px 0 6px;font-size:var(--text-xs,.75rem);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;gap:6px;align-items:center}
+.bg-th:first-child{margin-top:0}.bg-th span{font-weight:600;opacity:.8}
+.bg-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.bg-tile{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0;transition:border-color .12s,background .12s}
+.bg-tile:hover{border-color:var(--accent)}
+.bg-tile:focus-visible{outline:2px solid var(--ring,var(--accent));outline-offset:2px}
+.bg-tile[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.bg-tile .grow{display:flex;flex-direction:column;min-width:0}
+.bg-tile b{font-size:.9rem;line-height:1.25}
+.bg-tile small{color:var(--muted);font-size:var(--text-xs,.75rem)}
+.bg-sel{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--accent);border-radius:14px;background:var(--accent-soft);flex-wrap:wrap}
+.bg-sel .grow{display:flex;flex-direction:column;min-width:160px}
+.bg-sel b{font-size:1rem}.bg-sel small{color:var(--muted);font-size:var(--text-xs,.75rem)}
+.bg-lv{flex-direction:row!important;flex-wrap:wrap;align-items:flex-end;gap:16px!important}
+.bg-lv>div{display:flex;flex-direction:column;gap:6px}
+.bg-lv .field{min-width:170px}
+.bg-er .check .bg-mk{margin-right:2px}
+@media (max-width:560px){.bg-tg{grid-template-columns:1fr}.bg-tiles{max-height:360px}.bg-pk{padding:10px}.bg-pk-bar .seg{max-width:100%;flex-wrap:nowrap;overflow-x:auto}}
 .bg-chip{display:inline-flex;flex-direction:column;gap:1px;padding:5px 10px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;font-size:var(--text-sm,.85rem);line-height:1.25}
 .bg-chip small{font-weight:500;font-size:.72rem;opacity:.8}
 .bg-chip.old{background:var(--surface-2);color:var(--ink-2,var(--ink))}
@@ -2222,10 +2246,10 @@ function bkStrip(){
    A login with See but not Change on a page's area gets the page without its editing controls. Only buttons that look,
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
 var PAGE_AREA={roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
-var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
+var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','bgGrp','bgPickBadge','bgChange','bgPkClose','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
   'rsF','rsSort','prTab','prGrp','prRk','prHk','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
   .forEach(function(k){RO_ACT[k]=1;});
-var RO_ON={bgQ:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
+var RO_ON={bgQ:1,bgBq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
 function viewOnly(){var a=pageArea();return !!(ME&&a&&!canEdit(a));}
 /* Controls on a view-only page that belong to another area this login can change (Orders: opening rounds, photo storage). */
@@ -3440,7 +3464,7 @@ ACT.mdImport=function(){
    The badge list (config/badges: items {id,name,sec:'pj'|'jr'|'sr'|'pm'|'',group,o,stages,retired}) and each member's badges in
    Members Data (register.badges: {badgeId:{on:'YYYY-MM-DD' or '',st:'Basic'|'Advanced'|'',bOn,n,by,at}}). Every badge has Basic and
    Advanced stages. Old awards/customAwards fields from the Excel import are no longer shown or imported. */
-var BG={tab:'give',sec:'jr',badge:'',on:'',st:'Basic',pick:{},q:'',lsec:'jr'};
+var BG={tab:'give',sec:'jr',badge:'',on:'',st:'Basic',pick:{},q:'',lsec:'jr',bq:'',grp:'',pk:false};
 var BG_SECS=[['pj','Pre-Junior'],['jr','Junior'],['sr','Senior'],['pm','Primer']];
 var BG_STAGES=['Basic','Advanced'];
 /* The company's official badge list: [section, group, name, stages (always true: every badge has Basic and Advanced)]. */
@@ -3463,6 +3487,15 @@ function bgSecLabel(k){return k==='pj'?'Pre-Junior':k==='jr'?'Junior':k==='sr'?'
 function bgItems(){return ((ST.badgeCfg||{}).items||[]).slice();}
 function bgItem(id){return bgItems().filter(function(b){return b.id===id;})[0]||null;}
 function bgKey(n){return String(n||'').trim().toLowerCase().replace(/[–—]/g,'-').replace(/\s+/g,' ');}
+/* A round mark for a badge: its own colour when the name has one (Pink Award, Scholastic - Gold…), else by group. */
+var BG_COL={pink:'#E86AA6',orange:'#EF8A2B',grey:'#98A1AD',gray:'#98A1AD',white:'#F4F1E8',green:'#3BA55C',purple:'#8B5CF6',blue:'#3B82F6',red:'#E5484D',silver:'#C3C9D2',yellow:'#F2C230',bronze:'#B87333',gold:'#D9A21B'};
+var BG_GCOL={'Proficiency':'#2F6FD6','Service':'#1E3F7A','Target & recruitment':'#C62828','Scholastic':'#A16207','Awards':'#A16207'};
+function bgMark(b,sz){
+  var nm=String(b&&b.name||''), m=nm.toLowerCase().match(/\b(pink|orange|grey|gray|white|green|purple|blue|red|silver|yellow|bronze|gold)\b/), c=m?BG_COL[m[1]]:(BG_GCOL[b&&b.group]||'#5A6A88');
+  var light=m&&/white|silver|yellow|grey|gray/.test(m[1]);
+  var w=nm.replace(/\(.*?\)/g,'').replace(/\b(badge|award|-)\b/gi,'').replace(/[’'`]s\b/g,'').trim().split(/[\s&-]+/).filter(Boolean), ini=((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase();
+  return '<span class="bg-mk'+(sz?' '+sz:'')+'" style="--mk:'+c+';--mk-t:'+(light?'#1b2333':'#fff')+'" aria-hidden="true">'+esc(ini)+'</span>';
+}
 function bgSort(a,b){return (a.o==null?999:a.o)-(b.o==null?999:b.o)||String(a.name).localeCompare(String(b.name));}
 function regSecKey(r){return r&&r.section==='Primer'?'pm':DIV_FROM_REG[r&&r.section]||'';}
 function bgStageRank(st){return st==='Advanced'?2:st==='Basic'?1:0;}
@@ -3493,20 +3526,20 @@ VIEWS.badges=function(){
   view.innerHTML=html;
 };
 ACT.bgTab=function(b){BG.tab=b.dataset.v;render();};
-ACT.bgSec=function(b){BG.sec=b.dataset.v;BG.badge='';BG.pick={};render();};
+ACT.bgSec=function(b){BG.sec=b.dataset.v;BG.badge='';BG.pick={};BG.bq='';BG.grp='';BG.pk=false;render();};
 /* Does a member already hold this badge (at this stage or higher)? */
 function bgHolds(r,b,st){var e=(r.badges||{})[b.id];if(!e)return false;if(!st)return true;return bgStageRank(e.st)>=bgStageRank(st);}
 /* -- Give badges: one badge, one date, tick the members -- */
 function bgGiveView(ed){
   var mem=bgMembers(BG.sec), b=bgItem(BG.badge), on=BG.on||today(), st=b?BG.st:'';
   var html='<section class="card"><div class="bg-step"><span class="bg-n">1</span><div class="grow"><b>Section</b>'+segHTML('bgSec',BG_SECS,BG.sec)+'</div></div>'+
-    '<div class="bg-step"><span class="bg-n">2</span><label class="field grow"><span>Badge</span><select class="input" id="bgBadge" data-on="bgBadgeSel">'+bgOptions(BG.sec,BG.badge)+'</select></label>'+
-    (b?'<label class="field"><span>Level</span><select class="input" id="bgSt" data-on="bgStSel">'+BG_STAGES.map(function(x){return opt(x,x,st);}).join('')+'</select></label>':'')+
-    '<label class="field"><span>Date received</span><input class="input" type="date" id="bgOn" data-on="bgOnSel" value="'+esc(on)+'" max="'+today()+'"></label></div>';
-  if(!b){html+='<p class="small muted bg-hint">Choose a badge to see who already has it and tick the members who passed.</p></section>';return html;}
+    '<div class="bg-step"><span class="bg-n">2</span><div class="grow"><b>Badge</b>'+(b&&!BG.pk?bgSelHTML(b):bgPickerHTML())+'</div></div>'+
+    (b?'<div class="bg-step"><span class="bg-n">3</span><div class="grow bg-lv"><div><b>Level</b>'+segHTML('bgLv',BG_STAGES.map(function(x){return [x,x];}),st)+'</div>'+
+      '<label class="field"><span>Date received</span><input class="input" type="date" id="bgOn" data-on="bgOnSel" value="'+esc(on)+'" max="'+today()+'"></label></div></div>':'');
+  if(!b){html+='</section>';return html;}
   var has=mem.filter(function(r){return bgHolds(r,b,st);}), need=mem.filter(function(r){return !bgHolds(r,b,st);});
   var nTick=need.filter(function(r){return BG.pick[r.id];}).length, lbl=b.name+(st?' · '+st:'');
-  html+='<div class="bg-step"><span class="bg-n">3</span><div class="grow"><b>Tick the '+esc(bgSecLabel(BG.sec))+' members who passed</b><span class="small muted"> · '+plural(has.length,'member')+' already '+(has.length===1?'has':'have')+' it'+(st==='Advanced'?' at Advanced':'')+'</span></div>'+
+  html+='<div class="bg-step"><span class="bg-n">4</span><div class="grow"><b>Tick the '+esc(bgSecLabel(BG.sec))+' members who passed</b><span class="small muted">'+(has.length?plural(has.length,'member')+' already '+(has.length===1?'has':'have')+' it'+(st==='Advanced'?' at Advanced':''):'Nobody in this section has it yet')+'</span></div>'+
     (need.length&&ed?'<button type="button" class="btn sm" data-act="bgAll" data-v="'+(nTick===need.length?0:1)+'">'+(nTick===need.length?'Untick all':'Tick all')+'</button>':'')+'</div>'+
     (mem.length?'<ul class="bg-ml">'+need.map(function(r){var e=(r.badges||{})[b.id];return '<li><label class="check"><input type="checkbox" data-on="bgPick" value="'+esc(r.id)+'"'+(BG.pick[r.id]?' checked':'')+'>'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+(e&&e.st?'Has '+esc(e.st)+(e.on?' since '+esc(fmtDate(e.on)):''):esc(r.rank||'')+(r.chineseName?' · '+esc(r.chineseName):''))+'</small></span></label></li>';}).join('')+
       has.map(function(r){var e=r.badges[b.id]||{};return '<li class="bg-has"><span class="check">'+ICON.check+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>Got it'+(e.st?' ('+esc(e.st)+')':'')+' '+(e.on?'on '+esc(fmtDate(e.on)):'(date not set)')+'</small></span></span></li>';}).join('')+'</ul>'
@@ -3514,8 +3547,31 @@ function bgGiveView(ed){
   if(ed&&nTick) html+='<div class="pr-save" role="status"><span><b>'+esc(lbl)+'</b> for '+plural(nTick,'member')+' · '+esc(fmtDate(on))+'</span><button type="button" class="btn sm primary" data-act="bgGive">'+ICON.check+'Give badge</button></div>';
   return html;
 }
-ON.bgBadgeSel=function(t){BG.badge=t.value;BG.pick={};render();};
-ON.bgStSel=function(t){BG.st=t.value;BG.pick={};render();};
+/* -- Badge picker: search, group filter, tiles -- */
+function bgSecBadges(){return bgItems().filter(function(b){return !b.retired&&(b.sec===BG.sec||!b.sec);}).sort(bgSort);}
+function bgSecHolders(id){var n=0;bgMembers(BG.sec).forEach(function(r){if((r.badges||{})[id])n++;});return n;}
+function bgSelHTML(b){var n=bgSecHolders(b.id);
+  return '<div class="bg-sel">'+bgMark(b,'lg')+'<span class="grow"><b>'+esc(b.name)+'</b><small>'+esc(b.group||bgSecLabel(b.sec))+' · '+(n?plural(n,'member has','members have')+' it':'nobody has it yet')+'</small></span><button type="button" class="btn sm" data-act="bgChange">Change badge</button></div>';}
+function bgPickerHTML(){
+  var all=bgSecBadges(), gg=bgGroupsOf(all); if(BG.grp&&!gg.g[BG.grp]) BG.grp='';
+  return '<div class="bg-pk"><div class="bg-pk-bar"><div class="searchbox grow">'+ICON.search+'<input class="input" type="search" id="bgBq" data-input="bgBq" placeholder="Search '+esc(plural(all.length,'badge'))+'…" aria-label="Search badges" value="'+esc(BG.bq)+'" autocomplete="off"></div>'+
+    (gg.order.length>1?segHTML('bgGrp',[['','All']].concat(gg.order.map(function(g){return [g,g||'Other'];})),BG.grp):'')+
+    (BG.pk&&bgItem(BG.badge)?'<button type="button" class="btn sm ghost" data-act="bgPkClose">Cancel</button>':'')+'</div>'+
+    '<div class="bg-tiles" id="bgTiles">'+bgTilesHTML()+'</div></div>';
+}
+function bgTilesHTML(){
+  var q=bgKey(BG.bq), list=bgSecBadges().filter(function(b){return (!BG.grp||b.group===BG.grp||(!b.group&&BG.grp===''))&&(!q||bgKey(b.name).indexOf(q)>=0);});
+  if(!list.length) return '<p class="empty">No '+esc(bgSecLabel(BG.sec))+' badge matches'+(BG.bq?' “'+esc(BG.bq)+'”':'')+'.</p>';
+  var gg=bgGroupsOf(list), heads=!q&&!BG.grp&&gg.order.length>1;
+  return gg.order.map(function(g){return (heads?'<h4 class="bg-th">'+esc(g||'Other')+' <span>'+gg.g[g].length+'</span></h4>':'')+'<div class="bg-tg">'+gg.g[g].map(function(b){var n=bgSecHolders(b.id);
+    return '<button type="button" class="bg-tile" data-act="bgPickBadge" data-id="'+esc(b.id)+'" aria-pressed="'+(b.id===BG.badge)+'">'+bgMark(b)+'<span class="grow"><b>'+esc(b.name)+'</b><small>'+(n?plural(n,'member has','members have')+' it':'Nobody yet')+'</small></span></button>';}).join('')+'</div>';}).join('');
+}
+ON.bgBq=function(t){BG.bq=t.value;var el=$('#bgTiles');if(el)el.innerHTML=bgTilesHTML();};
+ACT.bgGrp=function(b){BG.grp=b.dataset.v;render();};
+ACT.bgPickBadge=function(b){BG.badge=b.dataset.id;BG.pick={};BG.pk=false;BG.bq='';render();};
+ACT.bgChange=function(){BG.pk=true;render();setTimeout(function(){var i=$('#bgBq');if(i)i.focus();},0);};
+ACT.bgPkClose=function(){BG.pk=false;render();};
+ACT.bgLv=function(b){BG.st=b.dataset.v;BG.pick={};render();};
 ON.bgOnSel=function(t){BG.on=t.value;render();};
 ON.bgPick=function(t){if(t.checked)BG.pick[t.value]=1;else delete BG.pick[t.value];render();};
 ACT.bgAll=function(b){var on=b.dataset.v==='1',bd=bgItem(BG.badge),st=bd?BG.st:'';BG.pick={};if(on&&bd)bgMembers(BG.sec).forEach(function(r){if(!bgHolds(r,bd,st))BG.pick[r.id]=1;});render();};
@@ -3548,7 +3604,7 @@ function bgMemberModal(rid){
     return;
   }
   var all=bgItems(), secs=[mine].concat(['pj','jr','sr','pm',''].filter(function(k){return k!==mine;}));
-  function rowHTML(b){var e=cur[b.id];return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
+  function rowHTML(b){var e=cur[b.id];return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'>'+bgMark(b,'sm')+'<span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
     ('<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>')+
     '<input class="input sm" type="date" data-bgon="'+esc(b.id)+'" value="'+esc(e&&e.on||'')+'" max="'+today()+'" aria-label="Date received for '+esc(b.name)+'"'+(e?'':' disabled')+'></li>';}
   function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return cur[b.id];}).length, gg=bgGroupsOf(list);
@@ -3580,7 +3636,7 @@ function bgListView(ed){
   if(!items.length) return html+'<p class="empty">No '+esc(bgSecLabel(sec))+' badges yet.'+(ed?' Press <b>Add badges</b> to add several at once.':'')+'</p></section>'+clr;
   var gg=bgGroupsOf(items);
   return html+gg.order.map(function(g){return (g?'<h3 class="bg-g">'+esc(g)+'</h3>':(gg.order.length>1?'<h3 class="bg-g">No group</h3>':''))+'<ul class="bg-list">'+gg.g[g].map(function(b){var n=bgHolders(b.id);
-    return '<li class="'+(b.retired?'bg-ret':'')+'"><span class="grow"><b>'+esc(b.name)+'</b><small>'+plural(n,'member')+(b.retired?' · no longer given':'')+'</small></span>'+(ed?'<button type="button" class="ibtn sm" data-act="bgEdit" data-id="'+esc(b.id)+'" aria-label="Edit '+esc(b.name)+'" title="Edit">'+ICON.edit+'</button>':'')+'</li>';}).join('')+'</ul>';}).join('')+'</section>'+clr;
+    return '<li class="'+(b.retired?'bg-ret':'')+'">'+bgMark(b)+'<span class="grow"><b>'+esc(b.name)+'</b><small>'+plural(n,'member')+(b.retired?' · no longer given':'')+'</small></span>'+(ed?'<button type="button" class="ibtn sm" data-act="bgEdit" data-id="'+esc(b.id)+'" aria-label="Edit '+esc(b.name)+'" title="Edit">'+ICON.edit+'</button>':'')+'</li>';}).join('')+'</ul>';}).join('')+'</section>'+clr;
 }
 ACT.bgLsec=function(b){BG.lsec=b.dataset.v;render();};
 ACT.bgSeed=function(){
