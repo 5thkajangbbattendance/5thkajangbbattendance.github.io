@@ -1821,7 +1821,18 @@ function inScope(p){return scopeGroups().indexOf(groupOf(p))>=0;}
 function seen(){return roll().filter(inScope);}
 function scopeName(){var g=scopeGroups();return fullView()?'the company':g.join()==='officers,primers,helper'?'officers, primers and helpers':groupList(g);}
 function inGroup(g){return roll().filter(function(p){return groupOf(p)===g;});}
-function dispName(p){return (ABBR[p.rank]?ABBR[p.rank]+' ':'')+String(p.name).toUpperCase();}
+/* A rank typed into a name ("CPL. TIFFANIE CHIN") is not part of the name: the Rank field says it. stripRank removes it for
+   display and matching; nameKey is the form used to match the Roster with Members Data. */
+var RANK_WORDS=[['Honorary Captain','hon(?:ou?rary)?\\.?\\s*capt(?:ain)?'],['Warrant Officer','warrant\\s+officer|wo(?=\\.)'],['Staff Sergeant','staff\\s+sergeant|s\\/\\s?sgt|ssgt'],['Lance Corporal','lance\\s+corporal|l\\/\\s?cpl|lcpl'],
+  ['Captain','captain|capt'],['Lieutenant','lieutenant|lieut|lt'],['Chaplain','chaplain'],['Officer','officer|offr'],['Primer','primer|pmr'],['Helper','helper|hlpr'],
+  ['Sergeant','sergeant|sgt'],['Corporal','corporal|cpl'],['Private','private|pte'],['Recruit','recruit|rct']];
+var RANK_RE=new RegExp('^\\s*('+RANK_WORDS.map(function(w){return w[1];}).join('|')+')(?:\\.\\s*|\\s+|$)','i');
+function stripRank(n){var s=String(n||'').replace(/\s+/g,' ').trim(),out=s,m;while((m=out.match(RANK_RE))&&m[0].length<out.length)out=out.slice(m[0].length).trim();return out||s;}
+/* The rank a typed word or prefix means ("Cpl.", "L/Cpl", "Sergeant"), or ''. */
+function rankWord(t){var x=String(t||'').trim().replace(/\s+/g,' ');if(!x)return '';for(var i=0;i<RANK_WORDS.length;i++){var re=new RegExp('^(?:'+RANK_WORDS[i][1]+')\\.?$','i');if(re.test(x)||re.test(x.replace(/\.$/,'')+'.'))return RANK_WORDS[i][0];}return '';}
+function rankInName(n){var m=String(n||'').trim().match(RANK_RE);return m?rankWord(m[1]):'';}
+function nameKey(n){return stripRank(n).toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();}
+function dispName(p){return (ABBR[p.rank]?ABBR[p.rank]+' ':'')+stripRank(p.name).toUpperCase();}
 function markRec(date,pid){var pd=ST.parades[date];return (pd&&pd.marks&&pd.marks[pid])||null;}
 function markOf(date,pid){var m=markRec(date,pid);return (m&&m.s)||'U';}
 function paradeStatus(date){var pd=ST.parades[date];return pd?(pd.status||'open'):null;}
@@ -1856,14 +1867,14 @@ function buildIndex(np){
   Object.keys(np).forEach(function(id){var p=np[id];if(p.active===false)return;var g=p.section==='members'?'sq'+(p.squad||1):p.section;if(idx[g])idx[g].push(id);});
   return idx;
 }
-function savePeople(upd){
+function savePeople(upd,extra){
   var np=clone(ST.people)||{}, ops=[];
   Object.keys(upd).forEach(function(id){
     if(upd[id]===null){delete np[id];ops.push({path:'people/'+id,del:true});}
     else{np[id]=Object.assign({},np[id]||{},upd[id]);ops.push({path:'people/'+id,data:np[id]});}
   });
   ops.push({path:'config/rosterIndex',data:buildIndex(np)});
-  return Store.commit(ops);
+  return Store.commit(extra?ops.concat(extra):ops);
 }
 function hoursOf(pid){
   var h=0;
@@ -2182,11 +2193,13 @@ ON.gsearch=function(t){
   var q=t.value.trim().toLowerCase(), box=$('#gres'); if(!q){box.hidden=true;return;}
   var words=q.split(/\s+/), pool=(can('roster')||can('cs'))?roll(true):seen();
   var list=pool.filter(function(p){var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')+' '+GROUP_LABEL[groupOf(p)]+' '+(DIV_LABEL[divOf(p)]||'')).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});}).slice(0,8);
-  box.innerHTML=list.length?list.map(function(p){return '<button type="button" data-act="gpick" data-p="'+esc(p.id)+'">'+avatar(p.name,'sm')+'<span><b>'+esc(p.name)+'</b><small>'+esc((p.rank?p.rank+' · ':'')+GROUP_LABEL[groupOf(p)]+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:'')+(p.active===false?' · not on the roll':''))+'</small></span></button>';}).join(''):'<p class="small muted" style="padding:8px">No one matches.</p>';
+  box.innerHTML=list.length?list.map(function(p){return '<button type="button" data-act="gpick" data-p="'+esc(p.id)+'">'+avatar(p.name,'sm')+'<span><b>'+esc(stripRank(p.name))+'</b><small>'+esc((p.rank?p.rank+' · ':'')+GROUP_LABEL[groupOf(p)]+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:'')+(p.active===false?' · not on the roll':''))+'</small></span></button>';}).join(''):'<p class="small muted" style="padding:8px">No one matches.</p>';
   box.hidden=false;
 };
 /* Picking someone opens their card: what you may see about them, with a button for each place they appear. */
-function regOf(p){var n=String(p.name||'').trim().toLowerCase(),hit=null;Object.keys(ST.register||{}).forEach(function(k){if(String(ST.register[k].englishName||'').trim().toLowerCase()===n)hit=k;});return hit;}
+function regOf(p){var n=nameKey(p.name),hit=null;if(!n)return null;Object.keys(ST.register||{}).forEach(function(k){if(nameKey(ST.register[k].englishName)===n)hit=k;});return hit;}
+/* The roster person a Members Data record belongs to (same name, ignoring case and any rank typed in). */
+function personOfReg(r){var n=nameKey(r&&r.englishName),hit=null;if(!n)return null;roll(true).forEach(function(p){if(nameKey(p.name)===n)hit=p;});return hit;}
 function yearRate(pid){var y=D.slice(0,4),n=0,pts=0;paradeDates().forEach(function(d){if(d.slice(0,4)!==y||d>today())return;var s=markOf(d,pid);if(s==='U')return;n++;pts+=POINTS[s]||0;});return n?Math.round(pts/n*1000)/10+'% attendance ('+(Math.round(pts*10)/10)+' points from '+n+' parades in '+y+')':'No marks yet in '+y;}
 ACT.gpick=function(b){
   var pid=b.dataset.p, p=ST.people[pid]; $('#gsearch').value=''; $('#gres').hidden=true; if(!p) return;
@@ -2197,7 +2210,7 @@ ACT.gpick=function(b){
   if(rid) acts.push({label:'Member details',value:'md'});
   if(can('cs')) acts.push({label:'Service record',value:'cs'});
   if(can('roster')) acts.push({label:canEdit('roster')?'Edit on roster':'Show on roster',value:'roster'});
-  var html='<div class="pcard"><div class="mdv-h">'+avatar(p.name)+'<div><b class="mdv-n">'+esc(dispName(p))+'</b><span class="mdv-c">'+esc(p.name)+'</span><div class="chips"><span class="pill c-brand">'+GROUP_LABEL[groupOf(p)]+'</span>'+(p.rank?'<span class="tag grey">'+esc(p.rank)+'</span>':'')+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+(p.active===false?'<span class="tag grey">Not on the roll</span>':'')+'</div></div></div>'+
+  var html='<div class="pcard"><div class="mdv-h">'+avatar(p.name)+'<div><b class="mdv-n">'+esc(dispName(p))+'</b><span class="mdv-c">'+esc(stripRank(p.name))+'</span><div class="chips"><span class="pill c-brand">'+GROUP_LABEL[groupOf(p)]+'</span>'+(p.rank?'<span class="tag grey">'+esc(p.rank)+'</span>':'')+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+(p.active===false?'<span class="tag grey">Not on the roll</span>':'')+'</div></div></div>'+
     (facts.length?'<dl class="mdv-dl">'+facts.map(function(f){return '<div><dt>'+f[0]+'</dt><dd>'+esc(f[1])+'</dd></div>';}).join('')+'</dl>':'')+'</div>';
   openModal({title:'Person',html:html,keepActions:true,actions:acts.concat([{label:'Close',value:'close',kind:acts.length?'':'primary'}])}).then(function(v){
     if(v==='year'){YR.pid=pid;YR.year=D.slice(0,4);if(currentPage==='year')render();else location.hash='#year';}
@@ -2439,8 +2452,8 @@ function rowHTML(p){
   var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id);
   var sub=[p.rank||SECTION_LABEL[p.section]]; if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
   return '<li class="row s-'+s+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub">'+esc(sub.join(' · '))+'</div></div>'+pill(s)+
-    '<div class="marks" role="group" aria-label="Mark '+esc(p.name)+'">'+MARKS.map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
-    '<button type="button" class="mk clr" data-act="mark" data-p="'+esc(p.id)+'" data-s="U" aria-label="Clear mark for '+esc(p.name)+'"'+(ok&&s!=='U'?'':' disabled')+'>'+ICON.x+'</button></div></li>';
+    '<div class="marks" role="group" aria-label="Mark '+esc(stripRank(p.name))+'">'+MARKS.map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
+    '<button type="button" class="mk clr" data-act="mark" data-p="'+esc(p.id)+'" data-s="U" aria-label="Clear mark for '+esc(stripRank(p.name))+'"'+(ok&&s!=='U'?'':' disabled')+'>'+ICON.x+'</button></div></li>';
 }
 function board(groups){
   return groups.map(function(g){
@@ -2497,7 +2510,7 @@ VIEWS.set=function(){
       (SM.dates.length?'<div class="datechips">'+SM.dates.slice().sort().map(function(d){return '<span>'+fmtLong(d)+(paradeStatus(d)==='off'?' (off)':'')+'<button type="button" data-act="smDel" data-d="'+d+'" aria-label="Remove '+fmtDate(d)+'">Remove</button></span>';}).join('')+'</div>':'<p class="empty">No dates yet.</p>')+'</section>'+
     '<section class="card"><div class="card-h"><div><p class="eyebrow">People</p><p><b>'+nSel+'</b> selected</p></div><div class="row-btns"><button class="btn sm" data-act="smAll">Select shown</button><button class="btn sm ghost" data-act="smNone">Clear</button></div></div>'+
       segHTML('smF',[['all','All'],['officers','Officers'],['primers','Primers'],['helper','Helper'],['sq1','Squad 1'],['sq2','Squad 2'],['sq3','Squad 3'],['sq4','Squad 4']],SM.f)+
-      '<div class="pick">'+smShown().map(function(p){return '<button type="button" data-act="smTog" data-p="'+esc(p.id)+'" aria-pressed="'+(!!SM.sel[p.id])+'"><span><b>'+esc(p.name)+'</b><small>'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</small></span></button>';}).join('')+'</div></section>'+
+      '<div class="pick">'+smShown().map(function(p){return '<button type="button" data-act="smTog" data-p="'+esc(p.id)+'" aria-pressed="'+(!!SM.sel[p.id])+'"><span><b>'+esc(stripRank(p.name))+'</b><small>'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</small></span></button>';}).join('')+'</div></section>'+
     '<section class="card"><label class="field"><span>Note <i>(optional)</i></span><input class="input" id="smNote" data-input="smNote" maxlength="120" placeholder="e.g. School exam leave, Camp" value="'+esc(SM.note)+'"></label></section>'+
     '<button class="btn primary block" data-act="smApply"'+(nSel&&usable?'':' disabled')+'>Set '+plural(nSel,'person','people')+' as '+STATUS[SM.s]+' on '+plural(usable,'date')+'</button>';
 };
@@ -2535,7 +2548,7 @@ function smHistList(shown,total,q){
         '<time class="smh-when" datetime="'+esc(b.lastAt)+'" title="'+esc(fmtStamp(b.lastAt))+'">'+esc(smAgo(b.lastAt))+'</time></div>'+
       (b.note?'<p class="smh-note">'+ICON.notices+'<span>'+esc(b.note)+'</span></p>':'')+
       '<div class="smh-row"><span class="smh-k">Parades</span><div class="smh-chips">'+b.dates.map(function(d){return '<span class="chip">'+esc(DAYS_FULL[dowOf(d)].slice(0,3)+' '+fmtDate(d))+'</span>';}).join('')+'</div></div>'+
-      '<div class="smh-row"><span class="smh-k">People</span><div class="smh-chips">'+showP.map(function(p){var hit=qq.indexOf(p)>=0;return '<span class="pchip'+(hit?' hit':'')+'">'+avatar(p.name,'xs')+esc(p.name)+'</span>';}).join('')+
+      '<div class="smh-row"><span class="smh-k">People</span><div class="smh-chips">'+showP.map(function(p){var hit=qq.indexOf(p)>=0;return '<span class="pchip'+(hit?' hit':'')+'">'+avatar(p.name,'xs')+esc(stripRank(p.name))+'</span>';}).join('')+
         (ppl.length>8?'<button type="button" class="linkbtn" data-act="smhOpen" data-id="'+esc(b.id)+'">'+(open?'Show fewer':'+'+(ppl.length-8)+' more')+'</button>':'')+'</div></div>'+
       '<p class="smh-meta">Set by <b>'+esc(b.firstBy||'—')+'</b> · '+esc(fmtStamp(b.at))+(b.lastAt!==b.at&&b.lastBy?' · changed by <b>'+esc(b.lastBy)+'</b> '+esc(fmtStamp(b.lastAt)):'')+'</p>'+
       '<div class="smh-acts"><span class="smh-k">Change all to</span><div class="smh-marks" role="group" aria-label="Change every mark in this batch">'+MARKS.map(function(k){return '<button type="button" class="mk" data-act="smhTo" data-id="'+esc(b.id)+'" data-v="'+k+'" data-s="'+k+'" aria-pressed="'+(one===k)+'"'+(one===k?' disabled':'')+' title="Change all to '+esc(STATUS[k])+'"><b class="mk-c">'+MCODE[k]+'</b></button>';}).join('')+'</div>'+
@@ -2655,7 +2668,7 @@ ACT.excel=function(b){
 /* ---------- Year Record ---------- */
 var YR={pid:null,year:null,f:'all',q:''};
 function yrFiltered(){var q=YR.q.toLowerCase();return seen().filter(function(p){return (YR.f==='all'||groupOf(p)===YR.f)&&(!q||p.name.toLowerCase().indexOf(q)>=0);});}
-function pickerItems(list,act){return list.length?list.map(function(p){return '<li><button type="button" class="li" data-act="'+act+'" data-p="'+esc(p.id)+'"><span class="av" aria-hidden="true">'+esc(initials(p.name))+'</span><span class="grow"><span class="nm">'+esc(p.name)+'</span><br><span class="sub">'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</span></span></button></li>';}).join(''):'<li class="li muted">No names match.</li>';}
+function pickerItems(list,act){return list.length?list.map(function(p){return '<li><button type="button" class="li" data-act="'+act+'" data-p="'+esc(p.id)+'"><span class="av" aria-hidden="true">'+esc(initials(p.name))+'</span><span class="grow"><span class="nm">'+esc(stripRank(p.name))+'</span><br><span class="sub">'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</span></span></button></li>';}).join(''):'<li class="li muted">No names match.</li>';}
 VIEWS.year=function(){
   if(!YR.year) YR.year=D.slice(0,4);
   var p=YR.pid&&ST.people[YR.pid]?Object.assign({id:YR.pid},ST.people[YR.pid]):null;
@@ -2738,11 +2751,26 @@ VIEWS.roster=function(){
   var own=canEdit('roster'), all=roll(true);
   var blocks=RS.f==='all'?GROUPS:(RS.f==='members'?['sq1','sq2','sq3','sq4']:[RS.f]);
   view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?(canSee('promo')?'<button class="btn" data-act="rsPromo">'+ICON.promo+'Promotion</button>':'')+'<button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
-    (own?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see the roster but not change it.</div></div>')+
+    (own?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see the roster but not change it.</div></div>')+rsNameFix(own,all)+
     '<div class="row-btns" style="justify-content:space-between">'+segHTML('rsF',[['all','Whole roll'],['officers','Officers'],['primers','Primers'],['helper','Helper'],['members','Members']],RS.f)+
     '<div class="row-btns">'+segHTML('rsSort',[['mine','My order'],['az','A–Z'],['high','Rank high'],['low','Rank low']],RS.sort)+(own&&RS.sort==='mine'?'<button class="btn sm'+(RS.arrange?' primary':'')+'" data-act="rsArrange">'+(RS.arrange?'Done arranging':'Arrange names')+'</button>':'')+'</div></div>'+
     '<div class="searchbox rs-search">'+ICON.search+'<input class="input" type="search" id="rsQ" data-input="rsQ" placeholder="Search the roster: name, rank, squad or Senior…" aria-label="Search the roster" value="'+esc(RS.q||'')+'"></div>'+
     '<div id="rsBlocks">'+rosterBlocks(own,all,blocks)+'</div>';
+};
+function rsNameFix(own,all){
+  var bad=all.filter(function(p){return stripRank(p.name)!==String(p.name||'').replace(/\s+/g,' ').trim();});
+  if(!own||!bad.length) return '';
+  return '<div class="notice warn">'+ICON.alert+'<div><b>'+plural(bad.length,'name has','names have')+' a rank typed in</b>'+bad.slice(0,4).map(function(p){return '“'+esc(p.name)+'”';}).join(', ')+(bad.length>4?' and '+(bad.length-4)+' more':'')+'. The rank is shown from the Rank field, so these show it twice, and they cannot be matched with Members Data. <button type="button" class="btn sm" data-act="rsFixNames">Remove ranks from names</button></div></div>';
+}
+ACT.rsFixNames=function(){
+  var bad=roll(true).filter(function(p){return stripRank(p.name)!==String(p.name||'').replace(/\s+/g,' ').trim();});
+  if(!bad.length) return;
+  var html='<p>These names will change. Their rank stays as set in the Rank field'+(bad.some(function(p){return !p.rank&&rankInName(p.name);})?' (an empty rank is filled from the name)':'')+'.</p><ul class="pr-hl">'+bad.map(function(p){return '<li><span class="grow"><b>'+esc(stripRank(p.name))+'</b><small>was “'+esc(p.name)+'”</small></span><span class="tag grey">'+esc(p.rank||rankInName(p.name)||'—')+'</span></li>';}).join('')+'</ul>';
+  confirmBox('Remove ranks from '+plural(bad.length,'name')+'?',html,'Remove ranks').then(function(ok){
+    if(!ok) return; var upd={};
+    bad.forEach(function(p){var u={name:stripRank(p.name)};if(!p.rank){var rn=rankInName(p.name);if(rn&&RANKS[p.section]&&RANKS[p.section].indexOf(rn)>=0)u.rank=rn;}upd[p.id]=u;});
+    savePeople(upd).then(function(){toast('Fixed '+plural(bad.length,'name'));},function(e){toast(e.message);});
+  });
 };
 function rsMatch(p){var words=String(RS.q||'').trim().toLowerCase().split(/\s+/).filter(Boolean);if(!words.length)return true;var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')+' '+GROUP_LABEL[groupOf(p)]+' '+(DIV_LABEL[divOf(p)]||'')+(p.squadLeader?' squad leader':'')+(p.active===false?' not on the roll':' active')).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});}
 function rosterBlocks(own,all,blocks){
@@ -2753,9 +2781,9 @@ function rosterBlocks(own,all,blocks){
       if(!mem.length&&(g==='helper'||searching)) return '';
       return '<section class="card"><div class="card-h"><div><h2>'+GROUP_LABEL[g]+'</h2><p class="card-s">'+mem.filter(function(p){return p.active!==false;}).length+' posted</p></div></div>'+
         (mem.length?'<div class="tbl-wrap"><table><thead><tr><th>Name</th><th class="hide-sm">Rank</th><th>Status</th><th></th></tr></thead><tbody>'+mem.map(function(p,i){
-          return '<tr><td><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+'</b><span>'+esc(p.name)+'</span></div></div></td><td class="hide-sm">'+esc(p.rank||'')+'</td><td>'+(p.active===false?'<span class="pill c-U">Not on the roll</span>':'<span class="pill c-P">Active</span>')+'</td><td><div class="acts">'+
-            (own?(RS.arrange?'<button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="-1" aria-label="Move '+esc(p.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="1" aria-label="Move '+esc(p.name)+' down"'+(i<mem.length-1?'':' disabled')+'>'+ICON.down+'</button>'
-              :'<button class="ibtn sm" data-act="rsEdit" data-p="'+esc(p.id)+'" aria-label="Edit '+esc(p.name)+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="rsDrop" data-p="'+esc(p.id)+'" aria-label="Drop '+esc(p.name)+'">'+ICON.x+'</button>'):'')+'</div></td></tr>';
+          return '<tr><td><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+'</b><span>'+esc(stripRank(p.name))+'</span></div></div></td><td class="hide-sm">'+esc(p.rank||'')+'</td><td>'+(p.active===false?'<span class="pill c-U">Not on the roll</span>':'<span class="pill c-P">Active</span>')+'</td><td><div class="acts">'+
+            (own?(RS.arrange?'<button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="-1" aria-label="Move '+esc(stripRank(p.name))+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="1" aria-label="Move '+esc(stripRank(p.name))+' down"'+(i<mem.length-1?'':' disabled')+'>'+ICON.down+'</button>'
+              :'<button class="ibtn sm" data-act="rsEdit" data-p="'+esc(p.id)+'" aria-label="Edit '+esc(stripRank(p.name))+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="rsDrop" data-p="'+esc(p.id)+'" aria-label="Drop '+esc(stripRank(p.name))+'">'+ICON.x+'</button>'):'')+'</div></td></tr>';
         }).join('')+'</tbody></table></div>':'<p class="empty">No one posted yet.</p>')+'</section>';
     }).join('');
   return (searching?'<p class="small muted rs-count">'+(shown?plural(shown,'match','matches'):'No one on the roster matches “'+esc(RS.q.trim())+'”.')+'</p>':'')+html;
@@ -2773,9 +2801,11 @@ ACT.rsMove=function(b){
 /* BB section: which of Pre-Junior, Junior or Senior a member is in. Saved on the roster (people/{id}.division). */
 var DIV_LABEL={pj:'Pre-Junior',jr:'Junior',sr:'Senior'}, DIV_KEYS=['pj','jr','sr'];
 var DIV_FROM_REG={'Pre-Junior':'pj','Junior':'jr','Senior':'sr'};
+/* Members Data's Section for a roster person: Pre-Junior/Junior/Senior from the BB section, or Officer/Primer. */
+function regSection(p){return p.section==='members'?(DIV_LABEL[p.division]||''):p.section==='officers'?'Officer':p.section==='primers'?'Primer':'';}
 function divOf(p){return p&&p.section==='members'&&DIV_LABEL[p.division]?p.division:'';}
 /* Members Data's section for this person, matched by name (only logins that can see Members Data have it). */
-function regDiv(p){var n=String(p.name||'').trim().toLowerCase(), hit='';Object.keys(ST.register||{}).forEach(function(k){var r=ST.register[k];if(String(r.englishName||'').trim().toLowerCase()===n&&DIV_FROM_REG[r.section])hit=DIV_FROM_REG[r.section];});return hit;}
+function regDiv(p){var k=regOf(p),r=k&&ST.register[k];return r&&DIV_FROM_REG[r.section]?DIV_FROM_REG[r.section]:'';}
 function divPills(name,cur){return '<div class="lv" role="radiogroup" aria-label="BB section">'+[['','Not set']].concat(DIV_KEYS.map(function(k){return [k,DIV_LABEL[k]];})).map(function(o){return '<label><input type="radio" name="'+name+'" value="'+o[0]+'"'+((cur||'')===o[0]?' checked':'')+'><span>'+o[1]+'</span></label>';}).join('')+'</div>';}
 ACT.rsDiv=function(){
   var mem=roll().filter(function(p){return p.section==='members';});
@@ -2870,12 +2900,12 @@ function prTable(){
     '<th>Name</th>'+(runs?'<th class="hide-sm">Attendance '+y+'</th>':'')+'<th class="hide-sm">Rank since</th><th>Rank</th></tr></thead><tbody>'+
     list.map(function(p){
       var cur=p.rank||'', nw=PR.pend[p.id], up=rankUp(cur,hi), pc=runs?yearPct(p.id,y):null, opts=lad.indexOf(cur)<0&&cur?[cur].concat(lad):lad;
-      return '<tr class="'+(nw?'pr-ch':'')+(PR.sel[p.id]?' pr-on':'')+'">'+(ed?'<td class="pr-ck"><input type="checkbox" data-on="prTick" data-p="'+esc(p.id)+'" aria-label="Tick '+esc(p.name)+'"'+(PR.sel[p.id]?' checked':'')+'></td>':'')+
-        '<td class="pr-who"><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(p.name)+'</b><span>'+(p.section==='members'?'Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:''):esc(p.rank||'Officer'))+(pc!=null?'<em class="pr-mpc"> · '+pc+'% attendance</em>':'')+'</span></div></div></td>'+
+      return '<tr class="'+(nw?'pr-ch':'')+(PR.sel[p.id]?' pr-on':'')+'">'+(ed?'<td class="pr-ck"><input type="checkbox" data-on="prTick" data-p="'+esc(p.id)+'" aria-label="Tick '+esc(stripRank(p.name))+'"'+(PR.sel[p.id]?' checked':'')+'></td>':'')+
+        '<td class="pr-who"><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(stripRank(p.name))+'</b><span>'+(p.section==='members'?'Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:''):esc(p.rank||'Officer'))+(pc!=null?'<em class="pr-mpc"> · '+pc+'% attendance</em>':'')+'</span></div></div></td>'+
         (runs?'<td class="hide-sm num">'+(pc==null?'<span class="muted">—</span>':'<span class="pr-pc'+(pc>=80?' hi':pc<50?' lo':'')+'">'+pc+'%</span>')+'</td>':'')+
         '<td class="hide-sm">'+(p.rankSince?esc(fmtDate(p.rankSince)):'<span class="muted">—</span>')+'</td>'+
-        '<td class="pr-rkc"><div class="pr-rk"><select class="input sm" data-on="prRank" data-p="'+esc(p.id)+'" aria-label="Rank for '+esc(p.name)+'">'+(cur?'':opt('','Not set',nw||''))+opts.map(function(r){return opt(r,r,nw||cur);}).join('')+'</select>'+
-          (ed?'<button type="button" class="ibtn sm" data-act="prUp" data-p="'+esc(p.id)+'" aria-label="Promote '+esc(p.name)+' one rank"'+(rankUp(nw||cur,hi)?'':' disabled')+'>'+ICON.up+'</button>':'')+'</div>'+
+        '<td class="pr-rkc"><div class="pr-rk"><select class="input sm" data-on="prRank" data-p="'+esc(p.id)+'" aria-label="Rank for '+esc(stripRank(p.name))+'">'+(cur?'':opt('','Not set',nw||''))+opts.map(function(r){return opt(r,r,nw||cur);}).join('')+'</select>'+
+          (ed?'<button type="button" class="ibtn sm" data-act="prUp" data-p="'+esc(p.id)+'" aria-label="Promote '+esc(stripRank(p.name))+' one rank"'+(rankUp(nw||cur,hi)?'':' disabled')+'>'+ICON.up+'</button>':'')+'</div>'+
           (nw?'<small class="pr-was '+prMove(cur,nw,hi)+'">'+(prMove(cur,nw,hi)==='up'?'Promote':'Change')+' from '+esc(rkS(cur))+' <button type="button" class="linkbtn" data-act="prUndo" data-p="'+esc(p.id)+'">undo</button></small>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div>';
 }
@@ -2935,7 +2965,7 @@ function prHistView(){
   if(!bs.length) return '<section class="card"><p class="empty">No rank changes saved here yet. Promotions you save on the Ranks tab appear here, with a message you can send on WhatsApp.</p></section>';
   return '<div class="pr-hist">'+bs.slice(0,40).map(function(b,i){
     return '<section class="card"><div class="card-h"><div><h2>'+esc(b.note||'Rank changes')+'</h2><p class="card-s">'+esc(fmtStamp(b.at))+(b.by?' · by '+esc(b.by):'')+' · '+plural(b.rows.length,'person','people')+'</p></div></div>'+
-      '<ul class="pr-hl">'+b.rows.map(function(r){var lad=ladHigh(r.p.section), mv=prMove(r.from,r.to,lad);return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(r.p.name)+'</b></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
+      '<ul class="pr-hl">'+b.rows.map(function(r){var lad=ladHigh(r.p.section), mv=prMove(r.from,r.to,lad);return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
       '<div class="row-btns"><button type="button" class="btn sm wa" data-act="prWa" data-i="'+i+'">'+ICON.link+'Send on WhatsApp</button><button type="button" class="btn sm" data-act="prCopy" data-i="'+i+'">'+ICON.copy+'Copy announcement</button></div></section>';
   }).join('')+'</div>';
 }
@@ -2969,9 +2999,9 @@ ACT.prReview=function(){
   var rows=ids.map(function(id){var p=ST.people[id];return {id:id,p:p,from:p.rank||'',to:PR.pend[id],mv:prMove(p.rank||'',PR.pend[id],ladHigh(p.section))};})
     .sort(function(a,b){return rankIdx(a.to)-rankIdx(b.to)||String(a.p.name).localeCompare(b.p.name);});
   var ups=rows.filter(function(r){return r.mv==='up';}).length;
-  var html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&rows.length>ups?' and ':'')+(rows.length>ups?plural(rows.length-ups,'other change'):'')+'. Saving updates the roster and Members Data, and keeps a record on the History tab.</p>'+
-    '<ul class="pr-hl">'+rows.map(function(r){return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(r.p.name)+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
-    '<label class="field"><span>Title for the record (shown on History and the WhatsApp message)</span><input class="input" id="prNote" maxlength="60" value="'+esc('Promotions '+today().slice(0,4))+'"></label></form>';
+  var html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&rows.length>ups?' and ':'')+(rows.length>ups?plural(rows.length-ups,'other change'):'')+'. Saving updates the rank everywhere in Parade HQ (Roster, Members Data, attendance pages) and keeps a record on the History tab.</p>'+
+    '<ul class="pr-hl">'+rows.map(function(r){return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
+    '<label class="field"><span>Name this promotion</span><input class="input" id="prNote" maxlength="60" value="'+esc('Promotions '+today().slice(0,4))+'"><small>A heading for your records, e.g. “Year-end promotions 2026”. It appears on the History tab and at the top of the announcement you can send later. Nothing is sent now.</small></label></form>';
   openModal({title:'Save rank changes',html:html,actions:[{label:'Back',value:'no'},{label:'Save '+plural(rows.length,'change'),value:'go',kind:'primary'}],
     onAction:function(v,w){
       if(v!=='go') return;
@@ -2989,7 +3019,7 @@ ACT.prSecAll=function(b){var on=b.dataset.v==='1';PR.secOff={};if(!on)promoPlan(
 ACT.prSecGo=function(){
   var y=PR.year||promoYear(), pick=promoPlan(y,promoCfg()).move.filter(function(x){return !PR.secOff[x.p.id];});
   if(!pick.length){toast('Tick at least one member.');return;}
-  confirmBox('Move '+plural(pick.length,'member')+' up?','<p>'+pick.map(function(x){return esc(x.p.name)+' → <b>'+DIV_LABEL[x.to]+'</b>';}).join('<br>')+'</p><p class="small muted">This updates the roster and Members Data.</p>','Move them up').then(function(ok){
+  confirmBox('Move '+plural(pick.length,'member')+' up?','<p>'+pick.map(function(x){return esc(stripRank(x.p.name))+' → <b>'+DIV_LABEL[x.to]+'</b>';}).join('<br>')+'</p><p class="small muted">This updates the roster and Members Data.</p>','Move them up').then(function(ok){
     if(!ok) return;
     promoSave(pick).then(function(){PR.secOff={};render();},function(e){toast(e.message);});
   });
@@ -3012,12 +3042,15 @@ function personModal(id){
     onChange:function(e,w){if(e.target.id==='pfSec'){var s=e.target.value;$('#pfRank',w).innerHTML=RANKS[s].map(function(r){return opt(r,r,s==='members'?'Private':RANKS[s][0]);}).join('');$('#pfSqWrap',w).hidden=s!=='members';$('#pfLeadWrap',w).hidden=s!=='members';$('#pfDivWrap',w).hidden=s!=='members';}},
     onAction:function(v,w){
       if(v!=='save') return;
-      var name=$('#pfName',w).value.trim().replace(/\s+/g,' '); if(!name) throw new Error('Enter the full name.');
+      var name=stripRank($('#pfName',w).value); if(!name) throw new Error('Enter the full name.');
       var sec=$('#pfSec',w).value, d={name:name,section:sec,rank:$('#pfRank',w).value,squad:sec==='members'?+$('#pfSq',w).value:null,squadLeader:sec==='members'&&$('#pfLead',w).checked,active:$('#pfActive',w).checked};
       var dv=$('input[name=pfDiv]:checked',w); d.division=sec==='members'&&dv?dv.value:'';
       var nid=id||'p'+uid(), upd={}; upd[nid]=d;
       var was=id&&ST.people[id]; if(was&&(was.rank||'')!==d.rank){var h=(was.rankHistory||[]).slice(-19);h.push({from:was.rank||'',to:d.rank,at:new Date().toISOString(),by:ME.name,note:'Changed on the roster'});d.rankHistory=h;d.rankSince=today();}
-      return savePeople(upd).then(function(){toast(id?'Saved':'Added '+name);});
+      var rid=regOf(was||d)||regOf(d), rr=rid&&ST.register[rid], sync={};
+      if(rr){if(d.rank&&rr.rank!==d.rank)sync.rank=d.rank;var sx=regSection(d);if(sx&&rr.section!==sx)sync.section=sx;}
+      var extra=Object.keys(sync).length?[{path:'register/'+rid,merge:true,data:Object.assign(sync,{updatedAt:new Date().toISOString(),updatedBy:ME.name})}]:null;
+      return savePeople(upd,extra).then(function(){toast((id?'Saved':'Added '+name)+(extra?' · Members Data updated too':''));});
     }});
 }
 ACT.rsAdd=function(){personModal(null);};
@@ -3044,7 +3077,8 @@ function csvToPeople(text){
     var m=sec.match(/squad\s*(\d)/); if(m){sq=+m[1];sec='members';}
     if(/^officer/.test(sec))sec='officers'; else if(/^primer/.test(sec))sec='primers'; else if(/^helper/.test(sec))sec='helper'; else if(/^member/.test(sec))sec='members';
     if(!name||SECTIONS.indexOf(sec)<0||(sec==='members'&&!(sq>=1&&sq<=4))){bad.push(i+1);return;}
-    var rk=RANKS[sec].filter(function(x){return x.toLowerCase()===rank.toLowerCase();})[0]||(sec==='members'?'Private':RANKS[sec][0]);
+    if(!rank){var rn=rankInName(name);if(rn&&RANKS[sec].indexOf(rn)>=0)rank=rn;} name=stripRank(name);
+    var rk=RANKS[sec].filter(function(x){return x.toLowerCase()===rank.toLowerCase();})[0]||(RANKS[sec].indexOf(rankWord(rank))>=0?rankWord(rank):'')||(sec==='members'?'Private':RANKS[sec][0]);
     out.push({name:name,section:sec,rank:rk,squad:sec==='members'?sq:null,squadLeader:sec==='members'&&lead,division:sec==='members'?dk:'',active:true});
   });
   return {people:out,bad:bad};
@@ -3073,10 +3107,27 @@ function regList(){
     .sort(function(a,b){return REG_SECTIONS.indexOf(a.section)-REG_SECTIONS.indexOf(b.section)||(a.englishName||'').localeCompare(b.englishName||'');});
 }
 function regItems(list){return list.length?list.map(function(r,i){var aw=Object.keys(r.awards||{}).length+(r.customAwards||[]).length;return '<tr><td class="muted num">'+(i<9?'0':'')+(i+1)+'</td><td><div class="cell-person">'+avatar(r.englishName||'?')+'<div><b>'+esc(r.englishName||'(no name)')+'</b><span>'+esc(r.chineseName||'')+'</span></div></div></td><td><span class="pill c-brand">'+esc(r.section||'')+'</span></td><td class="hide-sm">'+esc(r.rank||'')+'</td><td class="hide-sm">'+esc(r.school||'')+'</td><td class="hide-sm n">'+aw+'</td><td><div class="acts"><button class="ibtn sm" data-act="mdOpen" data-r="'+esc(r.id)+'" aria-label="View '+esc(r.englishName||'record')+'" title="View">'+ICON.eye+'</button>'+(canEdit('roster')?'<button class="ibtn sm" data-act="mdEdit" data-r="'+esc(r.id)+'" aria-label="Edit '+esc(r.englishName||'record')+'" title="Edit">'+ICON.edit+'</button>':'')+'</div></td></tr>';}).join(''):'<tr><td colspan="7" class="muted">No records match.</td></tr>';}
+/* Members Data records whose rank or section no longer matches the Roster (the Roster and Promotion are the source). */
+function regDrift(){
+  var out=[];
+  Object.keys(ST.register||{}).forEach(function(k){var r=ST.register[k],p=personOfReg(r);if(!p)return;var ch={};
+    if(p.rank&&rankWord(r.rank)!==p.rank)ch.rank=p.rank; var sx=regSection(p); if(sx&&r.section!==sx)ch.section=sx;
+    if(Object.keys(ch).length)out.push({id:k,r:r,p:p,ch:ch});});
+  return out;
+}
+function regDriftNote(){
+  if(!canEdit('roster')) return '';
+  var dr=regDrift(); if(!dr.length) return '';
+  return '<div class="notice warn">'+ICON.alert+'<div><b>'+plural(dr.length,'record does','records do')+' not match the Roster</b>'+dr.slice(0,4).map(function(x){return esc(x.r.englishName)+' ('+Object.keys(x.ch).map(function(f){return (f==='rank'?'rank ':'section ')+esc(x.r[f]||'—')+' → '+esc(x.ch[f]);}).join(', ')+')';}).join('; ')+(dr.length>4?'; and '+(dr.length-4)+' more':'')+'. <button type="button" class="btn sm" data-act="mdSync">Update to match the Roster</button></div></div>';
+}
+ACT.mdSync=function(){
+  var dr=regDrift(); if(!dr.length) return; var now=new Date().toISOString();
+  Store.commit(dr.map(function(x){return {path:'register/'+x.id,merge:true,data:Object.assign({},x.ch,{updatedAt:now,updatedBy:ME.name})};})).then(function(){toast('Updated '+plural(dr.length,'record'));},function(e){toast(e.message);});
+};
 VIEWS.data=function(){
   var list=regList();
   view.innerHTML=head('Members Data','Personal details for each member. Only the Owner and Admin can see this page.','<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>')+
-    '<section class="card"><div class="row-btns" style="justify-content:space-between">'+segHTML('mdF',[['all','All']].concat(REG_SECTIONS.map(function(s){return [s,s];})),MD.f)+'<span class="pill c-brand">'+list.length+' records</span></div>'+
+    regDriftNote()+'<section class="card"><div class="row-btns" style="justify-content:space-between">'+segHTML('mdF',[['all','All']].concat(REG_SECTIONS.map(function(s){return [s,s];})),MD.f)+'<span class="pill c-brand">'+list.length+' records</span></div>'+
     '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="mdQ" data-input="mdQ" placeholder="Search by English or Chinese name…" aria-label="Search the register" value="'+esc(MD.q)+'"></div>'+
     '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Name</th><th>Section</th><th class="hide-sm">Rank</th><th class="hide-sm">School</th><th class="hide-sm n">Awards</th><th></th></tr></thead><tbody id="mdList">'+regItems(list)+'</tbody></table></div></section>';
 };
@@ -3107,7 +3158,11 @@ function regModal(id){
       REG_FIELDS.forEach(function(f){var el=$('#rf_'+f[0],w);d[f[0]]=f[2]==='number'?(el.value===''?'':+el.value):el.value.trim();});
       if(!d.englishName) throw new Error('Enter the English name.');
       AWARDS.forEach(function(a,i){if($('#aw'+i,w).checked)d.awards[a]=true;});
-      return Store.commit([{path:'register/'+(id||'r'+uid()),data:d}]).then(function(){toast('Record saved');});
+      var ops=[{path:'register/'+(id||'r'+uid()),data:d}], pp=personOfReg(d), ch={};
+      if(pp){var rk=rankWord(d.rank);if(rk&&rk!==pp.rank&&RANKS[pp.section]&&RANKS[pp.section].indexOf(rk)>=0){ch.rank=rk;ch.rankSince=today();ch.rankHistory=(pp.rankHistory||[]).slice(-19).concat([{from:pp.rank||'',to:rk,at:new Date().toISOString(),by:ME.name,note:'Changed in Members Data'}]);}
+        var dk=DIV_FROM_REG[d.section];if(pp.section==='members'&&dk&&dk!==pp.division)ch.division=dk;
+        if(Object.keys(ch).length){var cur=Object.assign({},ST.people[pp.id]);ops.push({path:'people/'+pp.id,data:Object.assign(cur,ch)});}}
+      return Store.commit(ops).then(function(){toast('Record saved'+(ops.length>1?' · Roster updated too':''));});
     }});
 }
 /* ---------- Members Data: import the members workbook (one sheet per section, plus badge sheets) or a CSV ---------- */
@@ -3220,7 +3275,7 @@ ACT.mdImport=function(){
         var secs=REG_SECTIONS.filter(function(s){return plan.some(function(p){return p.o.section===s;});});
         var cnt=function(s,k){return plan.filter(function(p){return p.o.section===s&&p.kind===k;}).length;};
         var mem=roll(true).filter(function(p){return p.section==='members';}), divs=0;
-        plan.forEach(function(p){var dk=DIV_FROM_REG[p.o.section];if(!dk)return;mem.forEach(function(m){if(impKey(m.name)===impKey(p.o.englishName)&&m.division!==dk)divs++;});});
+        plan.forEach(function(p){var dk=DIV_FROM_REG[p.o.section];if(!dk)return;mem.forEach(function(m){if(nameKey(m.name)===nameKey(p.o.englishName)&&m.division!==dk)divs++;});});
         var badgesN=plan.filter(function(p){return Object.keys(p.o.awards).length||p.o.customAwards.length;}).length;
         out.innerHTML='<div class="tbl-wrap"><table><thead><tr><th>Section</th><th class="n">New</th><th class="n">Updated</th><th class="n">No change</th></tr></thead><tbody>'+
           secs.map(function(s){return '<tr><td>'+s+'</td><td class="n">'+cnt(s,'new')+'</td><td class="n">'+cnt(s,'update')+'</td><td class="n">'+cnt(s,'same')+'</td></tr>';}).join('')+
@@ -3241,7 +3296,7 @@ ACT.mdImport=function(){
       if(!ops.length&&!setDiv) throw new Error('Everything in this file is already in Members Data.');
       return (ops.length?Store.commit(ops):Promise.resolve()).then(function(){
         if(!setDiv) return 0;
-        var upd={}, k=0; roll(true).forEach(function(m){if(m.section!=='members')return;parsed.plan.forEach(function(p){var dk=DIV_FROM_REG[p.o.section];if(dk&&impKey(m.name)===impKey(p.o.englishName)&&m.division!==dk){upd[m.id]={division:dk};k++;}});});
+        var upd={}, k=0; roll(true).forEach(function(m){if(m.section!=='members')return;parsed.plan.forEach(function(p){var dk=DIV_FROM_REG[p.o.section];if(dk&&nameKey(m.name)===nameKey(p.o.englishName)&&m.division!==dk){upd[m.id]={division:dk};k++;}});});
         return k?savePeople(upd).then(function(){return k;}):0;
       }).then(function(k){toast('Imported: '+n.new+' new, '+n.update+' updated'+(k?' · BB section set for '+plural(k,'member'):''));});
     }});
@@ -3307,7 +3362,7 @@ function fmtHM(t){return /^\d\d:\d\d$/.test(t||'')?fmtTime(t):'—';}
 function csRow(id,k,a,ed,s){
   var p=ST.people[k], span=spanHours(a.in,a.out);
   return '<li class="cs-row" data-p="'+esc(k)+'"><div class="cs-row-h"><div class="cs-who">'+avatar(p.name)+'<span><b>'+esc(dispName(p))+'</b><small>'+GROUP_LABEL[groupOf(p)]+'</small></span></div>'+
-      '<div class="cs-acts"><button type="button" class="btn sm ghost" data-act="csMember" data-p="'+esc(k)+'">'+ICON.report+'Report</button>'+(ed?'<button type="button" class="btn sm ghost" data-act="svRm" data-s="'+id+'" data-p="'+esc(k)+'" aria-label="Remove '+esc(p.name)+' from this service">Remove</button>':'')+'</div></div>'+
+      '<div class="cs-acts"><button type="button" class="btn sm ghost" data-act="csMember" data-p="'+esc(k)+'">'+ICON.report+'Report</button>'+(ed?'<button type="button" class="btn sm ghost" data-act="svRm" data-s="'+id+'" data-p="'+esc(k)+'" aria-label="Remove '+esc(stripRank(p.name))+' from this service">Remove</button>':'')+'</div></div>'+
     '<div class="cs-times">'+
       '<div class="field"><label for="in-'+esc(k)+'">Sign in</label><input class="input" type="time" id="in-'+esc(k)+'" data-on="svIn" data-s="'+id+'" data-p="'+esc(k)+'" value="'+esc(a.in||'')+'"'+(ed?'':' disabled')+'>'+(ed?'<button type="button" class="btn sm" data-act="svNow" data-w="in" data-s="'+id+'" data-p="'+esc(k)+'">'+ICON.changes+'In now</button>':'')+'</div>'+
       '<div class="field"><label for="out-'+esc(k)+'">Sign out</label><input class="input" type="time" id="out-'+esc(k)+'" data-on="svOut" data-s="'+id+'" data-p="'+esc(k)+'" value="'+esc(a.out||'')+'"'+(ed?'':' disabled')+'>'+(ed?'<button type="button" class="btn sm" data-act="svNow" data-w="out" data-s="'+id+'" data-p="'+esc(k)+'">'+ICON.changes+'Out now</button>':'')+'</div>'+
@@ -3344,7 +3399,7 @@ function recordHTML(pid){
     (r.before?'<p class="small muted">Marked as already having Basics by '+esc(r.before.by||'')+(r.before.at?' on '+fmtStamp(r.before.at):'')+'.</p>':'')+
     '<h3 class="mr-sh">Services</h3>'+(r.svc.length?'<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Service</th><th>In</th><th>Out</th><th class="n">Hours</th><th>Counts</th>'+(ed?'<th></th>':'')+'</tr></thead><tbody>'+r.svc.map(function(v){
         return '<tr><td class="num">'+fmtDate(v.s.date)+'</td><td style="white-space:normal">'+esc(v.s.name)+(v.s.place?'<br><span class="small muted">'+esc(v.s.place)+'</span>':'')+'</td><td class="num">'+fmtHM(v.a.in)+'</td><td class="num">'+fmtHM(v.a.out)+'</td><td class="n">'+(Number(v.a.h)||0)+'</td><td>'+(v.a.ok?'Yes':'<span class="muted">No</span>')+'</td>'+
-          (ed?'<td><button type="button" class="btn sm ghost danger-text" data-mr="rmsvc" data-s="'+esc(v.id)+'" aria-label="Take '+esc(p.name)+' off '+esc(v.s.name)+'">Remove</button></td>':'')+'</tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No service on record.</p>')+
+          (ed?'<td><button type="button" class="btn sm ghost danger-text" data-mr="rmsvc" data-s="'+esc(v.id)+'" aria-label="Take '+esc(stripRank(p.name))+' off '+esc(v.s.name)+'">Remove</button></td>':'')+'</tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No service on record.</p>')+
     '<h3 class="mr-sh">Hours added by hand</h3>'+(r.added.length?'<div class="tbl-wrap"><table><thead><tr><th>Added</th><th>What for</th><th class="n">Hours</th><th>By</th>'+(ed?'<th></th>':'')+'</tr></thead><tbody>'+r.added.map(function(e){return '<tr><td class="num">'+fmtStamp(e.at)+'</td><td style="white-space:normal">'+esc(e.note||'—')+'</td><td class="n">'+e.h+'</td><td>'+esc(e.by||'')+'</td>'+
           (ed?'<td><button type="button" class="btn sm ghost danger-text" data-mr="delh" data-k="'+esc(e.k)+'" aria-label="Delete '+e.h+' hours'+(e.note?' for '+esc(e.note):'')+'">Delete</button></td>':'')+'</tr>';}).join('')+'</tbody></table></div>':'<p class="empty">None.</p>')+
     '</div>';
@@ -3361,11 +3416,11 @@ function bdEntries(p){
   if(!ks.length) return '';
   return '<div class="bd-entries"><span class="small muted">Added by hand:</span>'+ks.map(function(k){var e=x[k];
     return '<span class="hchip" title="'+esc((e.by?'Added by '+e.by:'')+(e.at?' on '+fmtStamp(e.at):''))+'"><b>'+e.h+' h</b>'+(e.note?'<span>'+esc(cut(e.note,40))+'</span>':'')+
-      (canCS()?'<button type="button" class="hchip-x" data-act="csDelH" data-p="'+esc(p.id)+'" data-k="'+esc(k)+'" aria-label="Delete '+e.h+' hours'+(e.note?' for '+esc(e.note):'')+' from '+esc(p.name)+'">'+ICON.x+'</button>':'')+'</span>';}).join('')+'</div>';
+      (canCS()?'<button type="button" class="hchip-x" data-act="csDelH" data-p="'+esc(p.id)+'" data-k="'+esc(k)+'" aria-label="Delete '+e.h+' hours'+(e.note?' for '+esc(e.note):'')+' from '+esc(stripRank(p.name))+'">'+ICON.x+'</button>':'')+'</span>';}).join('')+'</div>';
 }
 ACT.csDelH=function(b){
   var pid=b.dataset.p, p=ST.people[pid], en=((ST.cshours[pid]||{}).entries||{})[b.dataset.k]; if(!en||!p) return;
-  confirmBox('Delete these hours?','<p><b>'+en.h+' h</b>'+(en.note?' for “'+esc(en.note)+'”':'')+', added by '+esc(en.by||'someone')+(en.at?' on '+fmtStamp(en.at):'')+', is taken off '+esc(p.name)+'’s total. The Activity log keeps a record.</p>','Delete hours','danger').then(function(ok){
+  confirmBox('Delete these hours?','<p><b>'+en.h+' h</b>'+(en.note?' for “'+esc(en.note)+'”':'')+', added by '+esc(en.by||'someone')+(en.at?' on '+fmtStamp(en.at):'')+', is taken off '+esc(stripRank(p.name))+'’s total. The Activity log keeps a record.</p>','Delete hours','danger').then(function(ok){
     if(!ok) return; var d={}; d[b.dataset.k]=DEL;
     Store.commit([{path:'cshours/'+pid,merge:true,data:{entries:d}}]).then(function(){toast('Deleted '+en.h+' h from '+p.name);},function(er){toast(er.message);});
   });
@@ -3480,7 +3535,7 @@ function badgeItems(){
       '<div class="bd-bar" role="img" aria-label="'+h+' of '+ADVANCED+' hours"><span style="width:'+pct+'%"></span><i style="left:'+(BASICS/ADVANCED*100)+'%" title="Basics"></i></div>'+
       '<div class="bd-acts"><button class="btn sm" data-act="csMember" data-p="'+esc(p.id)+'">'+ICON.report+'Report</button>'+
       (canCS()?(h<BASICS?'<button class="btn sm'+(before?' primary':'')+'" data-act="csBefore" data-p="'+esc(p.id)+'" aria-pressed="'+before+'">'+(before?ICON.check:'')+'Already has Basics</button>':'')+
-        '<span class="bd-add"><input class="input" type="number" min="0.25" max="100" step="0.25" data-f="h" placeholder="Hours" aria-label="Hours to add for '+esc(p.name)+'"><input class="input" data-f="note" maxlength="100" placeholder="What for (optional)" aria-label="What the hours were for"><button class="btn sm" data-act="csAddH" data-p="'+esc(p.id)+'">Add hours</button></span>':'')+
+        '<span class="bd-add"><input class="input" type="number" min="0.25" max="100" step="0.25" data-f="h" placeholder="Hours" aria-label="Hours to add for '+esc(stripRank(p.name))+'"><input class="input" data-f="note" maxlength="100" placeholder="What for (optional)" aria-label="What the hours were for"><button class="btn sm" data-act="csAddH" data-p="'+esc(p.id)+'">Add hours</button></span>':'')+
       '</div>'+bdEntries(p)+'</li>';
   }).join('');
 }
@@ -3531,7 +3586,7 @@ function csReports(all,hrs){
   var svcs=Object.keys(ST.services).map(function(k){return Object.assign({id:k},ST.services[k]);}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
   var html=segHTML('csRep',[['events','Events'],['members','Members']],CS.rep);
   if(CS.rep==='events') html+=svcs.length?'<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Service</th><th>Place</th><th class="n">People</th><th class="n">Confirmed hours</th><th>Status</th>'+(canCS()?'<th></th>':'')+'</tr></thead><tbody>'+svcs.map(function(s){var a=s.att||{},n=0,h=0;Object.keys(a).forEach(function(k){n++;if(a[k].ok)h+=Number(a[k].h)||0;});return '<tr><td class="num">'+fmtDate(s.date)+'</td><td><a href="#cs" data-act="svOpen" data-s="'+s.id+'">'+esc(s.name)+'</a></td><td>'+esc(s.place||'')+'</td><td class="n">'+n+'</td><td class="n">'+h+'</td><td>'+(s.status==='closed'?'Closed':'Open')+'</td>'+(canCS()?'<td><button class="ibtn sm" data-act="svDel" data-s="'+esc(s.id)+'" aria-label="Delete '+esc(s.name)+'" title="Delete">'+ICON.x+'</button></td>':'')+'</tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No services yet.</p>';
-  else{var list=all.filter(function(p){return hrs[p.id]>0||(ST.cshours[p.id]||{}).basicsBefore;}).sort(function(a,b){return hrs[b.id]-hrs[a.id];});html+=list.length?'<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Group</th><th class="n">Hours</th><th>Badge</th><th></th></tr></thead><tbody>'+list.map(function(p){var h=hrs[p.id];return '<tr><td>'+esc(p.name)+'</td><td>'+GROUP_LABEL[groupOf(p)]+'</td><td class="n">'+h+'</td><td>'+(badgeOf(p.id,h)==='advanced'?'Advanced':badgeOf(p.id,h)==='basics'?'Basics':'')+'</td><td><button class="btn sm ghost" data-act="csMember" data-p="'+esc(p.id)+'">Report</button></td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No hours recorded yet.</p>';}
+  else{var list=all.filter(function(p){return hrs[p.id]>0||(ST.cshours[p.id]||{}).basicsBefore;}).sort(function(a,b){return hrs[b.id]-hrs[a.id];});html+=list.length?'<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Group</th><th class="n">Hours</th><th>Badge</th><th></th></tr></thead><tbody>'+list.map(function(p){var h=hrs[p.id];return '<tr><td>'+esc(stripRank(p.name))+'</td><td>'+GROUP_LABEL[groupOf(p)]+'</td><td class="n">'+h+'</td><td>'+(badgeOf(p.id,h)==='advanced'?'Advanced':badgeOf(p.id,h)==='basics'?'Basics':'')+'</td><td><button class="btn sm ghost" data-act="csMember" data-p="'+esc(p.id)+'">Report</button></td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">No hours recorded yet.</p>';}
   return '<section class="card">'+html+'</section>';
 }
 ACT.csRep=function(b){CS.rep=b.dataset.v;render();};
