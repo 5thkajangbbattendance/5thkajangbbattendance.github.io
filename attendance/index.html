@@ -975,6 +975,11 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-row small{display:block;font-size:.72rem;color:var(--muted);font-weight:500}
 .bg-row mark,.bg-list mark{background:none;color:inherit;font-weight:800;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:2px}
 .bg-msq{margin:4px 0 2px}
+.bg-er.rep{flex-wrap:wrap}
+.bg-times{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 4px 30px}
+.bg-er.rep:not(.on) .bg-times{display:none}
+.bg-t{display:inline-flex;align-items:center;gap:2px}.bg-t .input{width:150px}
+.bg-er .check small{color:var(--muted);font-weight:500}
 .bg-gm{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .bg-gm li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 12px}
 .bg-gm li+li{border-top:1px solid var(--line)}
@@ -1010,7 +1015,7 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-chip{display:inline-flex;flex-direction:column;gap:1px;padding:5px 10px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;font-size:var(--text-sm,.85rem);line-height:1.25}
 .bg-chip small{font-weight:500;font-size:.72rem;opacity:.8}
 .bg-chip.old{background:var(--surface-2);color:var(--ink-2,var(--ink))}
-@media (max-width:560px){.bg-er{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1.3fr);gap:6px 8px}.bg-er .check{grid-column:1/-1}.bg-er .bg-st{grid-column:2;width:auto}.bg-er .input[type=date]{grid-column:3;width:auto}.bg-er:not(:has(.bg-st)) .input[type=date]{grid-column:2/-1}.bg-ml{grid-template-columns:1fr}}
+@media (max-width:560px){.bg-er{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1.3fr);gap:6px 8px}.bg-er .check{grid-column:1/-1}.bg-er .bg-st{grid-column:2;width:auto}.bg-er .input[type=date]{grid-column:3;width:auto}.bg-er:not(:has(.bg-st)) .input[type=date]{grid-column:2/-1}.bg-er.rep .bg-times{grid-column:1/-1;padding-left:0}.bg-er.rep .bg-times .input[type=date]{width:150px}.bg-ml{grid-template-columns:1fr}}
 .pf-rh summary{cursor:pointer;font-weight:600;padding:6px 0}
 .pr-rv li{flex-direction:column;align-items:stretch;gap:6px}
 .pr-rv-h{display:flex;align-items:center;gap:10px;min-width:0}
@@ -3502,14 +3507,14 @@ function regSecKey(r){return r&&r.section==='Primer'?'pm':DIV_FROM_REG[r&&r.sect
 function bgStageRank(st){return st==='Advanced'?2:st==='Basic'?1:0;}
 /* Everything a member holds: [{id,name,sec,group,on,st,bOn}]. */
 function regBadges(r){
-  var out=Object.keys(r.badges||{}).map(function(id){var e=r.badges[id]||{},b=bgItem(id);return {id:id,name:b?b.name:(e.n||'Badge'),sec:b?b.sec:'',group:b?b.group||'':'',o:b?b.o:null,on:e.on||'',st:e.st||'',bOn:e.bOn||''};});
+  var out=Object.keys(r.badges||{}).map(function(id){var e=r.badges[id]||{},b=bgItem(id);return {id:id,name:b?b.name:(e.n||'Badge'),sec:b?b.sec:'',group:b?b.group||'':'',o:b?b.o:null,on:e.on||'',st:e.st||'',bOn:e.bOn||'',times:bgTimes(e),rep:bgRep(b)};});
   return out.sort(function(a,b){return (a.on||'0')<(b.on||'0')?1:(a.on||'0')>(b.on||'0')?-1:bgSort(a,b);});
 }
 function bgHolders(id){var n=0;Object.keys(ST.register||{}).forEach(function(k){if((ST.register[k].badges||{})[id])n++;});return n;}
 function bgMembers(sec){return Object.keys(ST.register||{}).map(function(k){return Object.assign({id:k},ST.register[k]);}).filter(function(r){return regSecKey(r)===sec;}).sort(function(a,b){return String(a.englishName||'').localeCompare(String(b.englishName||''));});}
 /* Members with any badge, or old award fields left from the Excel import. */
 function bgAnyCount(){return Object.keys(ST.register||{}).filter(function(k){var r=ST.register[k];return Object.keys(r.badges||{}).length||Object.keys(r.awards||{}).length||(r.customAwards||[]).length;}).length;}
-function bgChip(x,withDate){return '<span class="bg-chip">'+esc(x.name)+(x.st?' · '+esc(x.st):'')+(withDate?'<small>'+(x.on?esc(fmtDate(x.on)):'date not set')+(x.bOn?' · Basic '+esc(fmtDate(x.bOn)):'')+'</small>':'')+'</span>';}
+function bgChip(x,withDate){var n=(x.times||[]).length;return '<span class="bg-chip">'+esc(x.name)+(x.st?' · '+esc(x.st):'')+(n>1?' · ×'+n:'')+(withDate?'<small>'+(n>1?x.times.map(fmtDate).join(', '):x.on?esc(fmtDate(x.on)):'date not set')+(x.bOn?' · Basic '+esc(fmtDate(x.bOn)):'')+'</small>':'')+'</span>';}
 function bgSaveCfg(items){return Store.commit([{path:'config/badges',data:{items:items,updatedAt:new Date().toISOString(),updatedBy:ME.name}}]);}
 function bgMissing(){var items=bgItems();return BG_OFFICIAL.filter(function(x){return !items.some(function(b){return b.sec===x[0]&&bgKey(b.name)===bgKey(x[2]);});});}
 function bgGroupsOf(list){var groups={},order=[];list.forEach(function(b){var g=b.group||'';if(!groups[g]){groups[g]=[];order.push(g);}groups[g].push(b);});return {g:groups,order:order};}
@@ -3528,8 +3533,14 @@ VIEWS.badges=function(){
 };
 ACT.bgTab=function(b){BG.tab=b.dataset.v;render();};
 ACT.bgSec=function(b){BG.sec=b.dataset.v;BG.badge='';BG.pick={};BG.bq='';render();};
-/* Does a member already hold this badge (at this stage or higher)? */
-function bgHolds(r,b,st){var e=(r.badges||{})[b.id];if(!e)return false;if(!st)return true;return bgStageRank(e.st)>=bgStageRank(st);}
+/* Badges that can be given again (one a year, like the One Year Service badges): every date is kept in times[]. */
+function bgRep(b){return !!b&&(b.rep===true||(b.rep!==false&&/one year service/i.test(b.name||'')));}
+function bgTimes(e){if(!e)return [];var t=(e.times&&e.times.length?e.times:(e.on?[e.on]:[])).filter(Boolean);return t.filter(function(d,i){return t.indexOf(d)===i;}).sort();}
+function bgCount(e){return e?Math.max(1,bgTimes(e).length):0;}
+/* Does a member already hold this badge (at this level or higher)? Repeatable badges: given in the same year as the date. */
+function bgHolds(r,b,st,on){var e=(r.badges||{})[b.id];if(!e)return false;
+  if(bgRep(b)){var y=String(on||BG.on||today()).slice(0,4);return bgTimes(e).some(function(d){return d.slice(0,4)===y;});}
+  if(!st)return true;return bgStageRank(e.st)>=bgStageRank(st);}
 /* -- Give badges: one badge, one date, tick the members -- */
 /* -- Give badges: badge list on the left, the chosen badge's members on the right -- */
 /* Search badges by name or group; every word must match ("swim adv" is fine, "sr first aid" too). */
@@ -3559,23 +3570,23 @@ function bgHi(name,q){if(!q)return esc(name);var k=String(name).toLowerCase(),ou
   ws.forEach(function(w){var p=k.indexOf(w);if(p>=0)marks.push([p,p+w.length]);});marks.sort(function(a,b){return a[0]-b[0];});
   marks.forEach(function(m){if(m[0]<i)return;out+=esc(name.slice(i,m[0]))+'<mark>'+esc(name.slice(m[0],m[1]))+'</mark>';i=m[1];});return out+esc(name.slice(i));}
 function bgRightHTML(b,ed){
-  var mem=bgMembers(BG.sec), on=BG.on||today(), st=BG.st||'Basic';
-  var has=mem.filter(function(r){return bgHolds(r,b,st);}), need=mem.filter(function(r){return !bgHolds(r,b,st);});
-  var nTick=need.filter(function(r){return BG.pick[r.id];}).length;
+  var mem=bgMembers(BG.sec), on=BG.on||today(), st=BG.st||'Basic', rp=bgRep(b), yr=on.slice(0,4);
+  var has=mem.filter(function(r){return bgHolds(r,b,st,on);}), need=mem.filter(function(r){return !bgHolds(r,b,st,on);});
+  var nTick=need.filter(function(r){return BG.pick[r.id];}).length, anyN=mem.filter(function(r){return (r.badges||{})[b.id];}).length;
   var h='<div class="bg-rh"><div class="bg-rt"><span class="eyebrow">'+esc(bgSecLabel(BG.sec))+(b.group?' · '+esc(b.group):'')+'</span><h2>'+esc(b.name)+'</h2>'+
-      '<span class="small muted">'+(has.length?plural(has.length,'member')+' of '+mem.length+' '+(has.length===1?'has':'have')+' it'+(st==='Advanced'?' at Advanced':''):'Nobody in '+esc(bgSecLabel(BG.sec))+' has it yet')+'</span></div>'+
+      '<span class="small muted">'+(rp?'Given once a year · '+plural(has.length,'member')+' given it in '+yr+(anyN>has.length?' · '+anyN+' have it from any year':''):has.length?plural(has.length,'member')+' of '+mem.length+' '+(has.length===1?'has':'have')+' it'+(st==='Advanced'?' at Advanced':''):'Nobody in '+esc(bgSecLabel(BG.sec))+' has it yet')+'</span></div>'+
     '<div class="bg-ctl"><div class="field"><span>Level</span>'+segHTML('bgLv',BG_STAGES.map(function(x){return [x,x];}),st)+'</div>'+
       '<label class="field"><span>Date received</span><input class="input" type="date" id="bgOn" data-on="bgOnSel" value="'+esc(on)+'" max="'+today()+'"></label></div></div>';
   h+='<div class="bg-rb">';
   if(!mem.length) return h+'<p class="bg-none">No '+esc(bgSecLabel(BG.sec))+' members in Members Data yet.</p></div>';
-  h+='<div class="bg-sh"><b>'+(st==='Advanced'?'Not at Advanced yet':'Not given yet')+' <span>'+need.length+'</span></b>'+(need.length&&ed?'<button type="button" class="btn sm ghost" data-act="bgAll" data-v="'+(nTick===need.length?0:1)+'">'+(nTick===need.length?'Untick all':'Tick all')+'</button>':'')+'</div>'+
+  h+='<div class="bg-sh"><b>'+(rp?'Not given in '+yr+' yet':st==='Advanced'?'Not at Advanced yet':'Not given yet')+' <span>'+need.length+'</span></b>'+(need.length&&ed?'<button type="button" class="btn sm ghost" data-act="bgAll" data-v="'+(nTick===need.length?0:1)+'">'+(nTick===need.length?'Untick all':'Tick all')+'</button>':'')+'</div>'+
     (need.length?'<ul class="bg-mlist">'+need.map(function(r){var e=(r.badges||{})[b.id];
-      return '<li><label><input type="checkbox" data-on="bgPick" value="'+esc(r.id)+'"'+(BG.pick[r.id]?' checked':'')+(ed?'':' disabled')+'>'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+(r.chineseName?' · '+esc(r.chineseName):'')+'</small></span>'+(e&&e.st?'<span class="bg-tag">Has '+esc(e.st)+'</span>':'')+'</label></li>';}).join('')+'</ul>'
-      :'<p class="bg-none">Everyone in '+esc(bgSecLabel(BG.sec))+' has it.</p>');
-  if(has.length) h+='<div class="bg-sh"><b>Already '+(has.length===1?'has':'have')+' it <span>'+has.length+'</span></b></div><ul class="bg-mlist done">'+has.map(function(r){var e=r.badges[b.id]||{};
-      return '<li><div class="bg-mi">'+ICON.check+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+'</small></span><span class="bg-tag ok">'+(e.st?esc(e.st)+' · ':'')+(e.on?esc(fmtDate(e.on)):'no date')+'</span></div></li>';}).join('')+'</ul>';
+      return '<li><label><input type="checkbox" data-on="bgPick" value="'+esc(r.id)+'"'+(BG.pick[r.id]?' checked':'')+(ed?'':' disabled')+'>'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+(r.chineseName?' · '+esc(r.chineseName):'')+'</small></span>'+(rp?(e?'<span class="bg-tag">'+bgCount(e)+'× so far · last '+esc(bgTimes(e).length?fmtDate(bgTimes(e).slice(-1)[0]):'no date')+'</span>':''):e&&e.st?'<span class="bg-tag">Has '+esc(e.st)+'</span>':'')+'</label></li>';}).join('')+'</ul>'
+      :'<p class="bg-none">Everyone in '+esc(bgSecLabel(BG.sec))+' has it'+(rp?' for '+yr:'')+'.</p>');
+  if(has.length) h+='<div class="bg-sh"><b>'+(rp?'Given in '+yr:'Already '+(has.length===1?'has':'have')+' it')+' <span>'+has.length+'</span></b></div><ul class="bg-mlist done">'+has.map(function(r){var e=r.badges[b.id]||{},t=bgTimes(e),d=rp?t.filter(function(x){return x.slice(0,4)===yr;}).slice(-1)[0]:e.on;
+      return '<li><div class="bg-mi">'+ICON.check+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+'</small></span><span class="bg-tag ok">'+(e.st?esc(e.st)+' · ':'')+(d?esc(fmtDate(d)):'no date')+(rp&&t.length>1?' · '+t.length+'× in all':'')+'</span></div></li>';}).join('')+'</ul>';
   h+='</div>';
-  if(ed&&nTick) h+='<div class="pr-save bg-give" role="status"><span><b>'+esc(b.name)+' · '+esc(st)+'</b> for '+plural(nTick,'member')+' · '+esc(fmtDate(on))+'</span><button type="button" class="btn sm primary" data-act="bgGive">'+ICON.check+'Give badge</button></div>';
+  if(ed&&nTick) h+='<div class="pr-save bg-give" role="status"><span><b>'+esc(b.name)+' · '+esc(st)+'</b>'+(rp?' for '+yr:'')+' to '+plural(nTick,'member')+' · '+esc(fmtDate(on))+'</span><button type="button" class="btn sm primary" data-act="bgGive">'+ICON.check+'Give badge</button></div>';
   return h;
 }
 /* Re-render but keep the badge list where it was scrolled to. */
@@ -3585,15 +3596,16 @@ ACT.bgPickBadge=function(b){if(b.dataset.sec&&b.dataset.sec!==BG.sec){BG.sec=b.d
 ACT.bgLv=function(b){BG.st=b.dataset.v;BG.pick={};bgRender();};
 ON.bgOnSel=function(t){BG.on=t.value;bgRender();};
 ON.bgPick=function(t){if(t.checked)BG.pick[t.value]=1;else delete BG.pick[t.value];bgRender();};
-ACT.bgAll=function(b){var on=b.dataset.v==='1',bd=bgItem(BG.badge),st=BG.st||'Basic';BG.pick={};if(on&&bd)bgMembers(BG.sec).forEach(function(r){if(!bgHolds(r,bd,st))BG.pick[r.id]=1;});bgRender();};
+ACT.bgAll=function(b){var on=b.dataset.v==='1',bd=bgItem(BG.badge),st=BG.st||'Basic';BG.pick={};if(on&&bd)bgMembers(BG.sec).forEach(function(r){if(!bgHolds(r,bd,st,BG.on||today()))BG.pick[r.id]=1;});bgRender();};
 ACT.bgGive=function(){
   var b=bgItem(BG.badge), on=BG.on||today(), st=BG.st||'Basic'; if(!b) return;
-  var ids=Object.keys(BG.pick).filter(function(k){return ST.register[k]&&!bgHolds(ST.register[k],b,st);}); if(!ids.length) return;
-  var now=new Date().toISOString();
+  var ids=Object.keys(BG.pick).filter(function(k){return ST.register[k]&&!bgHolds(ST.register[k],b,st,on);}); if(!ids.length) return;
+  var now=new Date().toISOString(), rp=bgRep(b);
   Store.commit(ids.map(function(k){var old=(ST.register[k].badges||{})[b.id], e={on:on,st:st,n:b.name,by:ME.name,at:now};
-      if(old&&old.st==='Basic'&&st==='Advanced') e.bOn=old.on||'';
+      if(rp){var t=bgTimes(old).concat([on]).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();e.times=t;e.on=t[t.length-1];if(old&&bgStageRank(old.st)>bgStageRank(st))e.st=old.st;}
+      else if(old&&old.st==='Basic'&&st==='Advanced') e.bOn=old.on||'';
       var m={};m[b.id]=e;return {path:'register/'+k,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}))
-    .then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+' given to '+plural(ids.length,'member'));bgRender();},function(e){toast(e.message);});
+    .then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+(rp?' for '+on.slice(0,4):'')+' given to '+plural(ids.length,'member'));bgRender();},function(e){toast(e.message);});
 };
 /* -- Members: each member's badges, edit one member -- */
 function bgMemShown(){var q=bgKey(BG.q);return bgMembers(BG.sec).filter(function(r){return !q||bgKey((r.englishName||'')+' '+(r.chineseName||'')).indexOf(q)>=0||regBadges(r).some(function(x){return bgKey(x.name).indexOf(q)>=0;});});}
@@ -3615,7 +3627,11 @@ function bgMemberModal(rid){
     return;
   }
   var all=bgItems(), secs=[mine].concat(['pj','jr','sr','pm',''].filter(function(k){return k!==mine;}));
-  function rowHTML(b){var e=cur[b.id];return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
+  function timeHTML(id,d){return '<span class="bg-t"><input class="input sm" type="date" data-bgt="'+esc(id)+'" value="'+esc(d||'')+'" max="'+today()+'" aria-label="Date given"><button type="button" class="ibtn sm" data-tdel aria-label="Remove this date" title="Remove">'+ICON.x+'</button></span>';}
+  function rowHTML(b){var e=cur[b.id];if(bgRep(b))return '<li class="bg-er rep'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+' <small>(once a year)</small>'+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
+    '<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>'+
+    '<div class="bg-times" data-bgtimes="'+esc(b.id)+'">'+bgTimes(e).map(function(d){return timeHTML(b.id,d);}).join('')+'<button type="button" class="btn sm ghost" data-tadd="'+esc(b.id)+'">'+ICON.plus+'Add a year</button></div></li>';
+    return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
     ('<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>')+
     '<input class="input sm" type="date" data-bgon="'+esc(b.id)+'" value="'+esc(e&&e.on||'')+'" max="'+today()+'" aria-label="Date received for '+esc(b.name)+'"'+(e?'':' disabled')+'></li>';}
   function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return cur[b.id];}).length, gg=bgGroupsOf(list);
@@ -3631,11 +3647,19 @@ function bgMemberModal(rid){
         [].forEach.call(d.querySelectorAll('h4'),function(h){var ul=h.nextElementSibling;h.hidden=!!q&&!(ul&&ul.querySelector('.bg-er:not([hidden])'));});
         d.hidden=!vis; if(q&&vis)d.open=true; any+=vis;});
       $('#bgMqNone',w).hidden=!!any;},
-    onChange:function(e,w){var id=e.target.dataset.bg;if(!id)return;var on=e.target.checked,d=$('[data-bgon="'+id+'"]',w),s=$('[data-bgst="'+id+'"]',w);d.disabled=!on;if(on&&!d.value)d.value=today();if(s){s.disabled=!on;if(on&&!s.value)s.value='Basic';}e.target.closest('li').classList.toggle('on',on);},
+    onOpen:function(w){w.addEventListener('click',function(e){
+      var a=e.target.closest('[data-tadd]');if(a){var id=a.dataset.tadd,box=a.parentNode,t=document.createElement('span');t.innerHTML=timeHTML(id,today());box.insertBefore(t.firstChild,a);var c=$('[data-bg="'+id+'"]',w);if(!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}return;}
+      var x=e.target.closest('[data-tdel]');if(x){x.parentNode.remove();}});},
+    onChange:function(e,w){var id=e.target.dataset.bg;if(!id)return;var on=e.target.checked,d=$('[data-bgon="'+id+'"]',w),s=$('[data-bgst="'+id+'"]',w);
+      if(!d){var box=$('[data-bgtimes="'+id+'"]',w);if(on&&!box.querySelector('[data-bgt]'))box.insertAdjacentHTML('afterbegin',timeHTML(id,today()));}else{d.disabled=!on;if(on&&!d.value)d.value=today();}if(s){s.disabled=!on;if(on&&!s.value)s.value='Basic';}e.target.closest('li').classList.toggle('on',on);},
     onAction:function(v,w){
       if(v!=='save') return;
       var now=new Date().toISOString(), nb={};
-      [].forEach.call(w.querySelectorAll('[data-bg]'),function(c){if(!c.checked)return;var id=c.dataset.bg,b=bgItem(id),on=$('[data-bgon="'+id+'"]',w).value||'',s=$('[data-bgst="'+id+'"]',w),st=s?s.value:'',was=cur[id];
+      [].forEach.call(w.querySelectorAll('[data-bg]'),function(c){if(!c.checked)return;var id=c.dataset.bg,b=bgItem(id),s=$('[data-bgst="'+id+'"]',w),st=s?s.value:'',was=cur[id];
+        if(!$('[data-bgon="'+id+'"]',w)){var t=[].map.call(w.querySelectorAll('[data-bgt="'+id+'"]'),function(i){return i.value;}).filter(Boolean);t=t.filter(function(d,i){return t.indexOf(d)===i;}).sort();
+          if(was&&bgTimes(was).join()===t.join()&&(was.st||'')===st){nb[id]=was;return;}
+          nb[id]={on:t.length?t[t.length-1]:'',times:t,st:st,n:b?b.name:(was&&was.n)||'',by:ME.name,at:now};return;}
+        var on=$('[data-bgon="'+id+'"]',w).value||'';
         if(was&&(was.on||'')===on&&(was.st||'')===st){nb[id]=was;return;}
         var e={on:on,st:st,n:b?b.name:(was&&was.n)||'',by:ME.name,at:now}; if(was&&was.bOn&&st==='Advanced') e.bOn=was.bOn; else if(was&&was.st==='Basic'&&st==='Advanced') e.bOn=was.on||'';
         nb[id]=e;});
@@ -3655,7 +3679,7 @@ function bgListView(ed){
 }
 function bgLbodyHTML(ed){
   var sec=BG.lsec, q=bgKey(BG.lq), li=function(b,showSec){var n=bgHolders(b.id);
-    return '<li class="'+(b.retired?'bg-ret':'')+'"><span class="grow"><b>'+bgHi(b.name,q)+'</b><small>'+(showSec?esc(bgSecLabel(b.sec))+(b.group?' · '+esc(b.group):'')+' · ':'')+plural(n,'member')+(b.retired?' · no longer given':'')+'</small></span>'+(ed?'<button type="button" class="ibtn sm" data-act="bgEdit" data-id="'+esc(b.id)+'" aria-label="Edit '+esc(b.name)+'" title="Edit">'+ICON.edit+'</button>':'')+'</li>';};
+    return '<li class="'+(b.retired?'bg-ret':'')+'"><span class="grow"><b>'+bgHi(b.name,q)+'</b><small>'+(showSec?esc(bgSecLabel(b.sec))+(b.group?' · '+esc(b.group):'')+' · ':'')+plural(n,'member')+(bgRep(b)?' · once a year':'')+(b.retired?' · no longer given':'')+'</small></span>'+(ed?'<button type="button" class="ibtn sm" data-act="bgEdit" data-id="'+esc(b.id)+'" aria-label="Edit '+esc(b.name)+'" title="Edit">'+ICON.edit+'</button>':'')+'</li>';};
   if(q){var hits=bgItems().filter(function(b){return bgMatch(b,q);}).sort(function(a,b){return BG_SECS.map(function(x){return x[0];}).concat(['']).indexOf(a.sec)-BG_SECS.map(function(x){return x[0];}).concat(['']).indexOf(b.sec)||bgSort(a,b);});
     return hits.length?'<p class="small muted bg-hits">'+plural(hits.length,'badge')+' in all sections match “'+esc(BG.lq)+'”</p><ul class="bg-list">'+hits.map(function(b){return li(b,true);}).join('')+'</ul>':'<p class="empty">No badge matches “'+esc(BG.lq)+'”.</p>';}
   var items=bgItems().filter(function(b){return b.sec===sec;}).sort(bgSort);
@@ -3731,6 +3755,7 @@ ACT.bgAdd=function(){
   var html='<form class="form"><label class="field"><span>Section</span><select class="input" id="bgASec">'+BG_SECS.concat([['','Any section']]).map(function(x){return opt(x[0],x[1],BG.lsec);}).join('')+'</select></label>'+
     '<label class="field"><span>Badge names, one per line</span><textarea class="input" id="bgANames" rows="6" placeholder="Arts Badge&#10;Crafts Badge&#10;Hobbies Badge"></textarea></label>'+
     bgGroupField('bgA',BG.lsec,'')+
+    '<label class="check"><input type="checkbox" id="bgARep"> Can be given more than once (one a year)</label>'+
     '<p class="small muted">Every badge has Basic and Advanced levels.</p></form>';
   openModal({title:'Add badges',html:html,actions:[{label:'Cancel',value:'no'},{label:'Add',value:'go',kind:'primary'}],
     onChange:function(e,w){bgGroupChange(e,w,'bgA','bgASec');},
@@ -3739,7 +3764,7 @@ ACT.bgAdd=function(){
       var sec=$('#bgASec',w).value, group=bgGroupVal(w,'bgA'), items=bgItems(), added=0, skip=[];
       $('#bgANames',w).value.split(/\n/).map(function(x){return x.trim().replace(/\s+/g,' ').slice(0,80);}).filter(Boolean).forEach(function(n){
         if(items.some(function(b){return b.sec===sec&&bgKey(b.name)===bgKey(n);})){skip.push(n);return;}
-        items.push({id:'b'+uid(),name:n,sec:sec,group:group,stages:true});added++;});
+        items.push({id:'b'+uid(),name:n,sec:sec,group:group,stages:true,rep:$('#bgARep',w).checked});added++;});
       if(!added) throw new Error(skip.length?'Those badges are already in the list.':'Type at least one badge name.');
       return bgSaveCfg(items).then(function(){BG.lsec=sec;toast('Added '+plural(added,'badge')+(skip.length?' ('+skip.length+' already there)':''));render();});
     }});
@@ -3749,6 +3774,7 @@ ACT.bgEdit=function(bt){
   var html='<form class="form"><label class="field"><span>Name</span><input class="input" id="bgEName" maxlength="80" value="'+esc(b.name)+'"></label>'+
     '<div class="grid2"><label class="field"><span>Section</span><select class="input" id="bgESec">'+BG_SECS.concat([['','Any section']]).map(function(x){return opt(x[0],x[1],b.sec);}).join('')+'</select></label>'+
     bgGroupField('bgE',b.sec,b.group||'')+'</div>'+
+    '<label class="check"><input type="checkbox" id="bgERep"'+(bgRep(b)?' checked':'')+'> Can be given more than once (one a year, like the One Year Service badges)</label>'+
     '<label class="check"><input type="checkbox" id="bgERet"'+(b.retired?' checked':'')+'> No longer given (hidden from Give badges; members keep it)</label>'+
     '<p class="small muted">'+plural(n,'member has','members have')+' this badge.'+(n?' Renaming changes it for them too.':'')+'</p></form>';
   openModal({title:'Edit badge',html:html,actions:(n?[]:[{label:'Delete',value:'del',kind:'danger'}]).concat([{label:'Cancel',value:'no'},{label:'Save',value:'save',kind:'primary'}]),
@@ -3758,7 +3784,7 @@ ACT.bgEdit=function(bt){
       if(v!=='save') return;
       var name=$('#bgEName',w).value.trim().replace(/\s+/g,' ').slice(0,80), sec=$('#bgESec',w).value; if(!name) throw new Error('Enter the badge name.');
       if(bgItems().some(function(x){return x.id!==b.id&&x.sec===sec&&bgKey(x.name)===bgKey(name);})) throw new Error('There is already a '+bgSecLabel(sec)+' badge with that name.');
-      return bgSaveCfg(bgItems().map(function(x){return x.id===b.id?Object.assign({},x,{name:name,sec:sec,group:bgGroupVal(w,'bgE'),stages:true,retired:$('#bgERet',w).checked}):x;})).then(function(){toast('Badge saved');});
+      return bgSaveCfg(bgItems().map(function(x){return x.id===b.id?Object.assign({},x,{name:name,sec:sec,group:bgGroupVal(w,'bgE'),stages:true,rep:$('#bgERep',w).checked,retired:$('#bgERet',w).checked}):x;})).then(function(){toast('Badge saved');});
     }});
 };
 /* Start again: remove every badge (and the old Excel award fields) from every member. */
