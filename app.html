@@ -889,6 +889,30 @@ p,li,dd,.lead{text-wrap:pretty}
   .pr-save .btn{flex:1;justify-content:center}
   .pr-search{max-width:none;min-width:0;flex-basis:100%}
 }
+.ps-steps{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.ps-steps>li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px dashed var(--line)}
+.ps-steps>li:first-child{border-top:0}
+.ps-n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent,#fff);font-weight:800}
+.ps-c h3{margin:3px 0 10px;font-size:1rem}
+.ps-year{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.ps-year select{width:auto;min-width:120px}
+.ps-year span{flex:1;min-width:200px}
+.ps-band{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.ps-b{padding:10px 12px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--line)}
+.ps-b:first-child{border-left:0}
+.ps-b b{font-size:var(--text-sm)}
+.ps-b span{font-size:var(--text-xs,.75rem);color:var(--muted);font-weight:600}
+.ps-b.ps-pj{background:var(--e-bg)}.ps-pj b{color:var(--e)}
+.ps-b.ps-jr{background:var(--lt-bg)}.ps-jr b{color:var(--lt)}
+.ps-b.ps-sr{background:var(--l-bg)}.ps-sr b{color:var(--l)}
+.ps-b.ps-out{background:var(--u-bg)}.ps-out b{color:var(--u)}
+.ps-eg{display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:var(--text-sm);color:var(--ink-2,var(--ink))}
+.ps-eg svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--accent)}
+.ps-edit{margin-top:10px}
+.ps-edit summary{cursor:pointer;font-weight:700;font-size:var(--text-sm);color:var(--accent)}
+.ps-set{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+.pr-sec-go .btn{white-space:normal;max-width:100%;text-align:left}
+@media (max-width:640px){.pr-sec .pm-row{flex-wrap:wrap}.pr-sec .pm-row .pm-n{flex:1 1 calc(100% - 40px)}.pr-sec .pm-row .pm-mv{margin-left:28px}.ps-c{min-width:0}.ps-band{grid-template-columns:1fr 1fr}.ps-b:nth-child(3){border-left:0}.ps-b:nth-child(n+3){border-top:1px solid var(--line)}.ps-set{grid-template-columns:1fr}.ps-steps>li{grid-template-columns:28px minmax(0,1fr);gap:10px}.ps-n{width:26px;height:26px}}
 .pm-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .pm-set .field{margin:0}
 @media (max-width:560px){.pm-set{grid-template-columns:1fr 1fr}}
@@ -1306,9 +1330,10 @@ var SECTIONS=['officers','primers','helper','members'];
 var SECTION_LABEL={officers:'Officers',primers:'Primers',helper:'Helper',members:'Members'};
 var GROUPS=['officers','primers','helper','sq1','sq2','sq3','sq4'];
 var GROUP_LABEL={officers:'Officers',primers:'Primers',helper:'Helper',sq1:'Squad 1',sq2:'Squad 2',sq3:'Squad 3',sq4:'Squad 4'};
-var RANKS={officers:['Captain','Lieutenant','Officer'],primers:['Primer'],helper:['Helper'],members:['Staff Sergeant','Sergeant','Corporal','Lance Corporal','Private','Recruit']};
-var RANK_ORDER=['Captain','Lieutenant','Officer','Primer','Helper','Staff Sergeant','Sergeant','Corporal','Lance Corporal','Private','Recruit'];
-var ABBR={Captain:'Capt.',Lieutenant:'Lt.',Officer:'Offr.',Primer:'Pmr.',Helper:'Hlpr.','Staff Sergeant':'S/Sgt','Sergeant':'Sgt','Corporal':'Cpl','Lance Corporal':'L/Cpl',Private:'Pte.',Recruit:'Rct.'};
+/* Lists are shown in this order. Officers go up from Warrant Officer to Chaplain; members go down from Staff Sergeant. */
+var RANKS={officers:['Warrant Officer','Lieutenant','Captain','Honorary Captain','Chaplain'],primers:['Primer'],helper:['Helper'],members:['Staff Sergeant','Sergeant','Corporal','Lance Corporal','Private','Recruit']};
+var RANK_ORDER=['Chaplain','Honorary Captain','Captain','Lieutenant','Warrant Officer','Officer','Primer','Helper','Staff Sergeant','Sergeant','Corporal','Lance Corporal','Private','Recruit'];
+var ABBR={Chaplain:'Chaplain','Honorary Captain':'Hon. Capt.',Captain:'Capt.',Lieutenant:'Lt.','Warrant Officer':'WO',Officer:'Offr.',Primer:'Pmr.',Helper:'Hlpr.','Staff Sergeant':'S/Sgt','Sergeant':'Sgt','Corporal':'Cpl','Lance Corporal':'L/Cpl',Private:'Pte.',Recruit:'Rct.'};
 var DUTY_LABEL={owner:'Owner',admin:'Admin',commander:'Parade Commander',leader:'Squad Leader',cs:'Community Services',web:'Website',uni:'Uniform'};
 var DUTY_NOTE={owner:'Everything, including logins, usernames, passwords and the recovery key.',admin:'Sees and changes everything (every squad, roster, records, website) except logins and passwords.',commander:'Marks officers, primers and helpers, and sees only their overview and calendar.',leader:'Marks only their own squad, and sees only their squad\u2019s overview and calendar.',cs:'Sees only Community Services: services, hours, badges and groups.',web:'Runs the public website: posts, team, notice board, forms, uniform items, site details, enquiries and uniform orders. Cannot see attendance or members.',uni:'Uniform ordering only: orders, rounds, uniform items, prices, the Uniform page header and payment methods. Cannot see attendance, members or the rest of the website.'};
 var REG_SECTIONS=['Pre-Junior','Junior','Senior','Primer','Officer'];
@@ -2596,7 +2621,7 @@ function promoPlan(year,c){
     var r=regRec(p), dob=r&&/^\d{4}-\d{2}-\d{2}$/.test(r.dob||'')?r.dob:'';
     if(!dob){out.nodob.push({p:p});return;}
     var age=year-+dob.slice(0,4), want=age>=c.sr?'sr':age>=c.jr?'jr':'pj', cur=divOf(p)||regDiv(p);
-    var row={p:p,age:age,cur:cur,to:want,rid:regOf(p)};
+    var row={p:p,age:age,born:dob.slice(0,4),cur:cur,to:want,rid:regOf(p)};
     if(age>=c.out) out.older.push(row);
     if(!cur||DIV_KEYS.indexOf(want)>DIV_KEYS.indexOf(cur)) out.move.push(row); else out.stay.push(row);
   });
@@ -2606,9 +2631,9 @@ function promoPlan(year,c){
 }
 function promoList(year,c,off){off=off||{};
   var pl=promoPlan(year,c);
-  var row=function(x){return '<label class="pm-row"><input type="checkbox" name="pm" value="'+esc(x.p.id)+'"'+(off[x.p.id]?'':' checked')+'><span class="pm-n"><b>'+esc(dispName(x.p))+'</b><small>Squad '+(x.p.squad||1)+' · turns '+x.age+' in '+year+'</small></span>'+
+  var row=function(x){return '<label class="pm-row"><input type="checkbox" name="pm" value="'+esc(x.p.id)+'"'+(off[x.p.id]?'':' checked')+'><span class="pm-n"><b>'+esc(dispName(x.p))+'</b><small>Squad '+(x.p.squad||1)+' · born '+x.born+', turns '+x.age+' in '+year+'</small></span>'+
     '<span class="pm-mv">'+(x.cur?'<span class="tag grey">'+DIV_LABEL[x.cur]+'</span>':'<span class="tag grey">Not set</span>')+ICON.right+'<span class="tag">'+DIV_LABEL[x.to]+'</span></span></label>';};
-  var html='<div class="pm-sum"><span><b>'+pl.move.length+'</b> to move up</span><span><b>'+pl.stay.length+'</b> stay</span>'+(pl.nodob.length?'<span><b>'+pl.nodob.length+'</b> no birth date</span>':'')+'</div>';
+  var html='<div class="pm-sum"><span><b>'+pl.move.length+'</b> should move up</span><span><b>'+pl.stay.length+'</b> already in the right section</span>'+(pl.nodob.length?'<span><b>'+pl.nodob.length+'</b> no birth date</span>':'')+'</div>';
   html+=pl.move.length?'<div class="pm-list"><div class="pm-all"><button type="button" class="btn sm" data-m="pmAll" data-v="1">Tick all</button><button type="button" class="btn sm" data-m="pmAll" data-v="0">Untick all</button></div>'+pl.move.map(row).join('')+'</div>'
     :'<p class="empty">Everyone with a birth date is already in the right section for '+year+'.</p>';
   if(pl.older.length) html+='<div class="notice">'+ICON.alert+'<div><b>'+plural(pl.older.length,'member')+' turn'+(pl.older.length>1?'':'s')+' '+c.out+' or older in '+year+'</b>'+pl.older.map(function(x){return esc(dispName(x.p))+' ('+x.age+')';}).join(', ')+'. They have finished the Senior section: move them to Primers or take them off the roll from Edit, if that is your plan.</div></div>';
@@ -2634,6 +2659,7 @@ ACT.rsPromo=function(){location.hash='promo/section';};
 var PR={tab:'rank',grp:'members',sq:'all',rk:'',q:'',pend:{},sel:{},secOff:{},year:0};
 function rkS(r){return ABBR[r]||r||'—';}
 function prLadder(){return PR.grp==='officers'?RANKS.officers:RANKS.members;}
+function ladHigh(sec){return RANKS[sec==='officers'?'officers':'members'].slice().sort(function(a,b){return rankIdx(a)-rankIdx(b);});}
 function prAll(){return roll().filter(function(p){return PR.grp==='officers'?p.section==='officers':p.section==='members';});}
 function prShown(){
   var words=String(PR.q||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -2649,20 +2675,20 @@ function yearPct(pid,y){var n=0,pts=0;paradeDates().forEach(function(d){if(d.sli
 function rankUp(r,lad){var i=lad.indexOf(r);return i<0?lad[lad.length-1]:i>0?lad[i-1]:'';}
 function prMove(from,to,lad){var a=lad.indexOf(from),b=lad.indexOf(to);return a<0||b<a?'up':'down';}
 function prTable(){
-  var ed=canEdit('roster'), lad=prLadder(), list=prShown(), y=today().slice(0,4), runs=seesAny();
+  var ed=canEdit('roster'), lad=prLadder(), hi=ladHigh(PR.grp), list=prShown(), y=today().slice(0,4), runs=seesAny();
   if(!list.length) return '<p class="empty">'+(prAll().length?'No one matches. Clear the search or filters.':'No one in this group on the roster yet.')+'</p>';
   var allOn=list.every(function(p){return PR.sel[p.id];});
   return '<div class="tbl-wrap"><table class="pr-tbl'+(ed?' ed':'')+'"><thead><tr>'+(ed?'<th class="pr-ck"><input type="checkbox" data-on="prAllTick" aria-label="Tick everyone shown"'+(allOn?' checked':'')+'></th>':'')+
     '<th>Name</th>'+(runs?'<th class="hide-sm">Attendance '+y+'</th>':'')+'<th class="hide-sm">Rank since</th><th>Rank</th></tr></thead><tbody>'+
     list.map(function(p){
-      var cur=p.rank||'', nw=PR.pend[p.id], up=rankUp(cur,lad), pc=runs?yearPct(p.id,y):null, opts=lad.indexOf(cur)<0&&cur?[cur].concat(lad):lad;
+      var cur=p.rank||'', nw=PR.pend[p.id], up=rankUp(cur,hi), pc=runs?yearPct(p.id,y):null, opts=lad.indexOf(cur)<0&&cur?[cur].concat(lad):lad;
       return '<tr class="'+(nw?'pr-ch':'')+(PR.sel[p.id]?' pr-on':'')+'">'+(ed?'<td class="pr-ck"><input type="checkbox" data-on="prTick" data-p="'+esc(p.id)+'" aria-label="Tick '+esc(p.name)+'"'+(PR.sel[p.id]?' checked':'')+'></td>':'')+
         '<td class="pr-who"><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(p.name)+'</b><span>'+(p.section==='members'?'Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:''):esc(p.rank||'Officer'))+(pc!=null?'<em class="pr-mpc"> · '+pc+'% attendance</em>':'')+'</span></div></div></td>'+
         (runs?'<td class="hide-sm num">'+(pc==null?'<span class="muted">—</span>':'<span class="pr-pc'+(pc>=80?' hi':pc<50?' lo':'')+'">'+pc+'%</span>')+'</td>':'')+
         '<td class="hide-sm">'+(p.rankSince?esc(fmtDate(p.rankSince)):'<span class="muted">—</span>')+'</td>'+
         '<td class="pr-rkc"><div class="pr-rk"><select class="input sm" data-on="prRank" data-p="'+esc(p.id)+'" aria-label="Rank for '+esc(p.name)+'">'+(cur?'':opt('','Not set',nw||''))+opts.map(function(r){return opt(r,r,nw||cur);}).join('')+'</select>'+
-          (ed?'<button type="button" class="ibtn sm" data-act="prUp" data-p="'+esc(p.id)+'" aria-label="Promote '+esc(p.name)+' one rank"'+(rankUp(nw||cur,lad)?'':' disabled')+'>'+ICON.up+'</button>':'')+'</div>'+
-          (nw?'<small class="pr-was '+prMove(cur,nw,lad)+'">'+(prMove(cur,nw,lad)==='up'?'Promote':'Change')+' from '+esc(rkS(cur))+' <button type="button" class="linkbtn" data-act="prUndo" data-p="'+esc(p.id)+'">undo</button></small>':'')+'</td></tr>';
+          (ed?'<button type="button" class="ibtn sm" data-act="prUp" data-p="'+esc(p.id)+'" aria-label="Promote '+esc(p.name)+' one rank"'+(rankUp(nw||cur,hi)?'':' disabled')+'>'+ICON.up+'</button>':'')+'</div>'+
+          (nw?'<small class="pr-was '+prMove(cur,nw,hi)+'">'+(prMove(cur,nw,hi)==='up'?'Promote':'Change')+' from '+esc(rkS(cur))+' <button type="button" class="linkbtn" data-act="prUndo" data-p="'+esc(p.id)+'">undo</button></small>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div>';
 }
 function prRankView(){
@@ -2682,13 +2708,25 @@ function prSecView(){
   var ed=canEdit('roster'), c=promoCfg(), y0=+today().slice(0,4), y=PR.year||promoYear();
   if(!Object.keys(ST.register||{}).length) return '<section class="card"><p class="empty">Members Data is empty. Add members’ birth dates there and the suggestions appear here.</p></section>';
   var list=promoList(y,c,PR.secOff).replace(/data-m="pmAll"/g,'data-act="prSecAll"').replace(/name="pm"/g,'name="pm" data-on="prSecTick"');
-  var n=promoPlan(y,c).move.filter(function(x){return !PR.secOff[x.p.id];}).length;
-  return '<section class="card"><div class="card-h"><div><h2>BB section by age</h2><p class="card-s">Moves members up from Pre-Junior to Junior to Senior by the age they turn in the chosen year, using birth dates in Members Data. Nobody is moved down.</p></div></div>'+
-    '<div class="pm-set"><label class="field"><span>Promote for</span><select class="input" data-on="prSecCfg" id="pmYear">'+[y0,y0+1].map(function(v){return opt(v,String(v),y);}).join('')+'</select></label>'+
-    '<label class="field"><span>Junior from age</span><input class="input" type="number" data-on="prSecCfg" id="pmJr" min="5" max="20" value="'+c.jr+'"></label>'+
-    '<label class="field"><span>Senior from age</span><input class="input" type="number" data-on="prSecCfg" id="pmSr" min="6" max="25" value="'+c.sr+'"></label>'+
-    '<label class="field"><span>Finished at age</span><input class="input" type="number" data-on="prSecCfg" id="pmOut" min="10" max="30" value="'+c.out+'"></label></div>'+
-    '<div class="pr-sec">'+list+'</div>'+(ed&&n?'<div class="row-btns pr-sec-go"><button type="button" class="btn primary" data-act="prSecGo">'+ICON.up+'Move '+plural(n,'ticked member')+' up</button></div>':'')+'</section>';
+  var n=promoPlan(y,c).move.filter(function(x){return !PR.secOff[x.p.id];}).length, ex=y-c.jr;
+  var band=function(cls,name,ages){return '<div class="ps-b '+cls+'"><b>'+name+'</b><span>'+ages+'</span></div>';};
+  return '<section class="card ps"><div class="card-h"><div><h2>Move members up a BB section</h2><p class="card-s">Once a year, members who are old enough move up: <b>Pre-Junior → Junior → Senior</b>. This works out who should move, from the birth dates in Members Data. Nobody is ever moved down.</p></div></div>'+
+    '<ol class="ps-steps">'+
+    '<li><div class="ps-n">1</div><div class="ps-c"><h3>Which year are you planning for?</h3>'+
+      '<label class="ps-year"><select class="input" data-on="prSecCfg" id="pmYear" aria-label="Year">'+[y0,y0+1].map(function(v){return opt(v,String(v),y);}).join('')+'</select>'+
+      '<span class="small muted">Choose <b>'+(y0+1)+'</b> at the end of '+y0+' to set the sections members will be in when '+(y0+1)+' starts.</span></label></div></li>'+
+    '<li><div class="ps-n">2</div><div class="ps-c"><h3>The age rule for '+y+'</h3>'+
+      '<div class="ps-band" role="img" aria-label="Pre-Junior up to age '+(c.jr-1)+', Junior '+c.jr+' to '+(c.sr-1)+', Senior '+c.sr+' to '+(c.out-1)+', finished at '+c.out+'">'+
+        band('ps-pj','Pre-Junior','turns '+(c.jr-1)+' or younger')+band('ps-jr','Junior','turns '+c.jr+'–'+(c.sr-1))+band('ps-sr','Senior','turns '+c.sr+'–'+(c.out-1))+band('ps-out','Finished','turns '+c.out+' or older')+'</div>'+
+      '<p class="ps-eg">'+ICON.alert+'<span><b>“Turns” means the age they reach during '+y+'</b>, worked out as '+y+' minus their birth year, the way schools count. For example, a member born in '+ex+' turns '+c.jr+' in '+y+', so they move to Junior for '+y+', even if their birthday is in December.</span></p>'+
+      '<details class="ps-edit"'+(PR.secEdit?' open':'')+'><summary>Change the ages</summary><div class="pm-set ps-set">'+
+        '<label class="field"><span>Moves to Junior in the year they turn</span><input class="input" type="number" data-on="prSecCfg" id="pmJr" min="5" max="20" value="'+c.jr+'"></label>'+
+        '<label class="field"><span>Moves to Senior in the year they turn</span><input class="input" type="number" data-on="prSecCfg" id="pmSr" min="6" max="25" value="'+c.sr+'"></label>'+
+        '<label class="field"><span>Finishes Senior in the year they turn</span><input class="input" type="number" data-on="prSecCfg" id="pmOut" min="10" max="30" value="'+c.out+'"></label></div>'+
+        '<p class="small muted">Saved on this device only. Standard 4 is usually the year a child turns 10, and Form 1 the year they turn 13.</p></details></div></li>'+
+    '<li><div class="ps-n">3</div><div class="ps-c"><h3>Tick who to move, then save</h3><p class="small muted">These members are in a lower section than their age. Untick anyone who should stay where they are this year.</p>'+
+      '<div class="pr-sec">'+list+'</div>'+(ed&&n?'<div class="row-btns pr-sec-go"><button type="button" class="btn primary" data-act="prSecGo">'+ICON.up+'Move '+plural(n,'ticked member')+' up for '+y+'</button></div>':'')+'</div></li>'+
+    '</ol></section>';
 }
 /* All saved rank changes, grouped by the save they came from. */
 function prBatches(){
@@ -2697,7 +2735,7 @@ function prBatches(){
   return Object.keys(m).sort().reverse().map(function(k){var b=m[k];b.rows.sort(function(x,y){return rankIdx(x.to)-rankIdx(y.to)||String(x.p.name).localeCompare(y.p.name);});return b;});
 }
 function prAnnounce(b){
-  var org=(ST.org.orgName||"The 5th Kajang Boys' Brigade Company").replace(/'/g,'’'), up=b.rows.filter(function(r){return prMove(r.from,r.to,r.p.section==='officers'?RANKS.officers:RANKS.members)==='up';});
+  var org=(ST.org.orgName||"The 5th Kajang Boys' Brigade Company").replace(/'/g,'’'), up=b.rows.filter(function(r){return prMove(r.from,r.to,ladHigh(r.p.section))==='up';});
   var by={}; (up.length?up:b.rows).forEach(function(r){(by[r.to]=by[r.to]||[]).push(r.p.name);});
   var lines=['*'+(b.note||'Promotions')+' · '+org+'*',fmtDate((b.at||'').slice(0,10)),'','Congratulations to:'];
   Object.keys(by).sort(function(a,c){return rankIdx(a)-rankIdx(c);}).forEach(function(r){lines.push('','*'+r+'*');by[r].forEach(function(n){lines.push('• '+n);});});
@@ -2709,7 +2747,7 @@ function prHistView(){
   if(!bs.length) return '<section class="card"><p class="empty">No rank changes saved here yet. Promotions you save on the Ranks tab appear here, with a message you can send on WhatsApp.</p></section>';
   return '<div class="pr-hist">'+bs.slice(0,40).map(function(b,i){
     return '<section class="card"><div class="card-h"><div><h2>'+esc(b.note||'Rank changes')+'</h2><p class="card-s">'+esc(fmtStamp(b.at))+(b.by?' · by '+esc(b.by):'')+' · '+plural(b.rows.length,'person','people')+'</p></div></div>'+
-      '<ul class="pr-hl">'+b.rows.map(function(r){var lad=r.p.section==='officers'?RANKS.officers:RANKS.members, mv=prMove(r.from,r.to,lad);return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(r.p.name)+'</b></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
+      '<ul class="pr-hl">'+b.rows.map(function(r){var lad=ladHigh(r.p.section), mv=prMove(r.from,r.to,lad);return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(r.p.name)+'</b></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
       '<div class="row-btns"><button type="button" class="btn sm wa" data-act="prWa" data-i="'+i+'">'+ICON.link+'Send on WhatsApp</button><button type="button" class="btn sm" data-act="prCopy" data-i="'+i+'">'+ICON.copy+'Copy announcement</button></div></section>';
   }).join('')+'</div>';
 }
@@ -2732,15 +2770,15 @@ ON.prAllTick=function(t){prShown().forEach(function(p){if(t.checked)PR.sel[p.id]
 ACT.prUntick=function(){PR.sel={};render();};
 function prSet(pid,r){var p=ST.people[pid];if(!p)return;if(!r||r===(p.rank||''))delete PR.pend[pid];else PR.pend[pid]=r;}
 ON.prRank=function(t){prSet(t.dataset.p,t.value);render();};
-ACT.prUp=function(b){var p=ST.people[b.dataset.p];if(!p)return;var lad=p.section==='officers'?RANKS.officers:RANKS.members,u=rankUp(PR.pend[b.dataset.p]||p.rank||'',lad);if(u)prSet(b.dataset.p,u);render();};
+ACT.prUp=function(b){var p=ST.people[b.dataset.p];if(!p)return;var lad=ladHigh(p.section),u=rankUp(PR.pend[b.dataset.p]||p.rank||'',lad);if(u)prSet(b.dataset.p,u);render();};
 ACT.prUndo=function(b){delete PR.pend[b.dataset.p];render();};
-ACT.prBulkUp=function(){var n=0,top=0;Object.keys(PR.sel).forEach(function(id){var p=ST.people[id];if(!p)return;var lad=p.section==='officers'?RANKS.officers:RANKS.members,u=rankUp(PR.pend[id]||p.rank||'',lad);if(u){prSet(id,u);n++;}else top++;});
+ACT.prBulkUp=function(){var n=0,top=0;Object.keys(PR.sel).forEach(function(id){var p=ST.people[id];if(!p)return;var lad=ladHigh(p.section),u=rankUp(PR.pend[id]||p.rank||'',lad);if(u){prSet(id,u);n++;}else top++;});
   PR.sel={};render();toast(n?plural(n,'person','people')+' set one rank up'+(top?' ('+top+' already at the top rank)':'')+'. Press Review & save.':'Everyone ticked is already at the top rank.');};
 ON.prBulkSet=function(t){var r=t.value;if(!r)return;Object.keys(PR.sel).forEach(function(id){prSet(id,r);});var n=Object.keys(PR.sel).length;PR.sel={};render();toast(plural(n,'person','people')+' set to '+r+'. Press Review & save.');};
 ACT.prDiscard=function(){confirmBox('Discard these changes?','<p>'+plural(Object.keys(PR.pend).length,'rank change')+' will be thrown away. Nothing has been saved yet.</p>','Discard','danger').then(function(ok){if(ok){PR.pend={};render();}});};
 ACT.prReview=function(){
   var ids=Object.keys(PR.pend).filter(function(id){return ST.people[id];}); if(!ids.length){PR.pend={};render();return;}
-  var rows=ids.map(function(id){var p=ST.people[id];return {id:id,p:p,from:p.rank||'',to:PR.pend[id],mv:prMove(p.rank||'',PR.pend[id],p.section==='officers'?RANKS.officers:RANKS.members)};})
+  var rows=ids.map(function(id){var p=ST.people[id];return {id:id,p:p,from:p.rank||'',to:PR.pend[id],mv:prMove(p.rank||'',PR.pend[id],ladHigh(p.section))};})
     .sort(function(a,b){return rankIdx(a.to)-rankIdx(b.to)||String(a.p.name).localeCompare(b.p.name);});
   var ups=rows.filter(function(r){return r.mv==='up';}).length;
   var html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&rows.length>ups?' and ':'')+(rows.length>ups?plural(rows.length-ups,'other change'):'')+'. Saving updates the roster and Members Data, and keeps a record on the History tab.</p>'+
@@ -2758,7 +2796,7 @@ ACT.prReview=function(){
     }});
 };
 /* BB section tab */
-ON.prSecCfg=function(){var v={jr:+$('#pmJr').value||PROMO_DEF.jr,sr:+$('#pmSr').value||PROMO_DEF.sr,out:+$('#pmOut').value||PROMO_DEF.out};if(v.sr<=v.jr)v.sr=v.jr+1;promoKeep(v);PR.year=+$('#pmYear').value;render();};
+ON.prSecCfg=function(t){if(t&&t.id!=='pmYear')PR.secEdit=true;var v={jr:+$('#pmJr').value||PROMO_DEF.jr,sr:+$('#pmSr').value||PROMO_DEF.sr,out:+$('#pmOut').value||PROMO_DEF.out};if(v.sr<=v.jr)v.sr=v.jr+1;promoKeep(v);PR.year=+$('#pmYear').value;render();};
 ON.prSecTick=function(t){if(t.checked)delete PR.secOff[t.value];else PR.secOff[t.value]=1;render();};
 ACT.prSecAll=function(b){var on=b.dataset.v==='1';PR.secOff={};if(!on)promoPlan(PR.year||promoYear(),promoCfg()).move.forEach(function(x){PR.secOff[x.p.id]=1;});render();};
 ACT.prSecGo=function(){
@@ -2775,7 +2813,7 @@ function personForm(p){
   var sec=p.section||'members';
   return '<form class="form"><label class="field"><span>Full name</span><input class="input" id="pfName" value="'+esc(p.name||'')+'" maxlength="80" required></label>'+
     '<div class="grid2"><label class="field"><span>Section</span><select class="input" id="pfSec">'+SECTIONS.map(function(s){return opt(s,SECTION_LABEL[s],sec);}).join('')+'</select></label>'+
-    '<label class="field"><span>Rank</span><select class="input" id="pfRank">'+RANKS[sec].map(function(r){return opt(r,r,p.rank||(sec==='members'?'Private':RANKS[sec][0]));}).join('')+'</select></label></div>'+
+    '<label class="field"><span>Rank</span><select class="input" id="pfRank">'+((p.rank&&p.section===sec&&RANKS[sec].indexOf(p.rank)<0)?[p.rank]:[]).concat(RANKS[sec]).map(function(r){return opt(r,r,p.rank||(sec==='members'?'Private':RANKS[sec][0]));}).join('')+'</select></label></div>'+
     '<label class="field" id="pfSqWrap"'+(sec==='members'?'':' hidden')+'><span>Squad</span><select class="input" id="pfSq">'+[1,2,3,4].map(function(n){return opt(n,'Squad '+n,p.squad||1);}).join('')+'</select></label>'+
     '<div class="field" id="pfDivWrap"'+(sec==='members'?'':' hidden')+'><span>BB section</span>'+divPills('pfDiv',divOf(p)||(p.section==='members'?'':''))+'<small>Pre-Junior, Junior or Senior. Community Services lists the Seniors.</small></div>'+
     '<label class="check" id="pfLeadWrap"'+(sec==='members'?'':' hidden')+'><input type="checkbox" id="pfLead"'+(p.squadLeader?' checked':'')+'> Show as Squad Leader (name tag only; rank stays the same)</label>'+
