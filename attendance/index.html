@@ -909,6 +909,11 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .pr-hl li:first-child{border-top:0}
 .pr-hl .grow{flex:1;min-width:0;display:flex;flex-direction:column}
 .pr-hl small{color:var(--muted);font-size:var(--text-xs,.75rem)}
+.pr-hl .pr-why{font-size:var(--text-sm,.875rem);color:var(--ink-2,var(--ink));margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pf-rh summary{cursor:pointer;font-weight:600;padding:6px 0}
+.pr-rv li{flex-direction:column;align-items:stretch;gap:6px}
+.pr-rv-h{display:flex;align-items:center;gap:10px;min-width:0}
+.pr-rv .input{min-height:38px;font-size:var(--text-sm,.875rem)}
 .pr-ft{display:inline-flex;align-items:center;gap:4px;flex:none}
 .pr-ft svg{width:14px;height:14px;color:var(--muted)}
 .pr-ft .tag{margin:0}
@@ -2146,9 +2151,9 @@ function bkStrip(){
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
 var PAGE_AREA={roster:'roster',promo:'promo',data:'roster',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
 var RO_ACT={};['datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
-  'rsF','rsSort','prTab','prGrp','prRk','prWa','prCopy','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
+  'rsF','rsSort','prTab','prGrp','prRk','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
   .forEach(function(k){RO_ACT[k]=1;});
-var RO_ON={setDate:1,prSq:1,prQ:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
+var RO_ON={setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
 function viewOnly(){var a=pageArea();return !!(ME&&a&&!canEdit(a));}
 /* Controls on a view-only page that belong to another area this login can change (Orders: opening rounds, photo storage). */
@@ -2950,26 +2955,35 @@ function prSecView(){
 /* All saved rank changes, grouped by the save they came from. */
 function prBatches(){
   var m={};
-  roll(true).forEach(function(p){(p.rankHistory||[]).forEach(function(h){var k=h.at||'';(m[k]=m[k]||{at:h.at,by:h.by,note:h.note,rows:[]}).rows.push({p:p,from:h.from,to:h.to});});});
+  roll(true).forEach(function(p){(p.rankHistory||[]).forEach(function(h){var k=h.at||'';(m[k]=m[k]||{at:h.at,by:h.by,note:h.note,rows:[]}).rows.push({p:p,from:h.from,to:h.to,why:h.why||''});});});
   return Object.keys(m).sort().reverse().map(function(k){var b=m[k];b.rows.sort(function(x,y){return rankIdx(x.to)-rankIdx(y.to)||String(x.p.name).localeCompare(y.p.name);});return b;});
 }
-function prAnnounce(b){
-  var org=(ST.org.orgName||"The 5th Kajang Boys' Brigade Company").replace(/'/g,'’'), up=b.rows.filter(function(r){return prMove(r.from,r.to,ladHigh(r.p.section))==='up';});
-  var by={}; (up.length?up:b.rows).forEach(function(r){(by[r.to]=by[r.to]||[]).push(r.p.name);});
-  var lines=['*'+(b.note||'Promotions')+' · '+org+'*',fmtDate((b.at||'').slice(0,10)),'','Congratulations to:'];
-  Object.keys(by).sort(function(a,c){return rankIdx(a)-rankIdx(c);}).forEach(function(r){lines.push('','*'+r+'*');by[r].forEach(function(n){lines.push('• '+n);});});
-  lines.push('','Sure & Stedfast!');
-  return lines.join('\n');
-}
 function prHistView(){
-  var bs=prBatches();
-  if(!bs.length) return '<section class="card"><p class="empty">No rank changes saved here yet. Promotions you save on the Ranks tab appear here, with a message you can send on WhatsApp.</p></section>';
-  return '<div class="pr-hist">'+bs.slice(0,40).map(function(b,i){
-    return '<section class="card"><div class="card-h"><div><h2>'+esc(b.note||'Rank changes')+'</h2><p class="card-s">'+esc(fmtStamp(b.at))+(b.by?' · by '+esc(b.by):'')+' · '+plural(b.rows.length,'person','people')+'</p></div></div>'+
-      '<ul class="pr-hl">'+b.rows.map(function(r){var lad=ladHigh(r.p.section), mv=prMove(r.from,r.to,lad);return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
-      '<div class="row-btns"><button type="button" class="btn sm wa" data-act="prWa" data-i="'+i+'">'+ICON.link+'Send on WhatsApp</button><button type="button" class="btn sm" data-act="prCopy" data-i="'+i+'">'+ICON.copy+'Copy announcement</button></div></section>';
-  }).join('')+'</div>';
+  var bs=prBatches(), q=String(PR.hq||'').trim().toLowerCase(), ed=canEdit('promo');
+  if(!bs.length) return '<section class="card"><p class="empty">No rank changes saved yet. Every promotion you save is kept here with its date, who saved it and the reason, so you can look back at it later.</p></section>';
+  var shown=bs.map(function(b){return Object.assign({},b,{rows:q?b.rows.filter(function(r){return (r.p.name+' '+dispName(r.p)+' '+r.why+' '+(b.note||'')).toLowerCase().indexOf(q)>=0;}):b.rows});}).filter(function(b){return b.rows.length;});
+  return '<section class="card"><label class="field"><span class="sr">Search the history</span><input class="input" type="search" id="prHq" data-input="prHq" value="'+esc(PR.hq||'')+'" placeholder="Search by name or reason…"></label></section>'+
+    '<div class="pr-hist" id="prHist">'+(shown.length?shown.slice(0,60).map(function(b){
+    return '<section class="card"><div class="card-h"><div><h2>'+esc(b.note||fmtLong((b.at||'').slice(0,10)))+'</h2><p class="card-s">'+(b.note?esc(fmtDate((b.at||'').slice(0,10)))+' · ':'')+'Saved'+(b.by?' by '+esc(b.by):'')+' at '+esc(fmtStamp(b.at).replace(/^.*?(\d{1,2}:\d{2}.*)$/,'$1'))+' · '+plural(b.rows.length,'person','people')+'</p></div></div>'+
+      '<ul class="pr-hl">'+b.rows.map(function(r){var lad=ladHigh(r.p.section), mv=prMove(r.from,r.to,lad);
+        return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b>'+(r.why?'<span class="pr-why">'+esc(r.why)+'</span>':(ed?'<small>No reason written</small>':''))+'</span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span>'+
+          (ed?'<button type="button" class="ibtn sm" data-act="prWhy" data-p="'+esc(r.p.id)+'" data-at="'+esc(b.at||'')+'" aria-label="'+(r.why?'Edit':'Add')+' the reason for '+esc(stripRank(r.p.name))+'" title="'+(r.why?'Edit reason':'Add reason')+'">'+ICON.edit+'</button>':'')+'</li>';}).join('')+'</ul></section>';
+  }).join(''):'<section class="card"><p class="empty">Nothing matches “'+esc(PR.hq)+'”.</p></section>')+'</div>';
 }
+ON.prHq=function(t){PR.hq=t.value;var el=$('#prHist');if(el){var tmp=document.createElement('div');tmp.innerHTML=prHistView();var nh=tmp.querySelector('#prHist');if(nh)el.innerHTML=nh.innerHTML;lockView(el);}};
+/* Add or change the reason on one saved rank change. */
+ACT.prWhy=function(b){
+  var pid=b.dataset.p, p=ST.people[pid], at=b.dataset.at; if(!p) return;
+  var h=(p.rankHistory||[]).filter(function(x){return (x.at||'')===at;})[0]; if(!h) return;
+  openModal({title:'Reason for '+stripRank(p.name),html:'<form class="form"><p class="small muted">'+esc(h.from||'No rank')+' → <b>'+esc(h.to)+'</b> · '+esc(fmtDate(at.slice(0,10)))+(h.by?' · by '+esc(h.by):'')+'</p><label class="field"><span>Reason</span><textarea class="input" id="prWhyT" rows="3" maxlength="200" placeholder="e.g. Led Squad 2 well all year, passed the NCO course">'+esc(h.why||'')+'</textarea></label></form>',
+    actions:[{label:'Cancel',value:'no'},{label:'Save',value:'save',kind:'primary'}],
+    onAction:function(v,w){
+      if(v!=='save') return;
+      var why=$('#prWhyT',w).value.trim().slice(0,200), cur=Object.assign({},ST.people[pid]);
+      cur.rankHistory=(cur.rankHistory||[]).map(function(x){return (x.at||'')===at?Object.assign({},x,{why:why}):x;});
+      return Store.commit([{path:'people/'+pid,data:cur}]).then(function(){toast('Reason saved');});
+    }});
+};
 VIEWS.promo=function(){
   if(ROUTE_ARG&&/^(rank|section|history)$/.test(ROUTE_ARG)){PR.tab=ROUTE_ARG;ROUTE_ARG='';history.replaceState(null,'','#promo');}
   var ed=canEdit('promo');
@@ -3000,17 +3014,18 @@ ACT.prReview=function(){
   var rows=ids.map(function(id){var p=ST.people[id];return {id:id,p:p,from:p.rank||'',to:PR.pend[id],mv:prMove(p.rank||'',PR.pend[id],ladHigh(p.section))};})
     .sort(function(a,b){return rankIdx(a.to)-rankIdx(b.to)||String(a.p.name).localeCompare(b.p.name);});
   var ups=rows.filter(function(r){return r.mv==='up';}).length;
-  var html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&rows.length>ups?' and ':'')+(rows.length>ups?plural(rows.length-ups,'other change'):'')+'. Saving updates the rank everywhere in Parade HQ (Roster, Members Data, attendance pages) and keeps a record on the History tab.</p>'+
-    '<ul class="pr-hl">'+rows.map(function(r){return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
-    '<label class="field"><span>Name this promotion</span><input class="input" id="prNote" maxlength="60" value="'+esc('Promotions '+today().slice(0,4))+'"><small>A heading for your records, e.g. “Year-end promotions 2026”. It appears on the History tab and at the top of the announcement you can send later. Nothing is sent now.</small></label></form>';
+  var html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&rows.length>ups?' and ':'')+(rows.length>ups?plural(rows.length-ups,'other change'):'')+'. Saving updates the rank everywhere in Parade HQ (Roster, Members Data, attendance pages). The reasons are kept on the History tab so you can look back later.</p>'+
+    '<ul class="pr-hl pr-rv">'+rows.map(function(r){return '<li><div class="pr-rv-h">'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></div>'+
+      '<input class="input" id="prWhy_'+esc(r.id)+'" maxlength="200" placeholder="Reason (optional), e.g. Led Squad 2 well all year" aria-label="Reason for '+esc(stripRank(r.p.name))+'"></li>';}).join('')+'</ul>'+
+    '<label class="field"><span>Note for this whole save <i>(optional)</i></span><input class="input" id="prNote" maxlength="60" placeholder="e.g. Year-end promotions 2026"><small>Shown as the heading on the History tab. If left empty, the date is used.</small></label></form>';
   openModal({title:'Save rank changes',html:html,actions:[{label:'Back',value:'no'},{label:'Save '+plural(rows.length,'change'),value:'go',kind:'primary'}],
     onAction:function(v,w){
       if(v!=='go') return;
       var note=$('#prNote',w).value.trim().slice(0,60), np=clone(ST.people)||{}, ops=[], now=new Date().toISOString(), day=today();
-      rows.forEach(function(r){var cur=np[r.id]||{}, h=(cur.rankHistory||[]).slice(-19);h.push({from:r.from,to:r.to,at:now,by:ME.name,note:note});
+      rows.forEach(function(r){var cur=np[r.id]||{}, h=(cur.rankHistory||[]).slice(-19);var why=(($('#prWhy_'+r.id,w)||{}).value||'').trim().slice(0,200), e={from:r.from,to:r.to,at:now,by:ME.name};if(note)e.note=note;if(why)e.why=why;h.push(e);
         np[r.id]=Object.assign({},cur,{rank:r.to,rankSince:day,rankHistory:h});ops.push({path:'people/'+r.id,data:np[r.id]});
         var rid=regOf(cur); if(rid) ops.push({path:'register/'+rid,merge:true,data:{rank:r.to,updatedAt:now,updatedBy:ME.name}});});
-      return Store.commit(ops).then(function(){PR.pend={};toast('Saved '+plural(rows.length,'rank change')+'. See them on the History tab.');render();});
+      return Store.commit(ops).then(function(){PR.pend={};toast('Saved '+plural(rows.length,'rank change')+'. The record is on the History tab.');render();});
     }});
 };
 /* BB section tab */
@@ -3025,8 +3040,6 @@ ACT.prSecGo=function(){
     promoSave(pick).then(function(){PR.secOff={};render();},function(e){toast(e.message);});
   });
 };
-ACT.prWa=function(b){var bt=prBatches()[+b.dataset.i];if(bt)window.open('https://wa.me/?text='+encodeURIComponent(prAnnounce(bt)),'_blank','noopener');};
-ACT.prCopy=function(b){var bt=prBatches()[+b.dataset.i];if(!bt)return;var t=prAnnounce(bt);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copied. Paste it into WhatsApp.');},function(){openModal({title:'Copy this text',html:'<textarea class="input" rows="12" readonly>'+esc(t)+'</textarea>',actions:[{label:'Close',value:'close',kind:'primary'}]});});};
 function personForm(p){
   var sec=p.section||'members';
   return '<form class="form"><label class="field"><span>Full name</span><input class="input" id="pfName" value="'+esc(p.name||'')+'" maxlength="80" required></label>'+
@@ -3035,7 +3048,8 @@ function personForm(p){
     '<label class="field" id="pfSqWrap"'+(sec==='members'?'':' hidden')+'><span>Squad</span><select class="input" id="pfSq">'+[1,2,3,4].map(function(n){return opt(n,'Squad '+n,p.squad||1);}).join('')+'</select></label>'+
     '<div class="field" id="pfDivWrap"'+(sec==='members'?'':' hidden')+'><span>BB section</span>'+divPills('pfDiv',divOf(p)||(p.section==='members'?'':''))+'<small>Pre-Junior, Junior or Senior. Community Services lists the Seniors.</small></div>'+
     '<label class="check" id="pfLeadWrap"'+(sec==='members'?'':' hidden')+'><input type="checkbox" id="pfLead"'+(p.squadLeader?' checked':'')+'> Show as Squad Leader (name tag only; rank stays the same)</label>'+
-    '<label class="check"><input type="checkbox" id="pfActive"'+(p.active!==false?' checked':'')+'> Active on the roll</label></form>';
+    '<label class="check"><input type="checkbox" id="pfActive"'+(p.active!==false?' checked':'')+'> Active on the roll</label>'+
+    ((p.rankHistory||[]).length?'<details class="pf-rh"><summary>Rank history ('+p.rankHistory.length+')</summary><ul class="pr-hl">'+p.rankHistory.slice().reverse().map(function(h){return '<li><span class="grow"><b>'+esc(h.from||'No rank')+' → '+esc(h.to)+'</b><small>'+esc(fmtDate(String(h.at||'').slice(0,10)))+(h.by?' · by '+esc(h.by):'')+(h.note?' · '+esc(h.note):'')+'</small>'+(h.why?'<span class="pr-why">'+esc(h.why)+'</span>':'')+'</span></li>';}).join('')+'</ul></details>':'')+'</form>';
 }
 function personModal(id){
   var p=id?Object.assign({},ST.people[id]):{active:true,section:RS.f==='all'||RS.f==='members'?'members':RS.f};
