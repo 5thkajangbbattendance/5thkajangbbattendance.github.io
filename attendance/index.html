@@ -864,7 +864,8 @@ p,li,dd,.lead{text-wrap:pretty}
 .dy-c span{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);font-size:var(--text-sm);font-weight:600;color:var(--muted)}
 .dy-c input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 .dy-c input:focus-visible+span{outline:2px solid var(--ring);outline-offset:1px}
-.dy-tr{margin-bottom:8px}
+.dy-tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:8px;margin-bottom:8px}
+@media (max-width:480px){.dy-tr{grid-template-columns:1fr}.dy-tr select{margin-top:-4px}}
 .dy-f .input{width:100%}
 .dy-strip{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:0 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:var(--text-sm)}
 .dy-strip>svg{width:18px;height:18px;flex:none;color:var(--accent)}
@@ -2013,17 +2014,25 @@ ACT.dyTab=function(b){DY.tab=b.dataset.v;render();};
 ACT.dyWa=function(b){window.open('https://wa.me/?text='+encodeURIComponent(dutyText(b.dataset.d)),'_blank','noopener');};
 ACT.dyCopy=function(b){var t=dutyText(b.dataset.d);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copied. Paste it into your WhatsApp group.');},function(){openModal({title:'Copy this text',html:'<textarea class="input" rows="10" readonly>'+esc(t)+'</textarea>',actions:[{label:'Close',value:'close',kind:'primary'}]});});};
 /* People to pick from: officers, primers and the helper on the roll. Names already saved stay pickable even if they left. */
-function dutyPool(x,y){
-  var names=roll().filter(function(p){return p.section!=='members';}).sort(rosterSort).map(function(p){return dispName(p);}), seen={};
+/* Who each duty picks from: 'staff' officers, primers and helper; 'nco' members ranked above Private (L/Cpl and up), highest rank first; 'both'.
+   A duty without a choice saved uses 'nco' when its name has "commander" in it, otherwise 'staff'. */
+var DUTY_POOLS=[['staff','Officers & primers'],['nco','L/Cpl and above'],['both','Both']];
+function poolOf(t){return t.pool==='nco'||t.pool==='both'||t.pool==='staff'?t.pool:/commander/i.test(t.label||'')?'nco':'staff';}
+function isNco(p){return p.section==='members'&&rankIdx(p.rank)<rankIdx('Private');}
+function dutyPool(t,x,y){
+  var pl=poolOf(t), ppl=roll();
+  var staff=ppl.filter(function(p){return p.section!=='members';}).sort(rosterSort);
+  var nco=ppl.filter(isNco).sort(function(a,b){return rankIdx(a.rank)-rankIdx(b.rank)||String(a.name).localeCompare(b.name);});
+  var names=(pl==='nco'?nco:pl==='both'?staff.concat(nco):staff).map(dispName), seen={};
   names.forEach(function(n){seen[n]=1;});
-  [x,y].forEach(function(z){Object.keys((z&&z.slots)||{}).forEach(function(k){(z.slots[k]||[]).forEach(function(n){if(!seen[n]){seen[n]=1;names.push(n);}});});});
+  [x,y].forEach(function(z){((z&&z.slots&&z.slots[t.k])||[]).forEach(function(n){if(!seen[n]){seen[n]=1;names.push(n);}});});
   return names;
 }
 function dutyForm(d,x){
-  var s=(x&&x.slots)||{}, prev=Object.keys(ST.duties||{}).filter(function(k){return /^\d{4}/.test(k)&&k<d&&dutyFilled(ST.duties[k]);}).sort().pop(), pool=dutyPool(x,prev&&ST.duties[prev]);
+  var s=(x&&x.slots)||{}, prev=Object.keys(ST.duties||{}).filter(function(k){return /^\d{4}/.test(k)&&k<d&&dutyFilled(ST.duties[k]);}).sort().pop(), py=prev&&ST.duties[prev];
   return '<form class="form dy-form">'+(prev?'<div class="row-btns"><button type="button" class="btn sm" data-m="dyPrev">'+ICON.copy+'Copy from '+esc(fmtDate(prev))+'</button><button type="button" class="btn sm" data-m="dyClear">Clear all</button></div>':'')+
-    dutyTypes().map(function(t){var cur=s[t.k]||[], inPool=cur.filter(function(n){return pool.indexOf(n)>=0;});
-      return '<fieldset class="dy-f"><legend>'+esc(t.label)+'</legend><div class="dy-chips">'+pool.map(function(n){return '<label class="dy-c"><input type="checkbox" name="dy_'+esc(t.k)+'" value="'+esc(n)+'"'+(inPool.indexOf(n)>=0?' checked':'')+'><span>'+esc(n)+'</span></label>';}).join('')+'</div>'+
+    dutyTypes().map(function(t){var pool=dutyPool(t,x,py), cur=s[t.k]||[], inPool=cur.filter(function(n){return pool.indexOf(n)>=0;});
+      return '<fieldset class="dy-f"><legend>'+esc(t.label)+'</legend><div class="dy-chips">'+pool.map(function(n){return '<label class="dy-c"><input type="checkbox" name="dy_'+esc(t.k)+'" value="'+esc(n)+'"'+(inPool.indexOf(n)>=0?' checked':'')+'><span>'+esc(n)+'</span></label>';}).join('')+(pool.length?'':'<span class="small muted">'+(poolOf(t)==='nco'?'No members ranked Lance Corporal or above on the roster yet.':'No officers or primers on the roster yet.')+'</span>')+'</div>'+
         '<input class="input sm" name="dyo_'+esc(t.k)+'" placeholder="Someone else (e.g. a guest speaker), comma between names" maxlength="120" aria-label="Others on '+esc(t.label)+'"></fieldset>';}).join('')+
     '<label class="field"><span>Note for everyone</span><textarea class="input" id="dyNote" rows="2" maxlength="300" placeholder="E.g. Please come at 2:15 pm, BB Sunday practice after parade">'+esc((x&&x.note)||'')+'</textarea></label></form>';
 }
@@ -2061,14 +2070,14 @@ ACT.dyEdit=function(b){
 };
 ACT.dyTypes=function(){
   var ts=dutyTypes();
-  var row=function(t){return '<div class="dy-tr"><input class="input" name="dyt" value="'+esc(t.label)+'" data-k="'+esc(t.k)+'" maxlength="30" aria-label="Duty name"></div>';};
-  openModal({title:'Duty list',html:'<form class="form"><p class="small muted">The duties shown for every Saturday, in this order. Clear a name to remove that duty; names already saved under it stay hidden until you add it back.</p><div id="dyTs">'+ts.map(row).join('')+'</div><button type="button" class="btn sm" data-m="dyAdd">'+ICON.plus+'Add a duty</button></form>',
+  var row=function(t){var pl=t.label?poolOf(t):'staff';return '<div class="dy-tr"><input class="input" name="dyt" value="'+esc(t.label)+'" data-k="'+esc(t.k)+'" maxlength="30" aria-label="Duty name" placeholder="Duty name"><select class="input" name="dyp" aria-label="Pick people from">'+DUTY_POOLS.map(function(o){return opt(o[0],o[1],pl);}).join('')+'</select></div>';};
+  openModal({title:'Duty list',html:'<form class="form"><p class="small muted">The duties shown for every Saturday, in this order, and who each one picks from. L/Cpl and above means members ranked Lance Corporal or higher (no Privates or Recruits), highest rank first. Clear a name to remove that duty; names already saved under it stay hidden until you add it back.</p><div id="dyTs">'+ts.map(row).join('')+'</div><button type="button" class="btn sm" data-m="dyAdd">'+ICON.plus+'Add a duty</button></form>',
     actions:[{label:'Cancel',value:'no'},{label:'Reset to default',value:'reset'},{label:'Save list',value:'go',kind:'primary'}],
     onAction:function(v,w){
-      if(v==='dyAdd'){$('#dyTs',w).insertAdjacentHTML('beforeend',row({k:'',label:''}));$$('#dyTs input',w).pop().focus();return false;}
+      if(v==='dyAdd'){$('#dyTs',w).insertAdjacentHTML('beforeend',row({k:'',label:''}));$$('#dyTs input[name=dyt]',w).pop().focus();return false;}
       var types;
       if(v==='reset') types=DUTY_DEF;
-      else if(v==='go'){var used={};types=$$('#dyTs input',w).map(function(i){var l=i.value.trim().slice(0,30);if(!l)return null;var k=i.dataset.k||l.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20)||'d';while(used[k])k+='x';used[k]=1;return {k:k,label:l};}).filter(Boolean).slice(0,12);
+      else if(v==='go'){var used={};types=$$('#dyTs .dy-tr',w).map(function(r){var i=$('input',r),l=i.value.trim().slice(0,30);if(!l)return null;var k=i.dataset.k||l.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,20)||'d';while(used[k])k+='x';used[k]=1;return {k:k,label:l,pool:$('select',r).value};}).filter(Boolean).slice(0,12);
         if(!types.length) throw new Error('Keep at least one duty.');}
       else return;
       return Store.commit([{path:'duties/settings',data:{types:types,updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Duty list saved');});
@@ -4872,7 +4881,7 @@ function actEntry(ops){
         if(coll==='services'&&k==='att'&&nd.att&&typeof nd.att==='object'){actAtt(old&&old.att||{},nd.att,o.merge).forEach(function(d){diffs.push(d);});return;}
         if(coll==='cshours'&&k==='entries'&&nd.entries){Object.keys(nd.entries).forEach(function(x){var e=nd.entries[x];if(isDel(e)){var oe=old&&old.entries&&old.entries[x];diffs.push({f:'Hours added by hand',from:oe?oe.h+' h'+(oe.note?' · '+cut(oe.note,40):''):'entry',to:'Deleted'});}else if(!(old&&old.entries&&old.entries[x]))diffs.push({f:'Hours added by hand',from:'',to:'+'+e.h+' h'+(e.note?' · '+cut(e.note,40):'')});});return;}
         if(coll==='duties'&&k==='slots'){var os=(old&&old.slots)||{},ns=nd.slots||{};dutyTypes().concat(Object.keys(Object.assign({},os,ns)).filter(function(x){return !dutyTypes().some(function(t){return t.k===x;});}).map(function(x){return {k:x,label:x};})).forEach(function(t){var fa=(os[t.k]||[]).join(', '),fb=(ns[t.k]||[]).join(', ');if(fa!==fb)diffs.push({f:t.label,from:fa||'—',to:fb||'—'});});return;}
-        if(coll==='duties'&&k==='types'){var lb=function(v){return (v||[]).map(function(t){return t.label;}).join(', ');};if(lb(a)!==lb(b))diffs.push({f:'Duties',from:lb(a)||'—',to:lb(b)});return;}
+        if(coll==='duties'&&k==='types'){var lb=function(v){return (v||[]).map(function(t){return t.label+(poolOf(t)==='nco'?' (L/Cpl and above)':poolOf(t)==='both'?' (officers & members)':'');}).join(', ');};if(lb(a)!==lb(b))diffs.push({f:'Duties',from:lb(a)||'—',to:lb(b)});return;}
         if(coll==='cshours'&&k==='basicsBefore'){diffs.push({f:'Already has Basics',from:old&&old.basicsBefore?'Yes':'No',to:isDel(nd[k])?'No':'Yes'});return;}
         var a=old?old[k]:undefined, b=nd[k];
         if(o.merge&&b&&typeof b==='object'&&!Array.isArray(b)&&!isDel(b)&&!isTS(b)&&a&&typeof a==='object'&&!Array.isArray(a)) b=strip(deepMerge(clone(a),b));
