@@ -1583,6 +1583,7 @@ var AREAS=[
   {id:'run',label:'Run parades',help:'Open, dismiss and reopen parades, parade-off days, Set Marks, and correct marks after dismissal. Includes marking every group.',levels:['change']},
   {id:'reports',label:'Reports & year record',help:'Report and Year Record pages, Excel and print. Includes seeing every group.',levels:['see']},
   {id:'roster',label:'Roster & members data',help:'Roster, Members Data and the register.',levels:['see','change']},
+  {id:'promo',label:'Promotion',help:'The Promotion page. See: ranks, sections by age and past promotions. Change: promote ranks and move members up a BB section.',levels:['see','change']},
   {id:'changes',label:'Change record',help:'Who changed which mark, and when.',levels:['see']},
   {id:'cs',label:'Community Services',help:'Services, hours, badges and groups.',levels:['see','change']},
   {id:'web',label:'Website',help:'Posts, Our team and Site details on the public website.',levels:['see','change']},
@@ -1596,7 +1597,7 @@ var AREAS=[
   {id:'activity',label:'Activity log',help:'Every change made in Parade HQ: who made it, when, and what changed.',levels:['see']}
 ];
 var LEVEL_LABEL={see:'See',change:'Change',import:'Change + import',manage:'Manage',mark:'Mark'};
-var ALL_AREAS=['run','reports','roster','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity'];
+var ALL_AREAS=['run','reports','roster','promo','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity'];
 var ROLE_COLORS=['blue','green','amber','red','purple','teal','pink','grey'];
 function uniqSort(a){return a.filter(function(x,i){return a.indexOf(x)===i;}).sort();}
 var SEE_ONLY=['reports','changes','staff','activity'];
@@ -1653,7 +1654,7 @@ var PAGE_OK={
   report:function(){return can('reports');}, year:function(){return can('reports');},
   changes:function(){return can('changes');},
   activity:function(){return can('activity');},
-  roster:function(){return can('roster');}, promo:function(){return can('roster');}, data:function(){return can('roster');},
+  roster:function(){return can('roster');}, promo:function(){return can('promo');}, data:function(){return can('roster');},
   cs:function(){return can('cs');},
   staff:function(){return isOwner()||can('staff');},
   website:function(){return can('web');},
@@ -1667,7 +1668,7 @@ function canSee(id){var f=PAGE_OK[id];return !!(ME&&f&&f());}
 function fullView(){return GKEYS.every(sees);}
 function startPage(){
   if(fullView()) return 'command';
-  var pref=['desk','members','command','cs','website','orders','unisetup','notices','forms','enquiries','roster','data','report','year','changes','activity','inventory','staff'];
+  var pref=['desk','members','command','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','data','duty','report','year','changes','activity','inventory','staff'];
   for(var i=0;i<pref.length;i++) if(canSee(pref[i])) return pref[i];
   return 'none';
 }
@@ -1705,7 +1706,7 @@ function scheduleRender(){
 document.addEventListener('focusout',function(){if(pendingRender)setTimeout(function(){if(pendingRender&&!document.querySelector('.modal-wrap')){pendingRender=false;render();}},150);});
 function startSubs(){
   unsubs.push(Store.subDoc('config/org',function(v){ST.org=v||{};paintOrg();onData('org');}));
-  var anyG=seesAny(), ppl=anyG||can('roster')||can('cs'), colls=ppl?['people','services','csgroups','cshours']:[];
+  var anyG=seesAny(), ppl=anyG||can('roster')||can('cs')||can('promo'), colls=ppl?['people','services','csgroups','cshours']:[];
   if(anyG) colls.splice(1,0,'parades'); else {ST.parades={};got.parades=true;}
   if(!ppl){ST.people={};got.people=true;}
   unsubs.push(Store.sub('roles',function(m){ST.roles=m;onData('roles');if(ready)buildNav();}));
@@ -1714,7 +1715,7 @@ function startSubs(){
   colls.forEach(function(c){unsubs.push(Store.sub(c,function(m){ST[c]=m;onData(c);}));});
   unsubs.push(Store.sub('staff',function(m){ST.staff=m;var mine=m[ME.uid];if(!mine&&MODE==='firebase'&&ready&&ME.duty!=='owner'){Auth.signOut().then(function(){location.reload();});return;}if(mine&&MODE==='firebase'){if(mine.active===false){Auth.signOut().then(function(){location.reload();});return;}var changed=mine.duty!==ME.duty||(mine.squad||null)!==ME.squad||accKey(mine.access)!==accKey(ME.access);ME.name=mine.name;ME.roles=mine.roles||null;if(changed&&ready){toast('Your access was changed. Reloading…');setTimeout(function(){location.reload();},1200);return;}}
   else if(mine&&ME.uid!=='demo-owner'&&ME.duty!=='owner'){var ch2=accKey(mine.access)!==accKey(ME.access)||(mine.roles||[]).join()!==(ME.roles||[]).join();ME.access=mine.access||null;ME.roles=mine.roles||null;if(ch2&&ready){buildNav();route();}}onData('staff');}));
-  if(can('roster')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
+  if(can('roster')||can('promo')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
   if(seesAny()||canEdit('run')) unsubs.push(Store.sub('duties',function(m){ST.duties=m;onData('duties');}));
   if(can('web')){
     unsubs.push(Store.sub('posts',function(m){ST.posts=m;onData('posts');}));
@@ -1947,7 +1948,7 @@ function bkStrip(){
 /* ---------- view-only pages ----------
    A login with See but not Change on a page's area gets the page without its editing controls. Only buttons that look,
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
-var PAGE_AREA={roster:'roster',promo:'roster',data:'roster',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
+var PAGE_AREA={roster:'roster',promo:'promo',data:'roster',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
 var RO_ACT={};['datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
   'rsF','rsSort','prTab','prGrp','prRk','prWa','prCopy','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
   .forEach(function(k){RO_ACT[k]=1;});
@@ -2548,7 +2549,7 @@ function rosterSort(a,b){
 VIEWS.roster=function(){
   var own=canEdit('roster'), all=roll(true);
   var blocks=RS.f==='all'?GROUPS:(RS.f==='members'?['sq1','sq2','sq3','sq4']:[RS.f]);
-  view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?'<button class="btn" data-act="rsPromo">'+ICON.promo+'Promotion</button><button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
+  view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?(canSee('promo')?'<button class="btn" data-act="rsPromo">'+ICON.promo+'Promotion</button>':'')+'<button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
     (own?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see the roster but not change it.</div></div>')+
     '<div class="row-btns" style="justify-content:space-between">'+segHTML('rsF',[['all','Whole roll'],['officers','Officers'],['primers','Primers'],['helper','Helper'],['members','Members']],RS.f)+
     '<div class="row-btns">'+segHTML('rsSort',[['mine','My order'],['az','A–Z'],['high','Rank high'],['low','Rank low']],RS.sort)+(own&&RS.sort==='mine'?'<button class="btn sm'+(RS.arrange?' primary':'')+'" data-act="rsArrange">'+(RS.arrange?'Done arranging':'Arrange names')+'</button>':'')+'</div></div>'+
@@ -2646,7 +2647,6 @@ function promoSave(pick){
   var np=clone(ST.people)||{}, ops=[], now=new Date().toISOString();
   pick.forEach(function(x){np[x.p.id]=Object.assign({},np[x.p.id],{division:x.to});ops.push({path:'people/'+x.p.id,data:np[x.p.id]});
     if(x.rid) ops.push({path:'register/'+x.rid,merge:true,data:{section:DIV_LABEL[x.to],updatedAt:now,updatedBy:ME.name}});});
-  ops.push({path:'config/rosterIndex',data:buildIndex(np)});
   return Store.commit(ops).then(function(){
     var cnt={};pick.forEach(function(x){cnt[x.to]=(cnt[x.to]||0)+1;});
     toast('Moved up '+plural(pick.length,'member')+': '+DIV_KEYS.filter(function(k){return cnt[k];}).map(function(k){return cnt[k]+' to '+DIV_LABEL[k];}).join(', '));
@@ -2675,7 +2675,7 @@ function yearPct(pid,y){var n=0,pts=0;paradeDates().forEach(function(d){if(d.sli
 function rankUp(r,lad){var i=lad.indexOf(r);return i<0?lad[lad.length-1]:i>0?lad[i-1]:'';}
 function prMove(from,to,lad){var a=lad.indexOf(from),b=lad.indexOf(to);return a<0||b<a?'up':'down';}
 function prTable(){
-  var ed=canEdit('roster'), lad=prLadder(), hi=ladHigh(PR.grp), list=prShown(), y=today().slice(0,4), runs=seesAny();
+  var ed=canEdit('promo'), lad=prLadder(), hi=ladHigh(PR.grp), list=prShown(), y=today().slice(0,4), runs=seesAny();
   if(!list.length) return '<p class="empty">'+(prAll().length?'No one matches. Clear the search or filters.':'No one in this group on the roster yet.')+'</p>';
   var allOn=list.every(function(p){return PR.sel[p.id];});
   return '<div class="tbl-wrap"><table class="pr-tbl'+(ed?' ed':'')+'"><thead><tr>'+(ed?'<th class="pr-ck"><input type="checkbox" data-on="prAllTick" aria-label="Tick everyone shown"'+(allOn?' checked':'')+'></th>':'')+
@@ -2692,7 +2692,7 @@ function prTable(){
     }).join('')+'</tbody></table></div>';
 }
 function prRankView(){
-  var ed=canEdit('roster'), lad=prLadder(), all=prAll(), nSel=Object.keys(PR.sel).filter(function(k){return PR.sel[k];}).length, nP=Object.keys(PR.pend).length;
+  var ed=canEdit('promo'), lad=prLadder(), all=prAll(), nSel=Object.keys(PR.sel).filter(function(k){return PR.sel[k];}).length, nP=Object.keys(PR.pend).length;
   var cnt={}; all.forEach(function(p){cnt[p.rank||'']=(cnt[p.rank||'']||0)+1;});
   var html='<div class="row-btns pr-bar">'+segHTML('prGrp',[['members','Members'],['officers','Officers']],PR.grp)+
     (PR.grp==='members'?'<select class="input sm pr-sq" data-on="prSq" aria-label="Squad">'+opt('all','All squads',PR.sq)+[1,2,3,4].map(function(n){return opt(String(n),'Squad '+n,PR.sq);}).join('')+'</select>':'')+
@@ -2705,7 +2705,7 @@ function prRankView(){
   return html;
 }
 function prSecView(){
-  var ed=canEdit('roster'), c=promoCfg(), y0=+today().slice(0,4), y=PR.year||promoYear();
+  var ed=canEdit('promo'), c=promoCfg(), y0=+today().slice(0,4), y=PR.year||promoYear();
   if(!Object.keys(ST.register||{}).length) return '<section class="card"><p class="empty">Members Data is empty. Add members’ birth dates there and the suggestions appear here.</p></section>';
   var list=promoList(y,c,PR.secOff).replace(/data-m="pmAll"/g,'data-act="prSecAll"').replace(/name="pm"/g,'name="pm" data-on="prSecTick"');
   var n=promoPlan(y,c).move.filter(function(x){return !PR.secOff[x.p.id];}).length, ex=y-c.jr;
@@ -2753,7 +2753,7 @@ function prHistView(){
 }
 VIEWS.promo=function(){
   if(ROUTE_ARG&&/^(rank|section|history)$/.test(ROUTE_ARG)){PR.tab=ROUTE_ARG;ROUTE_ARG='';history.replaceState(null,'','#promo');}
-  var ed=canEdit('roster');
+  var ed=canEdit('promo');
   var html=head('Promotion','Promote ranks, move members up a BB section, and look back at past promotions.')+
     (ed?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see ranks and history but not change them.</div></div>')+
     '<div class="row-btns">'+segHTML('prTab',[['rank','Ranks'],['section','BB section (by age)'],['history','History']],PR.tab)+'</div>';
@@ -2791,7 +2791,6 @@ ACT.prReview=function(){
       rows.forEach(function(r){var cur=np[r.id]||{}, h=(cur.rankHistory||[]).slice(-19);h.push({from:r.from,to:r.to,at:now,by:ME.name,note:note});
         np[r.id]=Object.assign({},cur,{rank:r.to,rankSince:day,rankHistory:h});ops.push({path:'people/'+r.id,data:np[r.id]});
         var rid=regOf(cur); if(rid) ops.push({path:'register/'+rid,merge:true,data:{rank:r.to,updatedAt:now,updatedBy:ME.name}});});
-      ops.push({path:'config/rosterIndex',data:buildIndex(np)});
       return Store.commit(ops).then(function(){PR.pend={};toast('Saved '+plural(rows.length,'rank change')+'. See them on the History tab.');render();});
     }});
 };
@@ -4767,7 +4766,7 @@ var ROLE_COLOR_NAME={blue:'Blue',green:'Green',amber:'Amber',red:'Red',purple:'P
 /* The roles made by "Set up roles": one for each old duty, so nobody's access changes. */
 function startRoles(){
   var r={
-    admin:{name:'Admin',color:'red',order:1,perms:{run:'change',reports:'see',roster:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
+    admin:{name:'Admin',color:'red',order:1,perms:{run:'change',reports:'see',roster:'change',promo:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
     commander:{name:'Parade Commander',color:'blue',order:2,perms:{inv:'change'},groups:{officers:'mark',primers:'mark',helper:'mark'}},
     cs:{name:'Community Services',color:'green',order:7,perms:{cs:'change'},groups:{}},
     web:{name:'Website',color:'purple',order:8,perms:{web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change'},groups:{}},
