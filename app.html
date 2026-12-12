@@ -916,6 +916,9 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .pr-rk .pr-dnb{margin-left:-2px}
 .pr-hbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pr-hbar .field{flex:1;min-width:200px;margin:0}
+.pr-rvl li{flex-direction:column;align-items:stretch;gap:6px}
+.pr-rvto{display:flex;align-items:center;gap:10px;padding-left:34px;font-size:var(--text-sm,.875rem);color:var(--muted)}
+.pr-rvto select{flex:1;max-width:280px}
 .pr-rvl .check{display:flex;gap:10px;align-items:flex-start;width:100%}
 .pf-rh summary{cursor:pointer;font-weight:600;padding:6px 0}
 .pr-rv li{flex-direction:column;align-items:stretch;gap:6px}
@@ -3018,24 +3021,26 @@ ACT.prWhy=function(b){
 ACT.prRevoke=function(b){
   var at=b.dataset.at, bt=prBatches().filter(function(x){return (x.at||'')===at;})[0]; if(!bt) return;
   var title=bt.note||fmtLong(at.slice(0,10));
-  var html='<form class="form"><p class="small muted">Ticked people go back to what they were before this save. Members Data is updated too. The original change stays in History, marked <b>Revoked</b>.</p><ul class="pr-hl pr-rvl">'+bt.rows.map(function(r,i){
+  var html='<form class="form"><p class="small muted">Ticked people go back to the rank or BB section they had before this save, or one you choose from the list. Members Data is updated too. The original change stays in History, marked <b>Revoked</b>.</p><ul class="pr-hl pr-rvl">'+bt.rows.map(function(r,i){
       var ok=prCanRevoke(r), lbl=r.kind==='section'?secName:function(x){return x||'No rank';};
-      return '<li><label class="check"><input type="checkbox" name="prRv" value="'+i+'"'+(ok?' checked':' disabled')+'><span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+esc(lbl(r.to))+' → back to '+esc(lbl(r.from))+(ok?'':r.revokedAt?' · already revoked':r.revokes?' · this was itself a revoke':' · changed again since, edit on the Roster instead')+'</small></span></label></li>';}).join('')+'</ul>'+
+      var opts=(r.kind==='section'?DIV_KEYS.slice().reverse():ladHigh(r.p.section)).filter(function(x){return x!==r.to;}); if(!r.from||opts.indexOf(r.from)<0) opts=opts.concat([r.from]);
+      return '<li><label class="check"><input type="checkbox" name="prRv" value="'+i+'"'+(ok?' checked':' disabled')+'><span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+(r.kind==='section'?'BB section':'Rank')+' now '+esc(lbl(r.to))+(ok?'':r.revokedAt?' · already revoked':r.revokes?' · this was itself a revoke':' · changed again since, edit on the Roster instead')+'</small></span></label>'+
+        (ok?'<label class="pr-rvto"><span>Change to</span><select class="input sm" id="prRvTo_'+i+'" aria-label="New '+(r.kind==='section'?'BB section':'rank')+' for '+esc(stripRank(r.p.name))+'">'+opts.map(function(x){return opt(x,lbl(x)+(x===r.from?' (before this save)':''),r.from);}).join('')+'</select></label>':'')+'</li>';}).join('')+'</ul>'+
     '<label class="field"><span>Reason for revoking <i>(optional)</i></span><input class="input" id="prRvWhy" maxlength="200" placeholder="e.g. Entered by mistake"></label></form>';
   openModal({title:'Revoke “'+title+'”?',html:html,actions:[{label:'Cancel',value:'no'},{label:'Revoke',value:'go',kind:'danger'}],
     onAction:function(v,w){
       if(v!=='go') return;
-      var pick=[].map.call(w.querySelectorAll('input[name=prRv]:checked'),function(x){return bt.rows[+x.value];});
+      var pick=[].map.call(w.querySelectorAll('input[name=prRv]:checked'),function(x){var r=bt.rows[+x.value],sel=$('#prRvTo_'+x.value,w);return Object.assign({},r,{back:sel?sel.value:r.from});});
       if(!pick.length) throw new Error('Tick at least one person.');
       var why=$('#prRvWhy',w).value.trim().slice(0,200), now=new Date().toISOString(), np={}, reg={}, ops=[];
       pick.forEach(function(r){
         var id=r.p.id, cur=np[id]||Object.assign({},ST.people[id]), f=r.kind==='section'?'sectionHistory':'rankHistory';
         cur[f]=(cur[f]||[]).map(function(x){return (x.at||'')===at?Object.assign({},x,{revokedAt:now,revokedBy:ME.name}):x;});
-        var e={from:r.to,to:r.from,at:now,by:ME.name,note:'Revoked: '+title,revokes:at}; if(why)e.why=why;
+        var e={from:r.to,to:r.back,at:now,by:ME.name,note:'Revoked: '+title,revokes:at}; if(why)e.why=why;
         cur[f]=cur[f].slice(-19).concat([e]);
-        if(r.kind==='section'){cur.division=r.from;}else{cur.rank=r.from;cur.rankSince=today();}
+        if(r.kind==='section'){cur.division=r.back;}else{cur.rank=r.back;cur.rankSince=today();}
         np[id]=cur;
-        var rid=regOf(cur); if(rid){reg[rid]=reg[rid]||{updatedAt:now,updatedBy:ME.name};if(r.kind==='section'){if(DIV_LABEL[r.from])reg[rid].section=DIV_LABEL[r.from];}else if(r.from)reg[rid].rank=r.from;}
+        var rid=regOf(cur); if(rid){reg[rid]=reg[rid]||{updatedAt:now,updatedBy:ME.name};if(r.kind==='section'){if(DIV_LABEL[r.back])reg[rid].section=DIV_LABEL[r.back];}else if(r.back)reg[rid].rank=r.back;}
       });
       Object.keys(np).forEach(function(id){ops.push({path:'people/'+id,data:np[id]});});
       Object.keys(reg).forEach(function(rid){ops.push({path:'register/'+rid,merge:true,data:reg[rid]});});
