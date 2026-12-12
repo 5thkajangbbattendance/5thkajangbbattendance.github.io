@@ -974,6 +974,17 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-row small{display:block;font-size:.72rem;color:var(--muted);font-weight:500}
 .bg-row mark,.bg-list mark{background:none;color:inherit;font-weight:800;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:2px}
 .bg-msq{margin:4px 0 2px}
+.bgv{display:flex;flex-direction:column;gap:12px}
+.bgv-sum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.86rem;color:var(--muted)}.bgv-sum b{color:var(--ink);font-size:1rem;margin-right:2px}
+.bgv-g h4{margin:0 0 6px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);display:flex;gap:6px}.bgv-g h4 span{color:var(--ink-2)}
+.bgv-l{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.bgv-l li{display:grid;grid-template-columns:minmax(0,1fr) 92px 104px;gap:10px;align-items:center;padding:9px 14px;font-size:.9rem}
+.bgv-l li+li{border-top:1px solid var(--line)}
+.bgv-n{font-weight:600;min-width:0}.bgv-n em{font-style:normal;font-weight:700;color:var(--accent-text);font-size:.8rem;margin-left:2px}
+.bgv-lv{justify-self:start;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line-strong);color:var(--ink-2)}
+.bgv-lv.adv{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bgv-d{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:.84rem;line-height:1.35}.bgv-d small{display:block;color:var(--muted);font-size:.72rem}.bgv-d i{color:var(--muted)}
+@media (max-width:480px){.bgv-l li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.bgv-l .bgv-n{grid-column:1/-1}.bgv-d{text-align:right}}
 .bg-er.rep{flex-wrap:wrap}
 .bg-times{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 4px 30px}
 .bg-er.rep:not(.on) .bg-times{display:none}
@@ -3323,7 +3334,7 @@ function regModal(id){
     if(t.indexOf('select:')===0) return '<label class="field"><span>'+f[1]+'</span><select class="input" id="rf_'+f[0]+'">'+opt('','—',v)+t.slice(7).split('|').map(function(o){return opt(o,o,v);}).join('')+'</select></label>';
     return '<label class="field"><span>'+f[1]+'</span><input class="input" type="'+t+'" id="rf_'+f[0]+'" value="'+esc(v)+'"'+(t==='number'?' min="0" max="99"':'')+'></label>';}
   var html='<form class="form"><label class="field"><span>Section</span><select class="input" id="rf_section">'+REG_SECTIONS.map(function(s){return opt(s,s,r.section);}).join('')+'</select></label><div class="grid2">'+REG_FIELDS.map(fieldHTML).join('')+'</div>'+
-    (id?'<div class="field"><span>Badges</span>'+(function(){var bs=regBadges(r);return bs.length?'<div class="chips mdv-aw">'+bs.map(function(a){return bgChip(a,true);}).join('')+'</div>':'<p class="small muted">None yet.</p>';})()+(canSee('badges')?'<small>Give badges and set their dates on the <b>Badges</b> page.</small>':'')+'</div>':'')+'</form>';
+    (id?'<div class="field"><span>Badges</span>'+bgViewHTML(r)+(canSee('badges')?'<small>Give badges and set their dates on the <b>Badges</b> page.</small>':'')+'</div>':'')+'</form>';
   openModal({title:id?(r.englishName||'Record'):'New record',html:html,
     actions:(id?[{label:'Delete record',value:'del',kind:'danger'}]:[]).concat([{label:'Cancel',value:'no'},{label:'Save record',value:'save',kind:'primary'}]),
     onChange:function(e,w){if(e.target.id==='rf_dob'){var a=ageFrom(e.target.value);if(a!=='')$('#rf_age',w).value=a;}},
@@ -3513,6 +3524,18 @@ function bgHolders(id){var n=0;Object.keys(ST.register||{}).forEach(function(k){
 function bgMembers(sec){return Object.keys(ST.register||{}).map(function(k){return Object.assign({id:k},ST.register[k]);}).filter(function(r){return regSecKey(r)===sec;}).sort(function(a,b){return String(a.englishName||'').localeCompare(String(b.englishName||''));});}
 /* Members with any badge, or old award fields left from the Excel import. */
 function bgAnyCount(){return Object.keys(ST.register||{}).filter(function(k){var r=ST.register[k];return Object.keys(r.badges||{}).length||Object.keys(r.awards||{}).length||(r.customAwards||[]).length;}).length;}
+/* A member's badges as a tidy list: summary, then groups (own section first), each row name · level · date. */
+function bgViewHTML(r){
+  var bs=regBadges(r); if(!bs.length) return '<p class="muted small">No badges yet.</p>';
+  var mine=regSecKey(r), order=[mine].concat(['pj','jr','sr','pm',''].filter(function(k){return k!==mine;}));
+  var adv=bs.filter(function(x){return x.st==='Advanced';}).length, dates=[];bs.forEach(function(x){(x.times&&x.times.length?x.times:[x.on]).forEach(function(d){if(d)dates.push(d);});});dates.sort();
+  var groups={},keys=[];bs.slice().sort(function(a,b){return order.indexOf(a.sec)-order.indexOf(b.sec)||bgSort(a,b);}).forEach(function(x){
+    var k=(x.sec!==mine&&x.sec?bgSecLabel(x.sec)+' · ':'')+(x.group||'Other');if(!groups[k]){groups[k]=[];keys.push(k);}groups[k].push(x);});
+  return '<div class="bgv"><div class="bgv-sum"><span><b>'+bs.length+'</b> '+(bs.length===1?'badge':'badges')+'</span>'+(adv?'<span><b>'+adv+'</b> Advanced</span>':'')+(dates.length?'<span>Latest <b>'+esc(fmtDate(dates[dates.length-1]))+'</b></span>':'')+'</div>'+
+    keys.map(function(k){return '<div class="bgv-g"><h4>'+esc(k)+' <span>'+groups[k].length+'</span></h4><ul class="bgv-l">'+groups[k].map(function(x){var t=x.times||[],many=t.length>1;
+      return '<li><span class="bgv-n">'+esc(x.name)+(many?' <em>×'+t.length+'</em>':'')+'</span>'+(x.st?'<span class="bgv-lv'+(x.st==='Advanced'?' adv':'')+'">'+esc(x.st)+'</span>':'<span></span>')+
+        '<span class="bgv-d">'+(many?t.map(function(d){return esc(fmtDate(d));}).join('<br>'):x.on?esc(fmtDate(x.on)):'<i>No date</i>')+(x.bOn?'<small>Basic '+esc(fmtDate(x.bOn))+'</small>':'')+'</span></li>';}).join('')+'</ul></div>';}).join('')+'</div>';
+}
 function bgChip(x,withDate){var n=(x.times||[]).length;return '<span class="bg-chip">'+esc(x.name)+(x.st?' · '+esc(x.st):'')+(n>1?' · ×'+n:'')+(withDate?'<small>'+(n>1?x.times.map(fmtDate).join(', '):x.on?esc(fmtDate(x.on)):'date not set')+(x.bOn?' · Basic '+esc(fmtDate(x.bOn)):'')+'</small>':'')+'</span>';}
 function bgSaveCfg(items){return Store.commit([{path:'config/badges',data:{items:items,updatedAt:new Date().toISOString(),updatedBy:ME.name}}]);}
 function bgMissing(){var items=bgItems();return BG_OFFICIAL.filter(function(x){return !items.some(function(b){return b.sec===x[0]&&bgKey(b.name)===bgKey(x[2]);});});}
@@ -3622,7 +3645,7 @@ function bgMemberModal(rid){
   var r=ST.register[rid]; if(!r) return; var ed=canEdit('badges'), mine=regSecKey(r), cur=Object.assign({},r.badges||{});
   if(!ed){
     var bs=regBadges(r);
-    openModal({title:r.englishName||'Badges',html:'<p class="small muted">'+esc(r.section||'')+' · '+plural(bs.length,'badge')+'</p>'+(bs.length?'<div class="chips mdv-aw">'+bs.map(function(x){return bgChip(x,true);}).join('')+'</div>':'<p class="empty">No badges yet.</p>'),actions:[{label:'Close',value:'close',kind:'primary'}]});
+    openModal({title:r.englishName||'Badges',html:'<p class="small muted">'+esc(r.section||'')+(r.rank?' · '+esc(r.rank):'')+'</p>'+bgViewHTML(r),actions:[{label:'Close',value:'close',kind:'primary'}]});
     return;
   }
   var all=bgItems(), secs=[mine].concat(['pj','jr','sr','pm',''].filter(function(k){return k!==mine;}));
@@ -3808,7 +3831,7 @@ function mdView(id){
     '<section><h3>Personal</h3><dl class="mdv-dl">'+row('Date of birth',r.dob?esc(fmtDate(r.dob)):v(''))+row('Age',v(age))+row('Gender',v(r.gender))+row('Race',v(r.race))+row('Religion',v(r.religion))+row('School',v(r.school))+'</dl></section>'+
     '<section><h3>Contact</h3><dl class="mdv-dl">'+row('Personal phone',v(r.phone))+row('Personal email',v(r.email))+row('Parent / guardian phone',v(r.parentPhone))+'<div class="mdv-wide"><dt>Home address</dt><dd>'+v(r.address)+'</dd></div></dl></section>'+
     '<section><h3>Emergency contact</h3><dl class="mdv-dl">'+row('Name',v(r.emergencyContact))+row('Relationship',v(r.relationship))+row('Email',v(r.emergencyEmail))+'</dl></section>'+
-    '<section><h3>Badges'+(aw.length?' · '+aw.length:'')+'</h3>'+(aw.length?'<div class="chips mdv-aw">'+aw.map(function(a){return bgChip(a,true);}).join('')+'</div>':'<p class="muted small">None recorded.</p>')+(canSee('badges')?'<p><button type="button" class="btn sm" data-m="badges">'+ICON.badges+(canEdit('badges')?'Give or change badges':'See badges')+'</button></p>':'')+'</section>'+
+    '<section><h3>Badges</h3>'+bgViewHTML(r)+(canSee('badges')?'<p><button type="button" class="btn sm" data-m="badges">'+ICON.badges+(canEdit('badges')?'Give or change badges':'See badges')+'</button></p>':'')+'</section>'+
     (r.updatedBy||r.createdBy?'<p class="small muted">'+(r.updatedBy?'Last changed by '+esc(r.updatedBy)+(r.updatedAt?' on '+esc(fmtStamp(r.updatedAt)):''):'Added by '+esc(r.createdBy)+(r.createdAt?' on '+esc(fmtStamp(r.createdAt)):''))+'</p>':'')+'</div>';
   openModal({title:'Member details',html:html,keepActions:true,
     actions:(canEdit('roster')?[{label:'Edit',value:'edit'}]:[]).concat([{label:'Close',value:'close',kind:'primary'}])})
