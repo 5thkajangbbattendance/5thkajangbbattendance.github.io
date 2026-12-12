@@ -3501,7 +3501,7 @@ function bgGiveView(ed){
   var mem=bgMembers(BG.sec), b=bgItem(BG.badge), on=BG.on||today(), st=b?BG.st:'';
   var html='<section class="card"><div class="bg-step"><span class="bg-n">1</span><div class="grow"><b>Section</b>'+segHTML('bgSec',BG_SECS,BG.sec)+'</div></div>'+
     '<div class="bg-step"><span class="bg-n">2</span><label class="field grow"><span>Badge</span><select class="input" id="bgBadge" data-on="bgBadgeSel">'+bgOptions(BG.sec,BG.badge)+'</select></label>'+
-    (b?'<label class="field"><span>Stage</span><select class="input" id="bgSt" data-on="bgStSel">'+BG_STAGES.map(function(x){return opt(x,x,st);}).join('')+'</select></label>':'')+
+    (b?'<label class="field"><span>Level</span><select class="input" id="bgSt" data-on="bgStSel">'+BG_STAGES.map(function(x){return opt(x,x,st);}).join('')+'</select></label>':'')+
     '<label class="field"><span>Date received</span><input class="input" type="date" id="bgOn" data-on="bgOnSel" value="'+esc(on)+'" max="'+today()+'"></label></div>';
   if(!b){html+='<p class="small muted bg-hint">Choose a badge to see who already has it and tick the members who passed.</p></section>';return html;}
   var has=mem.filter(function(r){return bgHolds(r,b,st);}), need=mem.filter(function(r){return !bgHolds(r,b,st);});
@@ -3549,7 +3549,7 @@ function bgMemberModal(rid){
   }
   var all=bgItems(), secs=[mine].concat(['pj','jr','sr','pm',''].filter(function(k){return k!==mine;}));
   function rowHTML(b){var e=cur[b.id];return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
-    ('<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Stage for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Stage…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>')+
+    ('<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>')+
     '<input class="input sm" type="date" data-bgon="'+esc(b.id)+'" value="'+esc(e&&e.on||'')+'" max="'+today()+'" aria-label="Date received for '+esc(b.name)+'"'+(e?'':' disabled')+'></li>';}
   function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return cur[b.id];}).length, gg=bgGroupsOf(list);
     return '<details class="bg-sec"'+(open?' open':'')+'><summary>'+esc(bgSecLabel(k))+' badges <span class="pill">'+n+' / '+list.length+'</span></summary>'+gg.order.map(function(g){return (g?'<h4>'+esc(g)+'</h4>':'')+'<ul class="bg-ed">'+gg.g[g].map(rowHTML).join('')+'</ul>';}).join('')+'</details>';}
@@ -3585,7 +3585,7 @@ function bgListView(ed){
 ACT.bgLsec=function(b){BG.lsec=b.dataset.v;render();};
 ACT.bgSeed=function(){
   var miss=bgMissing(); if(!miss.length) return;
-  confirmBox('Add the full badge list?','<p>'+plural(miss.length,'badge')+' will be added: '+BG_SECS.map(function(s){var n=miss.filter(function(x){return x[0]===s[0];}).length;return n?n+' '+s[1]:'';}).filter(Boolean).join(', ')+'. Every badge has Basic and Advanced stages. You can rename, regroup or retire any of them afterwards.</p>','Add them').then(function(ok){
+  confirmBox('Add the full badge list?','<p>'+plural(miss.length,'badge')+' will be added: '+BG_SECS.map(function(s){var n=miss.filter(function(x){return x[0]===s[0];}).length;return n?n+' '+s[1]:'';}).filter(Boolean).join(', ')+'. Every badge has Basic and Advanced levels. You can rename, regroup or retire any of them afterwards.</p>','Add them').then(function(ok){
     if(!ok) return; var items=bgItems();
     miss.forEach(function(x){items.push({id:'b'+uid(),name:x[2],sec:x[0],group:x[1],o:BG_OFFICIAL.indexOf(x),stages:x[3]});});
     bgSaveCfg(items).then(function(){toast('Added '+plural(miss.length,'badge'));},function(e){toast(e.message);});
@@ -3596,7 +3596,7 @@ ACT.bgAdd=function(){
   var html='<form class="form"><label class="field"><span>Section</span><select class="input" id="bgASec">'+BG_SECS.concat([['','Any section']]).map(function(x){return opt(x[0],x[1],BG.lsec);}).join('')+'</select></label>'+
     '<label class="field"><span>Badge names, one per line</span><textarea class="input" id="bgANames" rows="6" placeholder="Arts Badge&#10;Crafts Badge&#10;Hobbies Badge"></textarea></label>'+
     '<label class="field"><span>Group <i>(optional)</i></span><input class="input" id="bgAGroup" list="bgGroupsDL" maxlength="40" placeholder="e.g. Proficiency, Service"><datalist id="bgGroupsDL">'+bgGroups().map(function(g){return '<option value="'+esc(g)+'">';}).join('')+'</datalist></label>'+
-    '<p class="small muted">Every badge has Basic and Advanced stages.</p></form>';
+    '<p class="small muted">Every badge has Basic and Advanced levels.</p></form>';
   openModal({title:'Add badges',html:html,actions:[{label:'Cancel',value:'no'},{label:'Add',value:'go',kind:'primary'}],
     onAction:function(v,w){
       if(v!=='go') return;
