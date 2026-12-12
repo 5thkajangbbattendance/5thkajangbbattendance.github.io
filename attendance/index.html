@@ -975,6 +975,12 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-row small{display:block;font-size:.72rem;color:var(--muted);font-weight:500}
 .bg-row mark,.bg-list mark{background:none;color:inherit;font-weight:800;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:2px}
 .bg-msq{margin:4px 0 2px}
+.bg-gm{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bg-gm li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 12px}
+.bg-gm li+li{border-top:1px solid var(--line)}
+.bg-gm li small{grid-column:2;color:var(--muted);font-size:var(--text-xs,.75rem)}
+.bg-gm .check{grid-row:1/3;flex-direction:column;gap:2px;align-items:center;font-size:.7rem;color:var(--muted)}
+.bg-gm li.del{background:var(--a-bg)}.bg-gm li.del .input{text-decoration:line-through;opacity:.6}.bg-gm li.del .bg-gm-x{color:var(--a);font-weight:700}
 .bg-grp{display:flex;flex-direction:column;gap:6px}.bg-grp>label{font-size:var(--text-sm,.84rem);font-weight:600;color:var(--ink-2)}.bg-hits{margin:0 0 4px}
 .bg-none{padding:16px;color:var(--muted);font-size:.9rem;margin:0}
 .bg-right{display:flex;flex-direction:column;min-width:0}
@@ -3643,7 +3649,7 @@ function bgListView(ed){
   var sec=BG.lsec, items=bgItems().filter(function(b){return b.sec===sec;}).sort(bgSort), miss=bgMissing();
   var html=(ed&&miss.length?'<div class="notice">'+ICON.badges+'<div><b>'+(miss.length===BG_OFFICIAL.length?'Start with the official badge list':plural(miss.length,'official badge is','official badges are')+' not in the list yet')+'</b>'+
       BG_SECS.map(function(s){var n=miss.filter(function(x){return x[0]===s[0];}).length;return n?n+' '+s[1]:'';}).filter(Boolean).join(', ')+'. Adds them to the right section and group, and skips any already there. <button type="button" class="btn sm primary" data-act="bgSeed">Add the full badge list</button></div></div>':'')+
-    '<section class="card"><div class="bg-bar">'+segHTML('bgLsec',BG_SECS.concat([['','Any section']]),sec)+'<div class="searchbox grow">'+ICON.search+'<input class="input" type="search" id="bgLq" data-input="bgLq" placeholder="Search all badges" aria-label="Search all badges" value="'+esc(BG.lq)+'" autocomplete="off"></div>'+(ed?'<button type="button" class="btn sm" data-act="bgAdd">'+ICON.plus+'Add badges</button>':'')+'</div><div id="bgLbody">'+bgLbodyHTML(ed)+'</div></section>';
+    '<section class="card"><div class="bg-bar">'+segHTML('bgLsec',BG_SECS.concat([['','Any section']]),sec)+'<div class="searchbox grow">'+ICON.search+'<input class="input" type="search" id="bgLq" data-input="bgLq" placeholder="Search all badges" aria-label="Search all badges" value="'+esc(BG.lq)+'" autocomplete="off"></div>'+(ed?'<button type="button" class="btn sm" data-act="bgGroupsEd">Groups</button><button type="button" class="btn sm" data-act="bgAdd">'+ICON.plus+'Add badges</button>':'')+'</div><div id="bgLbody">'+bgLbodyHTML(ed)+'</div></section>';
   var any=ed?bgAnyCount():0, clr=any?'<section class="card bg-clr"><div class="grow"><b>Start again</b><small>'+plural(any,'member has','members have')+' badges. Remove every badge from everyone (the badge list stays).</small></div><button type="button" class="btn sm danger" data-act="bgClearAll">Remove all badges</button></section>':'';
   return html+clr;
 }
@@ -3691,6 +3697,36 @@ function bgGroupVal(w,p){
   var n=$('#'+p+'GrpNew',w).value.trim().replace(/\s+/g,' ').slice(0,40); if(!n) throw new Error('Type the name of the new group, or pick one from the list.');
   return bgGroups().filter(function(g){return bgKey(g)===bgKey(n);})[0]||n;
 }
+/* -- Manage groups: rename, merge (rename to an existing name) or delete; badges of a deleted group move to the chosen group or none -- */
+ACT.bgGroupsEd=function(){
+  var info={};bgItems().forEach(function(b){if(!b.group)return;var x=info[b.group]=info[b.group]||{n:0,secs:{}};x.n++;x.secs[b.sec]=1;});
+  var names=Object.keys(info).sort(function(a,b){return a.localeCompare(b);}), none=bgItems().filter(function(b){return !b.group;}).length;
+  if(!names.length){toast('There are no groups yet. Set a group when you add or edit a badge.');return;}
+  var secTxt=function(x){return BG_SECS.concat([['','Any section']]).filter(function(s){return x.secs[s[0]];}).map(function(s){return s[1];}).join(', ');};
+  var html='<form class="form"><p class="small muted">Tick a group to delete it, or change its name to rename it. Renaming a group to the name of another group joins them. Badges are never deleted here.</p>'+
+    '<ul class="bg-gm">'+names.map(function(g,i){return '<li><label class="check" title="Delete this group"><input type="checkbox" data-gdel="'+i+'" aria-label="Delete group '+esc(g)+'"><span class="bg-gm-x">Delete</span></label>'+
+      '<input class="input" data-gname="'+i+'" maxlength="40" value="'+esc(g)+'" aria-label="Name of group '+esc(g)+'"><small>'+plural(info[g].n,'badge')+' · '+esc(secTxt(info[g]))+'</small></li>';}).join('')+'</ul>'+
+    (none?'<p class="small muted">'+plural(none,'badge has','badges have')+' no group.</p>':'')+
+    '<label class="field" id="bgGmTo" hidden><span>Badges in the deleted groups go to</span><select class="input" id="bgGmToSel"></select></label></form>';
+  var plan=function(w){
+    var del={},ren={};names.forEach(function(g,i){if($('[data-gdel="'+i+'"]',w).checked)del[g]=1;else{var n=$('[data-gname="'+i+'"]',w).value.trim().replace(/\s+/g,' ').slice(0,40);if(!n)throw new Error('Give “'+g+'” a name, or tick Delete.');ren[g]=n;}});
+    /* names that differ only in capitals join one group, keeping an existing group's spelling */
+    var canon={},ks=Object.keys(ren);ks.forEach(function(g){if(ren[g]===g)canon[bgKey(g)]=canon[bgKey(g)]||g;});ks.forEach(function(g){var k=bgKey(ren[g]);canon[k]=canon[k]||ren[g];ren[g]=canon[k];});
+    return {del:del,ren:ren};
+  };
+  openModal({title:'Badge groups',html:html,actions:[{label:'Cancel',value:'no'},{label:'Save changes',value:'go',kind:'primary'}],
+    onChange:function(e,w){if(!e.target.dataset.gdel)return;var i=e.target.dataset.gdel,on=e.target.checked;$('[data-gname="'+i+'"]',w).disabled=on;e.target.closest('li').classList.toggle('del',on);
+      var p;try{p=plan(w);}catch(er){return;}var keep={};Object.keys(p.ren).forEach(function(g){keep[p.ren[g]]=1;});
+      var any=Object.keys(p.del).length,sel=$('#bgGmToSel',w),v=sel.value;$('#bgGmTo',w).hidden=!any;
+      sel.innerHTML=opt('','No group',v)+Object.keys(keep).sort().map(function(g){return opt(g,g,v);}).join('');},
+    onAction:function(v,w){
+      if(v!=='go') return;
+      var p=plan(w), to=$('#bgGmToSel',w).value||'', nDel=Object.keys(p.del).length, nRen=Object.keys(p.ren).filter(function(g){return p.ren[g]!==g;}).length;
+      if(!nDel&&!nRen) return;
+      var moved=0, items=bgItems().map(function(b){if(!b.group)return b;if(p.del[b.group]){moved++;return Object.assign({},b,{group:to});}if(p.ren[b.group]&&p.ren[b.group]!==b.group)return Object.assign({},b,{group:p.ren[b.group]});return b;});
+      return bgSaveCfg(items).then(function(){toast([nDel?plural(nDel,'group')+' deleted ('+plural(moved,'badge')+' moved to '+(to||'no group')+')':'',nRen?plural(nRen,'group')+' renamed':''].filter(Boolean).join(' · '));});
+    }});
+};
 ACT.bgAdd=function(){
   var html='<form class="form"><label class="field"><span>Section</span><select class="input" id="bgASec">'+BG_SECS.concat([['','Any section']]).map(function(x){return opt(x[0],x[1],BG.lsec);}).join('')+'</select></label>'+
     '<label class="field"><span>Badge names, one per line</span><textarea class="input" id="bgANames" rows="6" placeholder="Arts Badge&#10;Crafts Badge&#10;Hobbies Badge"></textarea></label>'+
