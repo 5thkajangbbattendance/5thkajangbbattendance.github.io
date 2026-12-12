@@ -825,6 +825,71 @@ p,li,dd,.lead{text-wrap:pretty}
 .role-form .rf-sec{display:flex;flex-direction:column;gap:2px;padding-top:6px;border-top:1px solid var(--line)}
 .role-form h3{margin:6px 0 0;font-size:var(--text-base)}
 .role-form p{margin:0 0 6px}
+.pr-bar{align-items:center}
+.pr-sq{width:auto;min-width:130px}
+.pr-search{flex:1;min-width:200px;max-width:360px;margin:0}
+.pr-ladder{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.pr-step{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;min-width:92px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;text-align:left}
+.pr-step b{font-size:1.25rem;line-height:1.2}
+.pr-step span{font-size:var(--text-xs,.75rem);color:var(--muted);font-weight:600}
+.pr-step[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.pr-step[aria-pressed=true] span{color:var(--accent)}
+.pr-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:0 0 12px;border:1px solid var(--accent);border-radius:12px;background:var(--surface-2)}
+.pr-bulk b{margin-right:4px}
+.pr-bulk select{width:auto}
+.pr-card{padding:0;overflow:hidden}
+.pr-card .tbl-wrap{margin:0;border:0}
+.pr-tbl td,.pr-tbl th{vertical-align:middle}
+.pr-ck{width:44px;text-align:center}
+.pr-ck input{width:18px;height:18px;accent-color:var(--accent)}
+.pr-tbl tr.pr-on td{background:var(--surface-2)}
+.pr-tbl tr.pr-ch td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.pr-rk{display:flex;align-items:center;gap:6px}
+.pr-rk select{width:auto;min-width:150px}
+.pr-was{display:block;margin-top:4px;font-size:var(--text-xs,.75rem);font-weight:600;color:var(--accent)}
+.pr-was.down{color:var(--l)}
+.pr-pc{font-weight:700}
+.pr-pc.hi{color:var(--p)}
+.pr-pc.lo{color:var(--a)}
+.pr-save{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding:10px 12px 10px 16px;border-radius:14px;background:var(--deep);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.pr-save span{flex:1;min-width:160px}
+.pr-save .btn:not(.primary){background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+@media (min-width:1000px){.pr-save{bottom:16px}}
+.pr-sec{margin-top:12px}
+.pr-sec-go{margin-top:14px}
+.pr-hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px;margin-top:12px}
+.pr-hl{list-style:none;margin:0;padding:0}
+.pr-hl li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}
+.pr-hl li:first-child{border-top:0}
+.pr-hl .grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.pr-hl small{color:var(--muted);font-size:var(--text-xs,.75rem)}
+.pr-ft{display:inline-flex;align-items:center;gap:4px;flex:none}
+.pr-ft svg{width:14px;height:14px;color:var(--muted)}
+.pr-ft .tag{margin:0}
+.pr-hist .row-btns{margin-top:12px}
+.pr-mpc{display:none;font-style:normal}
+@media (max-width:640px){
+  .pr-mpc{display:inline}
+  .pr-tbl{display:block;min-width:0}
+  .pr-tbl thead{display:none}
+  .pr-tbl tbody{display:block}
+  .pr-tbl tr{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+  .pr-tbl tr:first-child{border-top:0}
+  .pr-tbl.ed tr{grid-template-columns:30px minmax(0,1fr);gap:8px 10px}
+  .pr-tbl td,.pr-tbl tr.pr-ch td,.pr-tbl tr.pr-on td{padding:0;border:0;background:none}
+  .pr-tbl tr.pr-on{background:var(--surface-2)}
+  .pr-tbl tr.pr-ch{background:color-mix(in srgb,var(--accent) 9%,transparent)}
+  .pr-tbl td.pr-ck{width:auto;grid-row:span 2;padding-top:10px;text-align:left}
+  .pr-tbl td.pr-who,.pr-tbl td.pr-rkc{display:block}
+  .pr-rk select{flex:1;min-width:0;max-width:none}
+  .pr-ladder{flex-wrap:nowrap;overflow-x:auto;margin:12px -16px;padding:0 16px 4px;scrollbar-width:none}
+  .pr-ladder::-webkit-scrollbar{display:none}
+  .pr-step{flex:none;min-width:0;padding:6px 12px}
+  .pr-step b{font-size:1.05rem}
+  .pr-save span{flex-basis:100%}
+  .pr-save .btn{flex:1;justify-content:center}
+  .pr-search{max-width:none;min-width:0;flex-basis:100%}
+}
 .pm-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .pm-set .field{margin:0}
 @media (max-width:560px){.pm-set{grid-template-columns:1fr 1fr}}
@@ -1258,6 +1323,7 @@ var ICON={
   command:I+'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
   desk:I+'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',
   members:I+'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m9 13 2 2 4-4"/></svg>',
+  promo:I+'<path d="m6 11 6-5 6 5"/><path d="m6 16 6-5 6 5"/><path d="m6 21 6-5 6 5"/></svg>',
   duty:I+'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="9" cy="15" r="1.5"/><path d="M13 15h4"/></svg>',
   set:I+'<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>',
   report:I+'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
@@ -1310,6 +1376,7 @@ var PAGES=[
   {id:'changes',label:'Changes',short:'Changes',who:['owner','admin']},
   {id:'activity',label:'Activity',short:'Activity',who:['owner','admin']},
   {id:'roster',label:'Roster',short:'Roster',who:['owner','admin']},
+  {id:'promo',label:'Promotion',short:'Promote',who:['owner','admin']},
   {id:'data',label:'Members Data',short:'Data',who:['owner','admin']},
   {id:'cs',label:'Community Services',short:'CS',who:['owner','admin','cs']},
   {id:'staff',label:'Staff',short:'Staff',who:['owner','admin']},
@@ -1562,7 +1629,7 @@ var PAGE_OK={
   report:function(){return can('reports');}, year:function(){return can('reports');},
   changes:function(){return can('changes');},
   activity:function(){return can('activity');},
-  roster:function(){return can('roster');}, data:function(){return can('roster');},
+  roster:function(){return can('roster');}, promo:function(){return can('roster');}, data:function(){return can('roster');},
   cs:function(){return can('cs');},
   staff:function(){return isOwner()||can('staff');},
   website:function(){return can('web');},
@@ -1764,8 +1831,8 @@ function lastSaturday(){var b=(dowOf(today())+1)%7;return addDays(today(),-b);}
 
 /* ---------- navigation ---------- */
 var currentPage='', BNAV=[];
-var NAV_GROUPS=[['Parade',['command','desk','members','set','duty']],['Records',['report','year','dates','changes','activity']],['Company',['roster','data','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
-var BNAV_PRIORITY=['command','members','desk','report','year','dates','cs','set','duty','changes','activity','roster','data','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
+var NAV_GROUPS=[['Parade',['command','desk','members','set','duty']],['Records',['report','year','dates','changes','activity']],['Company',['roster','promo','data','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
+var BNAV_PRIORITY=['command','members','desk','report','year','dates','cs','set','duty','changes','activity','roster','promo','data','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
 function pageOf(id){return PAGES.filter(function(p){return p.id===id;})[0];}
 function dutyLine(){return roleLine(ME);}
 var seenEnq=null;
@@ -1856,11 +1923,11 @@ function bkStrip(){
 /* ---------- view-only pages ----------
    A login with See but not Change on a page's area gets the page without its editing controls. Only buttons that look,
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
-var PAGE_AREA={roster:'roster',data:'roster',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
+var PAGE_AREA={roster:'roster',promo:'roster',data:'roster',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
 var RO_ACT={};['datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
-  'rsF','rsSort','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
+  'rsF','rsSort','prTab','prGrp','prRk','prWa','prCopy','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
   .forEach(function(k){RO_ACT[k]=1;});
-var RO_ON={setDate:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
+var RO_ON={setDate:1,prSq:1,prQ:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
 function viewOnly(){var a=pageArea();return !!(ME&&a&&!canEdit(a));}
 /* Controls on a view-only page that belong to another area this login can change (Orders: opening rounds, photo storage). */
@@ -2457,7 +2524,7 @@ function rosterSort(a,b){
 VIEWS.roster=function(){
   var own=canEdit('roster'), all=roll(true);
   var blocks=RS.f==='all'?GROUPS:(RS.f==='members'?['sq1','sq2','sq3','sq4']:[RS.f]);
-  view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?'<button class="btn" data-act="rsPromo">'+ICON.up+'Year-end promotion</button><button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
+  view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?'<button class="btn" data-act="rsPromo">'+ICON.promo+'Promotion</button><button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
     (own?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see the roster but not change it.</div></div>')+
     '<div class="row-btns" style="justify-content:space-between">'+segHTML('rsF',[['all','Whole roll'],['officers','Officers'],['primers','Primers'],['helper','Helper'],['members','Members']],RS.f)+
     '<div class="row-btns">'+segHTML('rsSort',[['mine','My order'],['az','A–Z'],['high','Rank high'],['low','Rank low']],RS.sort)+(own&&RS.sort==='mine'?'<button class="btn sm'+(RS.arrange?' primary':'')+'" data-act="rsArrange">'+(RS.arrange?'Done arranging':'Arrange names')+'</button>':'')+'</div></div>'+
@@ -2538,9 +2605,9 @@ function promoPlan(year,c){
   out.move.sort(by);out.stay.sort(by);out.older.sort(by);
   return out;
 }
-function promoList(year,c){
+function promoList(year,c,off){off=off||{};
   var pl=promoPlan(year,c);
-  var row=function(x){return '<label class="pm-row"><input type="checkbox" name="pm" value="'+esc(x.p.id)+'" checked><span class="pm-n"><b>'+esc(dispName(x.p))+'</b><small>Squad '+(x.p.squad||1)+' · turns '+x.age+' in '+year+'</small></span>'+
+  var row=function(x){return '<label class="pm-row"><input type="checkbox" name="pm" value="'+esc(x.p.id)+'"'+(off[x.p.id]?'':' checked')+'><span class="pm-n"><b>'+esc(dispName(x.p))+'</b><small>Squad '+(x.p.squad||1)+' · turns '+x.age+' in '+year+'</small></span>'+
     '<span class="pm-mv">'+(x.cur?'<span class="tag grey">'+DIV_LABEL[x.cur]+'</span>':'<span class="tag grey">Not set</span>')+ICON.right+'<span class="tag">'+DIV_LABEL[x.to]+'</span></span></label>';};
   var html='<div class="pm-sum"><span><b>'+pl.move.length+'</b> to move up</span><span><b>'+pl.stay.length+'</b> stay</span>'+(pl.nodob.length?'<span><b>'+pl.nodob.length+'</b> no birth date</span>':'')+'</div>';
   html+=pl.move.length?'<div class="pm-list"><div class="pm-all"><button type="button" class="btn sm" data-m="pmAll" data-v="1">Tick all</button><button type="button" class="btn sm" data-m="pmAll" data-v="0">Untick all</button></div>'+pl.move.map(row).join('')+'</div>'
@@ -2550,37 +2617,161 @@ function promoList(year,c){
   if(pl.stay.length) html+='<details class="pm-more"><summary>'+plural(pl.stay.length,'member')+' staying in their section</summary><p class="small muted">'+pl.stay.map(function(x){return esc(dispName(x.p))+' · '+DIV_LABEL[x.cur]+' ('+x.age+')';}).join(', ')+'</p></details>';
   return html;
 }
-ACT.rsPromo=function(){
-  if(!Object.keys(ST.register||{}).length){toast('Members Data is empty. Add birth dates there first.');return;}
-  var c=promoCfg(), y=promoYear(), y0=+today().slice(0,4);
-  var sets='<div class="pm-set"><label class="field"><span>Promote for</span><select class="input" id="pmYear">'+[y0,y0+1].map(function(v){return opt(v,String(v),y);}).join('')+'</select></label>'+
-    '<label class="field"><span>Junior from age</span><input class="input" type="number" id="pmJr" min="5" max="20" value="'+c.jr+'"></label>'+
-    '<label class="field"><span>Senior from age</span><input class="input" type="number" id="pmSr" min="6" max="25" value="'+c.sr+'"></label>'+
-    '<label class="field"><span>Finished at age</span><input class="input" type="number" id="pmOut" min="10" max="30" value="'+c.out+'"></label></div>';
-  var html='<form class="form"><p class="small muted">Suggested moves for the coming year, using each member’s birth date in Members Data. Age means the age they turn during that year, the way schools count. Untick anyone who should stay, then save. Nobody is moved down.</p>'+sets+'<div id="pmList">'+promoList(y,c)+'</div></form>';
-  var read=function(w){var v={jr:+$('#pmJr',w).value||PROMO_DEF.jr,sr:+$('#pmSr',w).value||PROMO_DEF.sr,out:+$('#pmOut',w).value||PROMO_DEF.out};if(v.sr<=v.jr)v.sr=v.jr+1;return v;};
-  var redo=function(w){var v=read(w);promoKeep(v);$('#pmList',w).innerHTML=promoList(+$('#pmYear',w).value,v);};
-  openModal({title:'Year-end promotion',html:html,
-    onChange:function(e,w){if(e.target.id&&/^pm(Year|Jr|Sr|Out)$/.test(e.target.id))redo(w);},
-    onClick:function(e,w){var b=e.target.closest('[data-m="pmAll"]');if(b){e.stopPropagation();$$('input[name="pm"]',w).forEach(function(x){x.checked=b.dataset.v==='1';});}},
-    actions:[{label:'Cancel',value:'no'},{label:'Promote ticked members',value:'go',kind:'primary'}],
+/* Save ticked section moves: roster BB section and Members Data Section, in one save. */
+function promoSave(pick){
+  var np=clone(ST.people)||{}, ops=[], now=new Date().toISOString();
+  pick.forEach(function(x){np[x.p.id]=Object.assign({},np[x.p.id],{division:x.to});ops.push({path:'people/'+x.p.id,data:np[x.p.id]});
+    if(x.rid) ops.push({path:'register/'+x.rid,merge:true,data:{section:DIV_LABEL[x.to],updatedAt:now,updatedBy:ME.name}});});
+  ops.push({path:'config/rosterIndex',data:buildIndex(np)});
+  return Store.commit(ops).then(function(){
+    var cnt={};pick.forEach(function(x){cnt[x.to]=(cnt[x.to]||0)+1;});
+    toast('Moved up '+plural(pick.length,'member')+': '+DIV_KEYS.filter(function(k){return cnt[k];}).map(function(k){return cnt[k]+' to '+DIV_LABEL[k];}).join(', '));
+  });
+}
+ACT.rsPromo=function(){location.hash='promo/section';};
+/* ---------- Promotion page ----------
+   Ranks: tick or pick a new rank per person, review, save. Each change is kept on the person (rankHistory, rankSince) and
+   copied to Members Data. BB section: the year-end move by age (promoPlan above). History: every saved rank change, by batch. */
+var PR={tab:'rank',grp:'members',sq:'all',rk:'',q:'',pend:{},sel:{},secOff:{},year:0};
+function rkS(r){return ABBR[r]||r||'—';}
+function prLadder(){return PR.grp==='officers'?RANKS.officers:RANKS.members;}
+function prAll(){return roll().filter(function(p){return PR.grp==='officers'?p.section==='officers':p.section==='members';});}
+function prShown(){
+  var words=String(PR.q||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return prAll().filter(function(p){
+    if(PR.grp==='members'&&PR.sq!=='all'&&String(p.squad||1)!==PR.sq) return false;
+    if(PR.rk&&(p.rank||'')!==PR.rk) return false;
+    var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')+' squad '+(p.squad||'')+' '+(DIV_LABEL[divOf(p)]||'')).toLowerCase();
+    return words.every(function(w){return hay.indexOf(w)>=0;});
+  }).sort(function(a,b){return rankIdx(a.rank)-rankIdx(b.rank)||(a.squad||0)-(b.squad||0)||String(a.name).localeCompare(b.name);});
+}
+/* Attendance points rate for one person in a year (same rules as Year Record); null when there is nothing to count. */
+function yearPct(pid,y){var n=0,pts=0;paradeDates().forEach(function(d){if(d.slice(0,4)!==y||d>today())return;var s=markOf(d,pid);if(s==='U')return;n++;pts+=POINTS[s]||0;});return n?Math.round(pts/n*100):null;}
+function rankUp(r,lad){var i=lad.indexOf(r);return i<0?lad[lad.length-1]:i>0?lad[i-1]:'';}
+function prMove(from,to,lad){var a=lad.indexOf(from),b=lad.indexOf(to);return a<0||b<a?'up':'down';}
+function prTable(){
+  var ed=canEdit('roster'), lad=prLadder(), list=prShown(), y=today().slice(0,4), runs=seesAny();
+  if(!list.length) return '<p class="empty">'+(prAll().length?'No one matches. Clear the search or filters.':'No one in this group on the roster yet.')+'</p>';
+  var allOn=list.every(function(p){return PR.sel[p.id];});
+  return '<div class="tbl-wrap"><table class="pr-tbl'+(ed?' ed':'')+'"><thead><tr>'+(ed?'<th class="pr-ck"><input type="checkbox" data-on="prAllTick" aria-label="Tick everyone shown"'+(allOn?' checked':'')+'></th>':'')+
+    '<th>Name</th>'+(runs?'<th class="hide-sm">Attendance '+y+'</th>':'')+'<th class="hide-sm">Rank since</th><th>Rank</th></tr></thead><tbody>'+
+    list.map(function(p){
+      var cur=p.rank||'', nw=PR.pend[p.id], up=rankUp(cur,lad), pc=runs?yearPct(p.id,y):null, opts=lad.indexOf(cur)<0&&cur?[cur].concat(lad):lad;
+      return '<tr class="'+(nw?'pr-ch':'')+(PR.sel[p.id]?' pr-on':'')+'">'+(ed?'<td class="pr-ck"><input type="checkbox" data-on="prTick" data-p="'+esc(p.id)+'" aria-label="Tick '+esc(p.name)+'"'+(PR.sel[p.id]?' checked':'')+'></td>':'')+
+        '<td class="pr-who"><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(p.name)+'</b><span>'+(p.section==='members'?'Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:''):esc(p.rank||'Officer'))+(pc!=null?'<em class="pr-mpc"> · '+pc+'% attendance</em>':'')+'</span></div></div></td>'+
+        (runs?'<td class="hide-sm num">'+(pc==null?'<span class="muted">—</span>':'<span class="pr-pc'+(pc>=80?' hi':pc<50?' lo':'')+'">'+pc+'%</span>')+'</td>':'')+
+        '<td class="hide-sm">'+(p.rankSince?esc(fmtDate(p.rankSince)):'<span class="muted">—</span>')+'</td>'+
+        '<td class="pr-rkc"><div class="pr-rk"><select class="input sm" data-on="prRank" data-p="'+esc(p.id)+'" aria-label="Rank for '+esc(p.name)+'">'+(cur?'':opt('','Not set',nw||''))+opts.map(function(r){return opt(r,r,nw||cur);}).join('')+'</select>'+
+          (ed?'<button type="button" class="ibtn sm" data-act="prUp" data-p="'+esc(p.id)+'" aria-label="Promote '+esc(p.name)+' one rank"'+(rankUp(nw||cur,lad)?'':' disabled')+'>'+ICON.up+'</button>':'')+'</div>'+
+          (nw?'<small class="pr-was '+prMove(cur,nw,lad)+'">'+(prMove(cur,nw,lad)==='up'?'Promote':'Change')+' from '+esc(rkS(cur))+' <button type="button" class="linkbtn" data-act="prUndo" data-p="'+esc(p.id)+'">undo</button></small>':'')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+function prRankView(){
+  var ed=canEdit('roster'), lad=prLadder(), all=prAll(), nSel=Object.keys(PR.sel).filter(function(k){return PR.sel[k];}).length, nP=Object.keys(PR.pend).length;
+  var cnt={}; all.forEach(function(p){cnt[p.rank||'']=(cnt[p.rank||'']||0)+1;});
+  var html='<div class="row-btns pr-bar">'+segHTML('prGrp',[['members','Members'],['officers','Officers']],PR.grp)+
+    (PR.grp==='members'?'<select class="input sm pr-sq" data-on="prSq" aria-label="Squad">'+opt('all','All squads',PR.sq)+[1,2,3,4].map(function(n){return opt(String(n),'Squad '+n,PR.sq);}).join('')+'</select>':'')+
+    '<div class="searchbox pr-search">'+ICON.search+'<input class="input" type="search" data-input="prQ" placeholder="Search name or rank…" aria-label="Search" value="'+esc(PR.q)+'"></div></div>';
+  html+='<div class="pr-ladder" role="group" aria-label="Filter by rank">'+[''].concat(lad).map(function(r){var n=r?cnt[r]||0:all.length;return '<button type="button" class="pr-step" data-act="prRk" data-v="'+esc(r)+'" aria-pressed="'+(PR.rk===r)+'"><b>'+n+'</b><span>'+(r?esc(r):'Everyone')+'</span></button>';}).join('')+(cnt['']?'<span class="small muted">'+cnt['']+' without a rank</span>':'')+'</div>';
+  if(ed&&nSel) html+='<div class="pr-bulk" role="region" aria-label="Ticked people"><b>'+plural(nSel,'person','people')+' ticked</b><button type="button" class="btn sm primary" data-act="prBulkUp">'+ICON.up+'Promote one rank</button>'+
+    '<select class="input sm" data-on="prBulkSet" aria-label="Set rank for ticked people">'+opt('','Set rank to…','')+lad.map(function(r){return opt(r,r,'');}).join('')+'</select><button type="button" class="btn sm" data-act="prUntick">Untick all</button></div>';
+  html+='<section class="card pr-card"><div id="prTable">'+prTable()+'</div></section>';
+  if(ed&&nP) html+='<div class="pr-save" role="status"><span><b>'+plural(nP,'rank change')+'</b> not saved yet</span><button type="button" class="btn sm" data-act="prDiscard">Discard</button><button type="button" class="btn sm primary" data-act="prReview">'+ICON.check+'Review & save</button></div>';
+  return html;
+}
+function prSecView(){
+  var ed=canEdit('roster'), c=promoCfg(), y0=+today().slice(0,4), y=PR.year||promoYear();
+  if(!Object.keys(ST.register||{}).length) return '<section class="card"><p class="empty">Members Data is empty. Add members’ birth dates there and the suggestions appear here.</p></section>';
+  var list=promoList(y,c,PR.secOff).replace(/data-m="pmAll"/g,'data-act="prSecAll"').replace(/name="pm"/g,'name="pm" data-on="prSecTick"');
+  var n=promoPlan(y,c).move.filter(function(x){return !PR.secOff[x.p.id];}).length;
+  return '<section class="card"><div class="card-h"><div><h2>BB section by age</h2><p class="card-s">Moves members up from Pre-Junior to Junior to Senior by the age they turn in the chosen year, using birth dates in Members Data. Nobody is moved down.</p></div></div>'+
+    '<div class="pm-set"><label class="field"><span>Promote for</span><select class="input" data-on="prSecCfg" id="pmYear">'+[y0,y0+1].map(function(v){return opt(v,String(v),y);}).join('')+'</select></label>'+
+    '<label class="field"><span>Junior from age</span><input class="input" type="number" data-on="prSecCfg" id="pmJr" min="5" max="20" value="'+c.jr+'"></label>'+
+    '<label class="field"><span>Senior from age</span><input class="input" type="number" data-on="prSecCfg" id="pmSr" min="6" max="25" value="'+c.sr+'"></label>'+
+    '<label class="field"><span>Finished at age</span><input class="input" type="number" data-on="prSecCfg" id="pmOut" min="10" max="30" value="'+c.out+'"></label></div>'+
+    '<div class="pr-sec">'+list+'</div>'+(ed&&n?'<div class="row-btns pr-sec-go"><button type="button" class="btn primary" data-act="prSecGo">'+ICON.up+'Move '+plural(n,'ticked member')+' up</button></div>':'')+'</section>';
+}
+/* All saved rank changes, grouped by the save they came from. */
+function prBatches(){
+  var m={};
+  roll(true).forEach(function(p){(p.rankHistory||[]).forEach(function(h){var k=h.at||'';(m[k]=m[k]||{at:h.at,by:h.by,note:h.note,rows:[]}).rows.push({p:p,from:h.from,to:h.to});});});
+  return Object.keys(m).sort().reverse().map(function(k){var b=m[k];b.rows.sort(function(x,y){return rankIdx(x.to)-rankIdx(y.to)||String(x.p.name).localeCompare(y.p.name);});return b;});
+}
+function prAnnounce(b){
+  var org=(ST.org.orgName||"The 5th Kajang Boys' Brigade Company").replace(/'/g,'’'), up=b.rows.filter(function(r){return prMove(r.from,r.to,r.p.section==='officers'?RANKS.officers:RANKS.members)==='up';});
+  var by={}; (up.length?up:b.rows).forEach(function(r){(by[r.to]=by[r.to]||[]).push(r.p.name);});
+  var lines=['*'+(b.note||'Promotions')+' · '+org+'*',fmtDate((b.at||'').slice(0,10)),'','Congratulations to:'];
+  Object.keys(by).sort(function(a,c){return rankIdx(a)-rankIdx(c);}).forEach(function(r){lines.push('','*'+r+'*');by[r].forEach(function(n){lines.push('• '+n);});});
+  lines.push('','Sure & Stedfast!');
+  return lines.join('\n');
+}
+function prHistView(){
+  var bs=prBatches();
+  if(!bs.length) return '<section class="card"><p class="empty">No rank changes saved here yet. Promotions you save on the Ranks tab appear here, with a message you can send on WhatsApp.</p></section>';
+  return '<div class="pr-hist">'+bs.slice(0,40).map(function(b,i){
+    return '<section class="card"><div class="card-h"><div><h2>'+esc(b.note||'Rank changes')+'</h2><p class="card-s">'+esc(fmtStamp(b.at))+(b.by?' · by '+esc(b.by):'')+' · '+plural(b.rows.length,'person','people')+'</p></div></div>'+
+      '<ul class="pr-hl">'+b.rows.map(function(r){var lad=r.p.section==='officers'?RANKS.officers:RANKS.members, mv=prMove(r.from,r.to,lad);return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(r.p.name)+'</b></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
+      '<div class="row-btns"><button type="button" class="btn sm wa" data-act="prWa" data-i="'+i+'">'+ICON.link+'Send on WhatsApp</button><button type="button" class="btn sm" data-act="prCopy" data-i="'+i+'">'+ICON.copy+'Copy announcement</button></div></section>';
+  }).join('')+'</div>';
+}
+VIEWS.promo=function(){
+  if(ROUTE_ARG&&/^(rank|section|history)$/.test(ROUTE_ARG)){PR.tab=ROUTE_ARG;ROUTE_ARG='';history.replaceState(null,'','#promo');}
+  var ed=canEdit('roster');
+  var html=head('Promotion','Promote ranks, move members up a BB section, and look back at past promotions.')+
+    (ed?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see ranks and history but not change them.</div></div>')+
+    '<div class="row-btns">'+segHTML('prTab',[['rank','Ranks'],['section','BB section (by age)'],['history','History']],PR.tab)+'</div>';
+  html+=PR.tab==='section'?prSecView():PR.tab==='history'?prHistView():prRankView();
+  view.innerHTML=html;
+};
+ACT.prTab=function(b){PR.tab=b.dataset.v;render();};
+ACT.prGrp=function(b){PR.grp=b.dataset.v;PR.rk='';PR.sel={};render();};
+ACT.prRk=function(b){PR.rk=PR.rk===b.dataset.v?'':b.dataset.v;render();};
+ON.prSq=function(t){PR.sq=t.value;render();};
+ON.prQ=function(t){PR.q=t.value;var el=$('#prTable');if(el){el.innerHTML=prTable();lockView(el);}};
+ON.prTick=function(t){if(t.checked)PR.sel[t.dataset.p]=1;else delete PR.sel[t.dataset.p];render();};
+ON.prAllTick=function(t){prShown().forEach(function(p){if(t.checked)PR.sel[p.id]=1;else delete PR.sel[p.id];});render();};
+ACT.prUntick=function(){PR.sel={};render();};
+function prSet(pid,r){var p=ST.people[pid];if(!p)return;if(!r||r===(p.rank||''))delete PR.pend[pid];else PR.pend[pid]=r;}
+ON.prRank=function(t){prSet(t.dataset.p,t.value);render();};
+ACT.prUp=function(b){var p=ST.people[b.dataset.p];if(!p)return;var lad=p.section==='officers'?RANKS.officers:RANKS.members,u=rankUp(PR.pend[b.dataset.p]||p.rank||'',lad);if(u)prSet(b.dataset.p,u);render();};
+ACT.prUndo=function(b){delete PR.pend[b.dataset.p];render();};
+ACT.prBulkUp=function(){var n=0,top=0;Object.keys(PR.sel).forEach(function(id){var p=ST.people[id];if(!p)return;var lad=p.section==='officers'?RANKS.officers:RANKS.members,u=rankUp(PR.pend[id]||p.rank||'',lad);if(u){prSet(id,u);n++;}else top++;});
+  PR.sel={};render();toast(n?plural(n,'person','people')+' set one rank up'+(top?' ('+top+' already at the top rank)':'')+'. Press Review & save.':'Everyone ticked is already at the top rank.');};
+ON.prBulkSet=function(t){var r=t.value;if(!r)return;Object.keys(PR.sel).forEach(function(id){prSet(id,r);});var n=Object.keys(PR.sel).length;PR.sel={};render();toast(plural(n,'person','people')+' set to '+r+'. Press Review & save.');};
+ACT.prDiscard=function(){confirmBox('Discard these changes?','<p>'+plural(Object.keys(PR.pend).length,'rank change')+' will be thrown away. Nothing has been saved yet.</p>','Discard','danger').then(function(ok){if(ok){PR.pend={};render();}});};
+ACT.prReview=function(){
+  var ids=Object.keys(PR.pend).filter(function(id){return ST.people[id];}); if(!ids.length){PR.pend={};render();return;}
+  var rows=ids.map(function(id){var p=ST.people[id];return {id:id,p:p,from:p.rank||'',to:PR.pend[id],mv:prMove(p.rank||'',PR.pend[id],p.section==='officers'?RANKS.officers:RANKS.members)};})
+    .sort(function(a,b){return rankIdx(a.to)-rankIdx(b.to)||String(a.p.name).localeCompare(b.p.name);});
+  var ups=rows.filter(function(r){return r.mv==='up';}).length;
+  var html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&rows.length>ups?' and ':'')+(rows.length>ups?plural(rows.length-ups,'other change'):'')+'. Saving updates the roster and Members Data, and keeps a record on the History tab.</p>'+
+    '<ul class="pr-hl">'+rows.map(function(r){return '<li>'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(r.p.name)+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag">'+esc(rkS(r.to))+'</span></span></li>';}).join('')+'</ul>'+
+    '<label class="field"><span>Title for the record (shown on History and the WhatsApp message)</span><input class="input" id="prNote" maxlength="60" value="'+esc('Promotions '+today().slice(0,4))+'"></label></form>';
+  openModal({title:'Save rank changes',html:html,actions:[{label:'Back',value:'no'},{label:'Save '+plural(rows.length,'change'),value:'go',kind:'primary'}],
     onAction:function(v,w){
-      if(v==='pmAll') return false;
       if(v!=='go') return;
-      var year=+$('#pmYear',w).value, pl=promoPlan(year,read(w)), on={};
-      $$('input[name="pm"]:checked',w).forEach(function(x){on[x.value]=1;});
-      var pick=pl.move.filter(function(x){return on[x.p.id];});
-      if(!pick.length) throw new Error('Tick at least one member, or press Cancel.');
-      var np=clone(ST.people)||{}, ops=[], now=new Date().toISOString();
-      pick.forEach(function(x){np[x.p.id]=Object.assign({},np[x.p.id],{division:x.to});ops.push({path:'people/'+x.p.id,data:np[x.p.id]});
-        if(x.rid) ops.push({path:'register/'+x.rid,merge:true,data:{section:DIV_LABEL[x.to],updatedAt:now,updatedBy:ME.name}});});
+      var note=$('#prNote',w).value.trim().slice(0,60), np=clone(ST.people)||{}, ops=[], now=new Date().toISOString(), day=today();
+      rows.forEach(function(r){var cur=np[r.id]||{}, h=(cur.rankHistory||[]).slice(-19);h.push({from:r.from,to:r.to,at:now,by:ME.name,note:note});
+        np[r.id]=Object.assign({},cur,{rank:r.to,rankSince:day,rankHistory:h});ops.push({path:'people/'+r.id,data:np[r.id]});
+        var rid=regOf(cur); if(rid) ops.push({path:'register/'+rid,merge:true,data:{rank:r.to,updatedAt:now,updatedBy:ME.name}});});
       ops.push({path:'config/rosterIndex',data:buildIndex(np)});
-      return Store.commit(ops).then(function(){
-        var cnt={};pick.forEach(function(x){cnt[x.to]=(cnt[x.to]||0)+1;});
-        toast('Promoted '+plural(pick.length,'member')+': '+DIV_KEYS.filter(function(k){return cnt[k];}).map(function(k){return cnt[k]+' to '+DIV_LABEL[k];}).join(', '));
-      });
+      return Store.commit(ops).then(function(){PR.pend={};toast('Saved '+plural(rows.length,'rank change')+'. See them on the History tab.');render();});
     }});
 };
+/* BB section tab */
+ON.prSecCfg=function(){var v={jr:+$('#pmJr').value||PROMO_DEF.jr,sr:+$('#pmSr').value||PROMO_DEF.sr,out:+$('#pmOut').value||PROMO_DEF.out};if(v.sr<=v.jr)v.sr=v.jr+1;promoKeep(v);PR.year=+$('#pmYear').value;render();};
+ON.prSecTick=function(t){if(t.checked)delete PR.secOff[t.value];else PR.secOff[t.value]=1;render();};
+ACT.prSecAll=function(b){var on=b.dataset.v==='1';PR.secOff={};if(!on)promoPlan(PR.year||promoYear(),promoCfg()).move.forEach(function(x){PR.secOff[x.p.id]=1;});render();};
+ACT.prSecGo=function(){
+  var y=PR.year||promoYear(), pick=promoPlan(y,promoCfg()).move.filter(function(x){return !PR.secOff[x.p.id];});
+  if(!pick.length){toast('Tick at least one member.');return;}
+  confirmBox('Move '+plural(pick.length,'member')+' up?','<p>'+pick.map(function(x){return esc(x.p.name)+' → <b>'+DIV_LABEL[x.to]+'</b>';}).join('<br>')+'</p><p class="small muted">This updates the roster and Members Data.</p>','Move them up').then(function(ok){
+    if(!ok) return;
+    promoSave(pick).then(function(){PR.secOff={};render();},function(e){toast(e.message);});
+  });
+};
+ACT.prWa=function(b){var bt=prBatches()[+b.dataset.i];if(bt)window.open('https://wa.me/?text='+encodeURIComponent(prAnnounce(bt)),'_blank','noopener');};
+ACT.prCopy=function(b){var bt=prBatches()[+b.dataset.i];if(!bt)return;var t=prAnnounce(bt);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copied. Paste it into WhatsApp.');},function(){openModal({title:'Copy this text',html:'<textarea class="input" rows="12" readonly>'+esc(t)+'</textarea>',actions:[{label:'Close',value:'close',kind:'primary'}]});});};
 function personForm(p){
   var sec=p.section||'members';
   return '<form class="form"><label class="field"><span>Full name</span><input class="input" id="pfName" value="'+esc(p.name||'')+'" maxlength="80" required></label>'+
@@ -2601,6 +2792,7 @@ function personModal(id){
       var sec=$('#pfSec',w).value, d={name:name,section:sec,rank:$('#pfRank',w).value,squad:sec==='members'?+$('#pfSq',w).value:null,squadLeader:sec==='members'&&$('#pfLead',w).checked,active:$('#pfActive',w).checked};
       var dv=$('input[name=pfDiv]:checked',w); d.division=sec==='members'&&dv?dv.value:'';
       var nid=id||'p'+uid(), upd={}; upd[nid]=d;
+      var was=id&&ST.people[id]; if(was&&(was.rank||'')!==d.rank){var h=(was.rankHistory||[]).slice(-19);h.push({from:was.rank||'',to:d.rank,at:new Date().toISOString(),by:ME.name,note:'Changed on the roster'});d.rankHistory=h;d.rankSince=today();}
       return savePeople(upd).then(function(){toast(id?'Saved':'Added '+name);});
     }});
 }
@@ -4778,7 +4970,7 @@ var ACT_AREA_LABEL={web:'Website',notices:'Notices & forms',enquiries:'Enquiries
 var ACT_ST={people:'people',staff:'staff',orders:'orders',posts:'posts',team:'team',notices:'notices',forms:'forms',formResponses:'recentResp',enquiries:'enquiries',
   uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades',duties:'duties'};
 /* Fields that are bookkeeping, not content. */
-var ACT_SKIP={lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
+var ACT_SKIP={rankHistory:1,rankSince:1,lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
   loginChangedAt:1,loginChangedBy:1,order:1,thumb:1,recoveryKey:1,dismissedAt:1,connectedAt:1,connectedBy:1};
 var ACT_FIELD={status:'Status',title:'Title',name:'Name',published:'Published',body:'Text',desc:'Description',date:'Date',endDate:'End date',price:'Price',
   priceSen:'Price',stock:'Stock',threshold:'Reorder level',section:'Section',category:'Category',squad:'Squad',rank:'Rank',duty:'Duty',active:'Active',

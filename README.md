@@ -75,7 +75,8 @@ Until roles are set up, each login has one duty, set by the Owner under **Staff*
 | Year Record | Owner/Admin: one person's year, month by month. |
 | Calendar | Month view with strength per parade day. |
 | Changes | Owner/Admin: every mark change, who and when. Cannot be edited. |
-| Roster | Owner/Admin: add, edit, drop, arrange, **Import CSV**. **Year-end promotion** suggests moving members up (Pre-Junior → Junior → Senior) by the age they turn in the coming year, from Members Data birth dates (defaults: Junior from 10, Senior from 13, finished at 19; change them in the pop-up). Tick and save; updates the roster and Members Data together. Nobody is moved down. |
+| Roster | Owner/Admin: add, edit, drop, arrange, **Import CSV**. |
+| Promotion | Owner/Admin. **Ranks**: rank counts (tap one to filter), each person's attendance this year, a rank list and ↑ button per person, or tick several and **Promote one rank** / **Set rank to…**; nothing saves until **Review & save**. Each change is kept on the person (`rankHistory`, `rankSince`) and copied to Members Data. **BB section (by age)**: the year-end move from Pre-Junior to Junior to Senior by the age they turn that year (Members Data birth dates; defaults Junior from 10, Senior from 13, finished at 19). **History**: every saved batch with **Send on WhatsApp** / **Copy announcement**. |
 | Members Data | Owner/Admin: personal register and awards. |
 | Community Services | Services with sign-in sheets, badge hours (Basics 15 h, Advanced 25 h), groups, reports. |
 | Staff | Owner issues logins, sets duties, and changes anyone's username and password (**Change username / password**). Admin can view the board. Only the Owner can change their own password (Settings). |
