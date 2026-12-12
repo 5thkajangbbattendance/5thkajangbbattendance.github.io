@@ -933,21 +933,8 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .pr-rvto{display:flex;align-items:center;gap:10px;padding-left:34px;font-size:var(--text-sm,.875rem);color:var(--muted)}
 .pr-rvto select{flex:1;max-width:280px}
 .pr-rvl .check{display:flex;gap:10px;align-items:flex-start;width:100%}
-.bg-step{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding:12px 0;border-top:1px dashed var(--line)}
-.bg-step:first-child{border-top:0;padding-top:0}
-.bg-step .grow{display:flex;flex-direction:column;gap:6px;min-width:200px}
-.bg-step .field{margin:0}
-.bg-n{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-weight:800;font-size:.85rem;align-self:flex-start;margin-top:-4px}
-.bg-hint{margin:8px 0 0}
-.bg-ml,.bg-mem,.bg-list,.bg-ed,.bg-view{list-style:none;margin:0;padding:0}
-.bg-ml{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin-top:6px}
-.bg-ml li .check{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;min-width:0;cursor:pointer}
-.bg-ml li .check:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
-.bg-ml .grow{display:flex;flex-direction:column;min-width:0}
-.bg-ml .grow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bg-ml small,.bg-mem small,.bg-list small,.bg-view small{color:var(--muted);font-size:var(--text-xs,.75rem)}
-.bg-ml .bg-has .check{cursor:default;opacity:.75;border-style:dashed}
-.bg-ml .bg-has svg{width:18px;height:18px;color:var(--p);flex:none}
+.bg-mem,.bg-list,.bg-ed,.bg-view{list-style:none;margin:0;padding:0}
+.bg-mem small,.bg-list small,.bg-view small{color:var(--muted);font-size:var(--text-xs,.75rem)}
 .bg-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
 .bg-bar .searchbox{min-width:200px}
 .bg-mrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 4px;border:0;border-top:1px dashed var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -972,30 +959,43 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-er .bg-st{width:120px}
 .bg-er .input:disabled{opacity:.4}
 .bg-er.on .grow{font-weight:600}
-.bg-mk{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--mk);color:var(--mk-t);font-weight:800;font-size:.72rem;letter-spacing:.02em;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),0 0 0 1px var(--line);font-family:var(--font-head,inherit)}
-.bg-mk.sm{width:24px;height:24px;font-size:.58rem}.bg-mk.lg{width:46px;height:46px;font-size:.9rem}
-.bg-pk{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface-2)}
-.bg-pk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.bg-pk-bar .searchbox{min-width:200px}
-.bg-tiles{max-height:430px;overflow:auto;margin:0 -4px;padding:0 4px 2px;overscroll-behavior:contain}
-.bg-th{margin:10px 0 6px;font-size:var(--text-xs,.75rem);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;gap:6px;align-items:center}
-.bg-th:first-child{margin-top:0}.bg-th span{font-weight:600;opacity:.8}
-.bg-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
-.bg-tile{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0;transition:border-color .12s,background .12s}
-.bg-tile:hover{border-color:var(--accent)}
-.bg-tile:focus-visible{outline:2px solid var(--ring,var(--accent));outline-offset:2px}
-.bg-tile[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.bg-tile .grow{display:flex;flex-direction:column;min-width:0}
-.bg-tile b{font-size:.9rem;line-height:1.25}
-.bg-tile small{color:var(--muted);font-size:var(--text-xs,.75rem)}
-.bg-sel{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--accent);border-radius:14px;background:var(--accent-soft);flex-wrap:wrap}
-.bg-sel .grow{display:flex;flex-direction:column;min-width:160px}
-.bg-sel b{font-size:1rem}.bg-sel small{color:var(--muted);font-size:var(--text-xs,.75rem)}
-.bg-lv{flex-direction:row!important;flex-wrap:wrap;align-items:flex-end;gap:16px!important}
-.bg-lv>div{display:flex;flex-direction:column;gap:6px}
-.bg-lv .field{min-width:170px}
-.bg-er .check .bg-mk{margin-right:2px}
-@media (max-width:560px){.bg-tg{grid-template-columns:1fr}.bg-tiles{max-height:360px}.bg-pk{padding:10px}.bg-pk-bar .seg{max-width:100%;flex-wrap:nowrap;overflow-x:auto}}
+.bg-split{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);min-height:540px}
+.bg-left{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line);background:var(--surface-2);border-radius:var(--r) 0 0 var(--r)}
+.bg-lh{display:flex;flex-direction:column;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+.bg-lh .seg{display:flex;width:100%;flex-wrap:nowrap;gap:3px}.bg-lh .seg button{flex:1 1 auto;padding:0 8px;min-width:0;font-size:.82rem}
+.bg-blist{flex:1;overflow-y:auto;max-height:640px;padding:4px 0 10px;overscroll-behavior:contain}
+.bg-gh{position:sticky;top:0;z-index:1;padding:12px 16px 6px;background:var(--surface-2);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.bg-row{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 14px 8px 13px;border:0;border-left:3px solid transparent;background:none;color:var(--ink);font:inherit;font-size:.9rem;text-align:left;cursor:pointer}
+.bg-row:hover{background:var(--surface-3)}
+.bg-row:focus-visible{outline:2px solid var(--ring,var(--accent));outline-offset:-2px}
+.bg-row[aria-pressed="true"]{border-left-color:var(--accent);background:var(--surface);color:var(--accent-text);font-weight:700}
+.bg-cnt{flex:none;min-width:26px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font-size:.72rem;font-weight:700;text-align:center}
+.bg-cnt.z{background:none;color:var(--muted);font-weight:500}
+.bg-none{padding:16px;color:var(--muted);font-size:.9rem;margin:0}
+.bg-right{display:flex;flex-direction:column;min-width:0}
+.bg-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:40px 24px;text-align:center;color:var(--muted)}
+.bg-empty svg{width:40px;height:40px;opacity:.6;margin-bottom:4px}.bg-empty b{color:var(--ink);font-size:1.05rem}.bg-empty p{margin:0;max-width:320px;font-size:.9rem}
+.bg-rh{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line)}
+.bg-rt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bg-rt h2{margin:0;font-size:1.35rem;line-height:1.25}
+.bg-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.bg-ctl .field{margin:0;display:flex;flex-direction:column;gap:6px}.bg-ctl .input[type=date]{width:170px}
+.bg-rb{padding:6px 22px 18px;flex:1}
+.bg-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 0 6px}
+.bg-sh b{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.bg-sh b span{margin-left:4px;color:var(--ink)}
+.bg-mlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bg-mlist li+li{border-top:1px solid var(--line)}
+.bg-mlist label,.bg-mi{display:flex;align-items:center;gap:12px;padding:9px 14px;min-height:52px}
+.bg-mlist label{cursor:pointer}.bg-mlist label:hover{background:var(--surface-2)}
+.bg-mlist label:has(input:checked){background:var(--accent-soft)}
+.bg-mlist input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.bg-mlist .grow{display:flex;flex-direction:column;min-width:0}.bg-mlist .grow b{font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bg-mlist small{color:var(--muted);font-size:var(--text-xs,.75rem)}
+.bg-mlist.done{background:var(--surface-2)}.bg-mi>svg{width:18px;height:18px;color:var(--p);flex:none}
+.bg-tag{flex:none;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.bg-tag.ok{border-color:transparent;background:var(--surface);color:var(--ink-2)}
+.bg-give{margin:0 22px 18px}
+@media (max-width:819px){.bg-split{grid-template-columns:1fr;min-height:0}.bg-left{border-right:0;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}.bg-blist{max-height:300px}.bg-rh,.bg-rb{padding-left:14px;padding-right:14px}.bg-give{margin:0 10px 12px}.bg-empty{padding:28px 16px}.bg-ctl{width:100%}.bg-ctl .input[type=date]{width:100%}.bg-ctl label.field{flex:1;min-width:140px}}
 .bg-chip{display:inline-flex;flex-direction:column;gap:1px;padding:5px 10px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;font-size:var(--text-sm,.85rem);line-height:1.25}
 .bg-chip small{font-weight:500;font-size:.72rem;opacity:.8}
 .bg-chip.old{background:var(--surface-2);color:var(--ink-2,var(--ink))}
@@ -2245,7 +2245,7 @@ function bkStrip(){
    A login with See but not Change on a page's area gets the page without its editing controls. Only buttons that look,
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
 var PAGE_AREA={roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
-var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','bgGrp','bgPickBadge','bgChange','bgPkClose','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
+var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','bgPickBadge','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
   'rsF','rsSort','prTab','prGrp','prRk','prHk','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
   .forEach(function(k){RO_ACT[k]=1;});
 var RO_ON={bgQ:1,bgBq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
@@ -3463,7 +3463,7 @@ ACT.mdImport=function(){
    The badge list (config/badges: items {id,name,sec:'pj'|'jr'|'sr'|'pm'|'',group,o,stages,retired}) and each member's badges in
    Members Data (register.badges: {badgeId:{on:'YYYY-MM-DD' or '',st:'Basic'|'Advanced'|'',bOn,n,by,at}}). Every badge has Basic and
    Advanced stages. Old awards/customAwards fields from the Excel import are no longer shown or imported. */
-var BG={tab:'give',sec:'jr',badge:'',on:'',st:'Basic',pick:{},q:'',lsec:'jr',bq:'',grp:'',pk:false};
+var BG={tab:'give',sec:'jr',badge:'',on:'',st:'Basic',pick:{},q:'',lsec:'jr',bq:''};
 var BG_SECS=[['pj','Pre-Junior'],['jr','Junior'],['sr','Senior'],['pm','Primer']];
 var BG_STAGES=['Basic','Advanced'];
 /* The company's official badge list: [section, group, name, stages (always true: every badge has Basic and Advanced)]. */
@@ -3486,15 +3486,6 @@ function bgSecLabel(k){return k==='pj'?'Pre-Junior':k==='jr'?'Junior':k==='sr'?'
 function bgItems(){return ((ST.badgeCfg||{}).items||[]).slice();}
 function bgItem(id){return bgItems().filter(function(b){return b.id===id;})[0]||null;}
 function bgKey(n){return String(n||'').trim().toLowerCase().replace(/[–—]/g,'-').replace(/\s+/g,' ');}
-/* A round mark for a badge: its own colour when the name has one (Pink Award, Scholastic - Gold…), else by group. */
-var BG_COL={pink:'#E86AA6',orange:'#EF8A2B',grey:'#98A1AD',gray:'#98A1AD',white:'#F4F1E8',green:'#3BA55C',purple:'#8B5CF6',blue:'#3B82F6',red:'#E5484D',silver:'#C3C9D2',yellow:'#F2C230',bronze:'#B87333',gold:'#D9A21B'};
-var BG_GCOL={'Proficiency':'#2F6FD6','Service':'#1E3F7A','Target & recruitment':'#C62828','Scholastic':'#A16207','Awards':'#A16207'};
-function bgMark(b,sz){
-  var nm=String(b&&b.name||''), m=nm.toLowerCase().match(/\b(pink|orange|grey|gray|white|green|purple|blue|red|silver|yellow|bronze|gold)\b/), c=m?BG_COL[m[1]]:(BG_GCOL[b&&b.group]||'#5A6A88');
-  var light=m&&/white|silver|yellow|grey|gray/.test(m[1]);
-  var w=nm.replace(/\(.*?\)/g,'').replace(/\b(badge|award|-)\b/gi,'').replace(/[’'`]s\b/g,'').trim().split(/[\s&-]+/).filter(Boolean), ini=((w[0]||'?')[0]+(w[1]?w[1][0]:'')).toUpperCase();
-  return '<span class="bg-mk'+(sz?' '+sz:'')+'" style="--mk:'+c+';--mk-t:'+(light?'#1b2333':'#fff')+'" aria-hidden="true">'+esc(ini)+'</span>';
-}
 function bgSort(a,b){return (a.o==null?999:a.o)-(b.o==null?999:b.o)||String(a.name).localeCompare(String(b.name));}
 function regSecKey(r){return r&&r.section==='Primer'?'pm':DIV_FROM_REG[r&&r.section]||'';}
 function bgStageRank(st){return st==='Advanced'?2:st==='Basic'?1:0;}
@@ -3525,63 +3516,64 @@ VIEWS.badges=function(){
   view.innerHTML=html;
 };
 ACT.bgTab=function(b){BG.tab=b.dataset.v;render();};
-ACT.bgSec=function(b){BG.sec=b.dataset.v;BG.badge='';BG.pick={};BG.bq='';BG.grp='';BG.pk=false;render();};
+ACT.bgSec=function(b){BG.sec=b.dataset.v;BG.badge='';BG.pick={};BG.bq='';render();};
 /* Does a member already hold this badge (at this stage or higher)? */
 function bgHolds(r,b,st){var e=(r.badges||{})[b.id];if(!e)return false;if(!st)return true;return bgStageRank(e.st)>=bgStageRank(st);}
 /* -- Give badges: one badge, one date, tick the members -- */
-function bgGiveView(ed){
-  var mem=bgMembers(BG.sec), b=bgItem(BG.badge), on=BG.on||today(), st=b?BG.st:'';
-  var html='<section class="card"><div class="bg-step"><span class="bg-n">1</span><div class="grow"><b>Section</b>'+segHTML('bgSec',BG_SECS,BG.sec)+'</div></div>'+
-    '<div class="bg-step"><span class="bg-n">2</span><div class="grow"><b>Badge</b>'+(b&&!BG.pk?bgSelHTML(b):bgPickerHTML())+'</div></div>'+
-    (b?'<div class="bg-step"><span class="bg-n">3</span><div class="grow bg-lv"><div><b>Level</b>'+segHTML('bgLv',BG_STAGES.map(function(x){return [x,x];}),st)+'</div>'+
-      '<label class="field"><span>Date received</span><input class="input" type="date" id="bgOn" data-on="bgOnSel" value="'+esc(on)+'" max="'+today()+'"></label></div></div>':'');
-  if(!b){html+='</section>';return html;}
-  var has=mem.filter(function(r){return bgHolds(r,b,st);}), need=mem.filter(function(r){return !bgHolds(r,b,st);});
-  var nTick=need.filter(function(r){return BG.pick[r.id];}).length, lbl=b.name+(st?' · '+st:'');
-  html+='<div class="bg-step"><span class="bg-n">4</span><div class="grow"><b>Tick the '+esc(bgSecLabel(BG.sec))+' members who passed</b><span class="small muted">'+(has.length?plural(has.length,'member')+' already '+(has.length===1?'has':'have')+' it'+(st==='Advanced'?' at Advanced':''):'Nobody in this section has it yet')+'</span></div>'+
-    (need.length&&ed?'<button type="button" class="btn sm" data-act="bgAll" data-v="'+(nTick===need.length?0:1)+'">'+(nTick===need.length?'Untick all':'Tick all')+'</button>':'')+'</div>'+
-    (mem.length?'<ul class="bg-ml">'+need.map(function(r){var e=(r.badges||{})[b.id];return '<li><label class="check"><input type="checkbox" data-on="bgPick" value="'+esc(r.id)+'"'+(BG.pick[r.id]?' checked':'')+'>'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+(e&&e.st?'Has '+esc(e.st)+(e.on?' since '+esc(fmtDate(e.on)):''):esc(r.rank||'')+(r.chineseName?' · '+esc(r.chineseName):''))+'</small></span></label></li>';}).join('')+
-      has.map(function(r){var e=r.badges[b.id]||{};return '<li class="bg-has"><span class="check">'+ICON.check+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>Got it'+(e.st?' ('+esc(e.st)+')':'')+' '+(e.on?'on '+esc(fmtDate(e.on)):'(date not set)')+'</small></span></span></li>';}).join('')+'</ul>'
-      :'<p class="empty">No '+esc(bgSecLabel(BG.sec))+' members in Members Data yet.</p>')+'</section>';
-  if(ed&&nTick) html+='<div class="pr-save" role="status"><span><b>'+esc(lbl)+'</b> for '+plural(nTick,'member')+' · '+esc(fmtDate(on))+'</span><button type="button" class="btn sm primary" data-act="bgGive">'+ICON.check+'Give badge</button></div>';
-  return html;
-}
-/* -- Badge picker: search, group filter, tiles -- */
+/* -- Give badges: badge list on the left, the chosen badge's members on the right -- */
 function bgSecBadges(){return bgItems().filter(function(b){return !b.retired&&(b.sec===BG.sec||!b.sec);}).sort(bgSort);}
-function bgSecHolders(id){var n=0;bgMembers(BG.sec).forEach(function(r){if((r.badges||{})[id])n++;});return n;}
-function bgSelHTML(b){var n=bgSecHolders(b.id);
-  return '<div class="bg-sel">'+bgMark(b,'lg')+'<span class="grow"><b>'+esc(b.name)+'</b><small>'+esc(b.group||bgSecLabel(b.sec))+' · '+(n?plural(n,'member has','members have')+' it':'nobody has it yet')+'</small></span><button type="button" class="btn sm" data-act="bgChange">Change badge</button></div>';}
-function bgPickerHTML(){
-  var all=bgSecBadges(), gg=bgGroupsOf(all); if(BG.grp&&!gg.g[BG.grp]) BG.grp='';
-  return '<div class="bg-pk"><div class="bg-pk-bar"><div class="searchbox grow">'+ICON.search+'<input class="input" type="search" id="bgBq" data-input="bgBq" placeholder="Search '+esc(plural(all.length,'badge'))+'…" aria-label="Search badges" value="'+esc(BG.bq)+'" autocomplete="off"></div>'+
-    (gg.order.length>1?segHTML('bgGrp',[['','All']].concat(gg.order.map(function(g){return [g,g||'Other'];})),BG.grp):'')+
-    (BG.pk&&bgItem(BG.badge)?'<button type="button" class="btn sm ghost" data-act="bgPkClose">Cancel</button>':'')+'</div>'+
-    '<div class="bg-tiles" id="bgTiles">'+bgTilesHTML()+'</div></div>';
+function bgGiveView(ed){
+  var all=bgSecBadges(), b=bgItem(BG.badge); if(b&&!all.some(function(x){return x.id===b.id;})){b=null;BG.badge='';}
+  var left='<div class="bg-left"><div class="bg-lh">'+segHTML('bgSec',BG_SECS,BG.sec)+
+      '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="bgBq" data-input="bgBq" placeholder="Search '+esc(plural(all.length,'badge'))+'" aria-label="Search badges" value="'+esc(BG.bq)+'" autocomplete="off"></div></div>'+
+    '<div class="bg-blist" id="bgList" role="list">'+bgListHTML()+'</div></div>';
+  return '<section class="bg-split">'+left+'<div class="bg-right" id="bgRight">'+(b?bgRightHTML(b,ed):
+    '<div class="bg-empty">'+ICON.badges+'<b>Choose a badge</b><p>Pick a badge from the list to see who has it and tick the '+esc(bgSecLabel(BG.sec))+' members who passed.</p></div>')+'</div></section>';
 }
-function bgTilesHTML(){
-  var q=bgKey(BG.bq), list=bgSecBadges().filter(function(b){return (!BG.grp||b.group===BG.grp||(!b.group&&BG.grp===''))&&(!q||bgKey(b.name).indexOf(q)>=0);});
-  if(!list.length) return '<p class="empty">No '+esc(bgSecLabel(BG.sec))+' badge matches'+(BG.bq?' “'+esc(BG.bq)+'”':'')+'.</p>';
-  var gg=bgGroupsOf(list), heads=!q&&!BG.grp&&gg.order.length>1;
-  return gg.order.map(function(g){return (heads?'<h4 class="bg-th">'+esc(g||'Other')+' <span>'+gg.g[g].length+'</span></h4>':'')+'<div class="bg-tg">'+gg.g[g].map(function(b){var n=bgSecHolders(b.id);
-    return '<button type="button" class="bg-tile" data-act="bgPickBadge" data-id="'+esc(b.id)+'" aria-pressed="'+(b.id===BG.badge)+'">'+bgMark(b)+'<span class="grow"><b>'+esc(b.name)+'</b><small>'+(n?plural(n,'member has','members have')+' it':'Nobody yet')+'</small></span></button>';}).join('')+'</div>';}).join('');
+function bgListHTML(){
+  var mem=bgMembers(BG.sec), q=bgKey(BG.bq), list=bgSecBadges().filter(function(b){return !q||bgKey(b.name).indexOf(q)>=0;});
+  if(!list.length) return '<p class="bg-none">No '+esc(bgSecLabel(BG.sec))+' badge matches “'+esc(BG.bq)+'”.</p>';
+  var gg=bgGroupsOf(list);
+  return gg.order.map(function(g){return (gg.order.length>1||g?'<div class="bg-gh">'+esc(g||'Other')+'</div>':'')+gg.g[g].map(function(b){
+    var n=mem.filter(function(r){return (r.badges||{})[b.id];}).length;
+    return '<button type="button" class="bg-row" role="listitem" data-act="bgPickBadge" data-id="'+esc(b.id)+'" aria-pressed="'+(b.id===BG.badge)+'"><span class="grow">'+esc(b.name)+'</span><span class="bg-cnt'+(n?'':' z')+'" title="'+plural(n,'member has','members have')+' it">'+n+'</span></button>';}).join('');}).join('');
 }
-ON.bgBq=function(t){BG.bq=t.value;var el=$('#bgTiles');if(el)el.innerHTML=bgTilesHTML();};
-ACT.bgGrp=function(b){BG.grp=b.dataset.v;render();};
-ACT.bgPickBadge=function(b){BG.badge=b.dataset.id;BG.pick={};BG.pk=false;BG.bq='';render();};
-ACT.bgChange=function(){BG.pk=true;render();setTimeout(function(){var i=$('#bgBq');if(i)i.focus();},0);};
-ACT.bgPkClose=function(){BG.pk=false;render();};
-ACT.bgLv=function(b){BG.st=b.dataset.v;BG.pick={};render();};
-ON.bgOnSel=function(t){BG.on=t.value;render();};
-ON.bgPick=function(t){if(t.checked)BG.pick[t.value]=1;else delete BG.pick[t.value];render();};
-ACT.bgAll=function(b){var on=b.dataset.v==='1',bd=bgItem(BG.badge),st=bd?BG.st:'';BG.pick={};if(on&&bd)bgMembers(BG.sec).forEach(function(r){if(!bgHolds(r,bd,st))BG.pick[r.id]=1;});render();};
+function bgRightHTML(b,ed){
+  var mem=bgMembers(BG.sec), on=BG.on||today(), st=BG.st||'Basic';
+  var has=mem.filter(function(r){return bgHolds(r,b,st);}), need=mem.filter(function(r){return !bgHolds(r,b,st);});
+  var nTick=need.filter(function(r){return BG.pick[r.id];}).length;
+  var h='<div class="bg-rh"><div class="bg-rt"><span class="eyebrow">'+esc(bgSecLabel(BG.sec))+(b.group?' · '+esc(b.group):'')+'</span><h2>'+esc(b.name)+'</h2>'+
+      '<span class="small muted">'+(has.length?plural(has.length,'member')+' of '+mem.length+' '+(has.length===1?'has':'have')+' it'+(st==='Advanced'?' at Advanced':''):'Nobody in '+esc(bgSecLabel(BG.sec))+' has it yet')+'</span></div>'+
+    '<div class="bg-ctl"><div class="field"><span>Level</span>'+segHTML('bgLv',BG_STAGES.map(function(x){return [x,x];}),st)+'</div>'+
+      '<label class="field"><span>Date received</span><input class="input" type="date" id="bgOn" data-on="bgOnSel" value="'+esc(on)+'" max="'+today()+'"></label></div></div>';
+  h+='<div class="bg-rb">';
+  if(!mem.length) return h+'<p class="bg-none">No '+esc(bgSecLabel(BG.sec))+' members in Members Data yet.</p></div>';
+  h+='<div class="bg-sh"><b>'+(st==='Advanced'?'Not at Advanced yet':'Not given yet')+' <span>'+need.length+'</span></b>'+(need.length&&ed?'<button type="button" class="btn sm ghost" data-act="bgAll" data-v="'+(nTick===need.length?0:1)+'">'+(nTick===need.length?'Untick all':'Tick all')+'</button>':'')+'</div>'+
+    (need.length?'<ul class="bg-mlist">'+need.map(function(r){var e=(r.badges||{})[b.id];
+      return '<li><label><input type="checkbox" data-on="bgPick" value="'+esc(r.id)+'"'+(BG.pick[r.id]?' checked':'')+(ed?'':' disabled')+'>'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+(r.chineseName?' · '+esc(r.chineseName):'')+'</small></span>'+(e&&e.st?'<span class="bg-tag">Has '+esc(e.st)+'</span>':'')+'</label></li>';}).join('')+'</ul>'
+      :'<p class="bg-none">Everyone in '+esc(bgSecLabel(BG.sec))+' has it.</p>');
+  if(has.length) h+='<div class="bg-sh"><b>Already '+(has.length===1?'has':'have')+' it <span>'+has.length+'</span></b></div><ul class="bg-mlist done">'+has.map(function(r){var e=r.badges[b.id]||{};
+      return '<li><div class="bg-mi">'+ICON.check+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+'</small></span><span class="bg-tag ok">'+(e.st?esc(e.st)+' · ':'')+(e.on?esc(fmtDate(e.on)):'no date')+'</span></div></li>';}).join('')+'</ul>';
+  h+='</div>';
+  if(ed&&nTick) h+='<div class="pr-save bg-give" role="status"><span><b>'+esc(b.name)+' · '+esc(st)+'</b> for '+plural(nTick,'member')+' · '+esc(fmtDate(on))+'</span><button type="button" class="btn sm primary" data-act="bgGive">'+ICON.check+'Give badge</button></div>';
+  return h;
+}
+/* Re-render but keep the badge list where it was scrolled to. */
+function bgRender(){var l=$('#bgList'),t=l?l.scrollTop:0;render();var n=$('#bgList');if(n)n.scrollTop=t;}
+ON.bgBq=function(t){BG.bq=t.value;var el=$('#bgList');if(el)el.innerHTML=bgListHTML();};
+ACT.bgPickBadge=function(b){BG.badge=b.dataset.id;BG.pick={};bgRender();if(window.innerWidth<820){var r=$('#bgRight');if(r)r.scrollIntoView({behavior:'smooth',block:'start'});}};
+ACT.bgLv=function(b){BG.st=b.dataset.v;BG.pick={};bgRender();};
+ON.bgOnSel=function(t){BG.on=t.value;bgRender();};
+ON.bgPick=function(t){if(t.checked)BG.pick[t.value]=1;else delete BG.pick[t.value];bgRender();};
+ACT.bgAll=function(b){var on=b.dataset.v==='1',bd=bgItem(BG.badge),st=BG.st||'Basic';BG.pick={};if(on&&bd)bgMembers(BG.sec).forEach(function(r){if(!bgHolds(r,bd,st))BG.pick[r.id]=1;});bgRender();};
 ACT.bgGive=function(){
-  var b=bgItem(BG.badge), on=BG.on||today(), st=b?BG.st:''; if(!b) return;
+  var b=bgItem(BG.badge), on=BG.on||today(), st=BG.st||'Basic'; if(!b) return;
   var ids=Object.keys(BG.pick).filter(function(k){return ST.register[k]&&!bgHolds(ST.register[k],b,st);}); if(!ids.length) return;
   var now=new Date().toISOString();
   Store.commit(ids.map(function(k){var old=(ST.register[k].badges||{})[b.id], e={on:on,st:st,n:b.name,by:ME.name,at:now};
       if(old&&old.st==='Basic'&&st==='Advanced') e.bOn=old.on||'';
       var m={};m[b.id]=e;return {path:'register/'+k,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}))
-    .then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+' given to '+plural(ids.length,'member'));render();},function(e){toast(e.message);});
+    .then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+' given to '+plural(ids.length,'member'));bgRender();},function(e){toast(e.message);});
 };
 /* -- Members: each member's badges, edit one member -- */
 function bgMemShown(){var q=bgKey(BG.q);return bgMembers(BG.sec).filter(function(r){return !q||bgKey((r.englishName||'')+' '+(r.chineseName||'')).indexOf(q)>=0;});}
@@ -3603,7 +3595,7 @@ function bgMemberModal(rid){
     return;
   }
   var all=bgItems(), secs=[mine].concat(['pj','jr','sr','pm',''].filter(function(k){return k!==mine;}));
-  function rowHTML(b){var e=cur[b.id];return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'>'+bgMark(b,'sm')+'<span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
+  function rowHTML(b){var e=cur[b.id];return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
     ('<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>')+
     '<input class="input sm" type="date" data-bgon="'+esc(b.id)+'" value="'+esc(e&&e.on||'')+'" max="'+today()+'" aria-label="Date received for '+esc(b.name)+'"'+(e?'':' disabled')+'></li>';}
   function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return cur[b.id];}).length, gg=bgGroupsOf(list);
@@ -3635,7 +3627,7 @@ function bgListView(ed){
   if(!items.length) return html+'<p class="empty">No '+esc(bgSecLabel(sec))+' badges yet.'+(ed?' Press <b>Add badges</b> to add several at once.':'')+'</p></section>'+clr;
   var gg=bgGroupsOf(items);
   return html+gg.order.map(function(g){return (g?'<h3 class="bg-g">'+esc(g)+'</h3>':(gg.order.length>1?'<h3 class="bg-g">No group</h3>':''))+'<ul class="bg-list">'+gg.g[g].map(function(b){var n=bgHolders(b.id);
-    return '<li class="'+(b.retired?'bg-ret':'')+'">'+bgMark(b)+'<span class="grow"><b>'+esc(b.name)+'</b><small>'+plural(n,'member')+(b.retired?' · no longer given':'')+'</small></span>'+(ed?'<button type="button" class="ibtn sm" data-act="bgEdit" data-id="'+esc(b.id)+'" aria-label="Edit '+esc(b.name)+'" title="Edit">'+ICON.edit+'</button>':'')+'</li>';}).join('')+'</ul>';}).join('')+'</section>'+clr;
+    return '<li class="'+(b.retired?'bg-ret':'')+'"><span class="grow"><b>'+esc(b.name)+'</b><small>'+plural(n,'member')+(b.retired?' · no longer given':'')+'</small></span>'+(ed?'<button type="button" class="ibtn sm" data-act="bgEdit" data-id="'+esc(b.id)+'" aria-label="Edit '+esc(b.name)+'" title="Edit">'+ICON.edit+'</button>':'')+'</li>';}).join('')+'</ul>';}).join('')+'</section>'+clr;
 }
 ACT.bgLsec=function(b){BG.lsec=b.dataset.v;render();};
 ACT.bgSeed=function(){
