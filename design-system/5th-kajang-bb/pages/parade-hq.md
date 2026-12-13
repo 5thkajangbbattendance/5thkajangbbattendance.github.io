@@ -21,3 +21,18 @@ Applies to `app.html` (built to `attendance/`) and the Inventory app (`inventory
   - The chosen day is filled Brigade Blue.
   - Today gets a Badge Gold underline.
 - **Tables:** Mist header row with 14px/700 Slate labels. Numbers are right-aligned and tabular. Rows are 48px or taller.
+
+## Professional layer (December 2026)
+
+The last block in the app's stylesheet. It overrides the rules above where they differ.
+
+- **Top bar (computers):** sticky, see-through, with a hairline under it. The left side shows where you are: *Parade HQ › menu group › page*. When a record inside a page is open, it ends with the page as a link, then *Details*. The people search shows a `/` key hint; pressing `/` anywhere (not while typing) jumps to it.
+- **Page header:** a 48px rounded icon tile (Sky tint, Brigade Blue icon) for the page, then the title and one line under it. Actions stay on the right.
+- **Menu:** 40px rows on computers, group labels in small spaced capitals, the current page's icon in Dark Gold, and the signed-in person pinned to the bottom.
+- **Phone menu bar:** the current tab gets a soft pill behind its icon instead of the top bar.
+- **Tabs (`.seg`):** a quiet grey track; the chosen tab is raised white (lighter navy in dark mode) with Brigade Blue text.
+- **Notices:** the demo note and the backup reminder sit on one quiet line. The reminder has **Later**, which hides it until Parade HQ is opened again.
+- **Stat cards:** the page icon sits in a 36px tile in the top-right corner.
+- **Tables:** a quieter header in 13px muted labels and a light tint on the row under the pointer.
+- **Pop-ups:** a navy-tinted, blurred backdrop. On computers the actions sit on the right at their natural width, with a danger action (Delete, Reset) on the left; the footer is lightly tinted.
+- **Staff page:** a summary strip of four figures, **Logins** / **Duties** (or **Roles**) tabs, and a directory: name with @username, chips for the duty or roles, Active/Revoked, and **Manage**. On phones each login is two lines (name with Manage, then chips), and Revoked shows as a tag beside the name. Adding and editing happen in pop-ups, with the dangerous actions grouped at the bottom of **Manage**.
