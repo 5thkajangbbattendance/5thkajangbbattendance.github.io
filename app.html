@@ -1585,7 +1585,7 @@ ICON.alert=I+'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
 ICON.out=I+'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>';
 var PAGES=[
   {id:'command',label:'Command',short:'Home',who:['owner','admin','commander','leader']},
-  {id:'desk',label:'Parade Desk',short:'Desk',who:['owner','admin','commander']},
+  {id:'desk',label:'Staff Attendance',short:'Attendance',who:['owner','admin','commander']},
   {id:'members',label:'Members',short:'Members',who:['owner','admin','leader']},
   {id:'set',label:'Set Marks',short:'Set',who:['owner','admin']},
   {id:'duty',label:'Duty roster',short:'Duty',who:['owner','admin','commander','leader']},
@@ -2573,7 +2573,7 @@ ACT.dismiss=function(){
 };
 ACT.reopen=function(){Store.commit([{path:'parades/'+D,merge:true,data:{status:'open'}}]).then(function(){toast('Parade reopened');},function(e){toast(e.message);});};
 
-/* ---------- marking boards (Parade Desk, Members) ---------- */
+/* ---------- marking boards (Staff Attendance, Members) ---------- */
 function lockNote(){
   var st=paradeStatus(D), pd=ST.parades[D]||{};
   if(st==='off') return '<p class="notice">Parade off: '+esc(pd.reason||'no parade')+'. Marks cannot be taken on this date.</p>';
@@ -2598,7 +2598,7 @@ function board(groups){
   }).join('');
 }
 VIEWS.desk=function(){
-  view.innerHTML=head('Parade Desk','Officers, primers and helpers for '+fmtLong(D)+'. Member squads are marked under Members.',datebar())+lockNote()+board(['officers','primers','helper'].filter(sees));
+  view.innerHTML=head('Staff Attendance','Officers, primers and helpers for '+fmtLong(D)+'. Member squads are marked under Members.',datebar())+lockNote()+board(['officers','primers','helper'].filter(sees));
 };
 var MSQ='all';
 VIEWS.members=function(){
@@ -5621,7 +5621,7 @@ function roleForm(r,id){
     (everyone?'<p class="small muted">Every login gets what this role gives, on top of its own roles. Leave it at None unless everyone should have something.</p>':
     '<label class="field"><span>Role name</span><input class="input" id="rfName" maxlength="40" value="'+esc(r.name||'')+'" placeholder="Uniform Team" autocomplete="off"></label>'+
     '<fieldset class="field rf-colors"><legend>Colour</legend><div class="rf-sw">'+ROLE_COLORS.map(function(c){return '<label class="rf-c" style="--rc:'+ROLE_HEX[c]+'"><input type="radio" name="rfColor" value="'+c+'"'+((r.color||'blue')===c?' checked':'')+'><span aria-hidden="true"></span><b class="sr">'+ROLE_COLOR_NAME[c]+'</b></label>';}).join('')+'</div></fieldset>')+
-    '<div class="rf-sec"><h3>Attendance</h3><p class="small muted"><b>See</b> shows the group on Home, Members, Parade Desk and Calendar. <b>Mark</b> also lets them take attendance on open parades.</p>'+
+    '<div class="rf-sec"><h3>Attendance</h3><p class="small muted"><b>See</b> shows the group on Home, Members, Staff Attendance and Calendar. <b>Mark</b> also lets them take attendance on open parades.</p>'+
       '<p class="notice rf-runnote"'+((r.perms||{}).run==='change'?'':' hidden')+'>'+ICON.check+'<span><b>Run parades</b> is on (under Areas), so this role already sees and marks every group.</span></p>'+
       GKEYS.map(function(g){return '<div class="perm-row"><div class="pr-t"><b>'+GROUP_LABEL[g]+'</b></div>'+levelPills('g_'+g,['','see','mark'],(r.groups||{})[g],GROUP_LABEL[g])+'</div>';}).join('')+'</div>'+
     '<div class="rf-sec"><h3>Areas</h3><p class="small muted"><b>Change</b> always includes See.</p>'+

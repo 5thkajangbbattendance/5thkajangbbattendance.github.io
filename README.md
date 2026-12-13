@@ -67,7 +67,7 @@ Until roles are set up, each login has one duty, set by the Owner under **Staff*
 | Section | What it does |
 |---|---|
 | Command | Parade overview for what you may see: on the roll, on parade, still to mark, attendance rate, status bar, strength trend, formation. Owner/Admin also get the squad award, **dismiss**, and **parade off**. |
-| Parade Desk | Mark officers, primers and helpers. All Present / All Absent fill only people still unmarked; Revoke All clears. |
+| Staff Attendance | Mark officers, primers and helpers. All Present / All Absent fill only people still unmarked; Revoke All clears. |
 | Members | Mark member squads. A Squad Leader sees only their own squad. |
 | Set Marks | Owner/Admin: many people across many dates. "Add range" adds Saturdays only. Parade-off dates are skipped. |
 | Duty roster | Pick a date (arrows step a week, or type any date) to see or fill in who is on duty; **Planned** lists the dates already filled in and **Past rosters** the earlier ones. **Duty list** sets the duties and who each picks from. Every officer login can see it; logins that run parades fill it in. **Send on WhatsApp** opens WhatsApp with the day's list. Command shows this Saturday's duties. Saved in `duties/{date}`. |
