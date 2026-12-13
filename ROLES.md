@@ -57,6 +57,7 @@ All of this is on the **Staff** page.
   4. Click **Make role**.
 - **Change a role:** click **Edit**. Everyone holding it gets the change at once, and anyone signed in reloads into their new access.
 - **Give or take a role:** on the **Logins** tab, use **Add role** on a login, or the **×** on one of its role chips. Each login shows a one-line summary of what it can do.
+- **Rank the roles:** the **Roles** tab lists roles highest at the top and lowest at the bottom, like Discord. The Owner is always above every role and **Everyone** always last. Use the ↑ and ↓ arrows to move a role; a new role starts at the bottom. The ranking sets the order roles appear in everywhere: the Roles tab, each login's role chips, the tick boxes, and the Logins list (each login sits by its highest role). It never changes what anyone can do.
 - **Copy a role:** **Edit**, then **Duplicate**. This is handy for "the same, plus one more thing".
 - **Delete a role:** **Edit**, then **Delete**. Parade HQ says who loses what. Their other roles stay.
 - **New login:** on the Staff page, press **New login** and tick one or more roles. **Manage** on a login changes its roles too.
