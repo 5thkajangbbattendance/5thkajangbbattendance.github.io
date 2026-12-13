@@ -87,7 +87,9 @@ service cloud.firestore {
     match /config/org { allow read: if isStaff(); allow write: if isOwner(); }
     // The badge list for each BB section.
     match /config/badges { allow read: if isStaff(); allow write: if canWrite('badges') || canWrite('roster'); }
-    match /config/rosterIndex { allow read: if isStaff(); allow write: if canWrite('roster'); }
+    match /config/rosterIndex { allow read: if isStaff(); allow write: if canWrite('roster');
+      // Promotion: only the Officers and Primers lists (a Primer joining the officers, or going back).
+      allow update: if canWrite('promo') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['officers', 'primers']); }
     // Roles: every posted login can read them (to show role names); only the Owner makes or changes them.
     match /roles/{id} { allow read: if isStaff(); allow write: if isOwner(); }
 
@@ -106,9 +108,11 @@ service cloud.firestore {
     match /people/{id} {
       allow read: if readsPeople();
       allow write: if canWrite('roster');
-      // Promotion: only the rank, its history and the BB section.
+      // Promotion: only the rank, its history, the BB section, and section (a Primer joining the officers).
       allow update: if canWrite('promo')
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rank', 'rankSince', 'rankHistory', 'division', 'sectionHistory']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rank', 'rankSince', 'rankHistory', 'division', 'sectionHistory', 'section'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['section'])
+            || (resource.data.section in ['primers', 'officers'] && request.resource.data.section in ['primers', 'officers']));
     }
     match /register/{id} {
       allow read: if canRead('roster') || canRead('promo') || canRead('badges');

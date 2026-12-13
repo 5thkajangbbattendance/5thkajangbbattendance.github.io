@@ -3006,7 +3006,7 @@ var PR={tab:'rank',grp:'members',sq:'all',rk:'',q:'',pend:{},sel:{},secOff:{},ye
 function rkS(r){return ABBR[r]||r||'—';}
 function prLadder(){return PR.grp==='officers'?RANKS.officers:RANKS.members;}
 function ladHigh(sec){return RANKS[sec==='officers'?'officers':'members'].slice().sort(function(a,b){return rankIdx(a)-rankIdx(b);});}
-function prAll(){return roll().filter(function(p){return PR.grp==='officers'?p.section==='officers':p.section==='members';});}
+function prAll(){return roll().filter(function(p){return p.section===PR.grp;});}
 function prShown(){
   var words=String(PR.q||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
   return prAll().filter(function(p){
@@ -3023,7 +3023,11 @@ function rankDown(r,lad){var i=lad.indexOf(r);return i<0?'':i<lad.length-1?lad[i
 /* Add one entry to a person's rank or BB section history (kept to the last 20). */
 function histAdd(p,kind,e){var f=kind==='section'?'sectionHistory':'rankHistory';return (p&&p[f]||[]).slice(-19).concat([e]);}
 function secName(k){return DIV_LABEL[k]||'Not set';}
-function prMove(from,to,lad){var a=lad.indexOf(from),b=lad.indexOf(to);return a<0||b<a?'up':'down';}
+function prMove(from,to,lad){if(!from)return 'up';var a=lad.indexOf(from),b=lad.indexOf(to);if(a>=0&&b>=0)return b<a?'up':'down';return rankIdx(to)<rankIdx(from)?'up':'down';}
+/* Officers and Primers lists of the roster index (who can be marked by whom), after a Primer joins the officers or goes back. */
+function prIndexOp(np){var i=buildIndex(np);return {path:'config/rosterIndex',merge:true,data:{officers:i.officers,primers:i.primers}};}
+/* A Primer given an officer rank leaves the Primers and joins the officers (the two are separate lists). */
+function prJoinsOfficers(p,to){return !!p&&p.section==='primers'&&RANKS.officers.indexOf(to)>=0;}
 function prTable(){
   var ed=canEdit('promo'), lad=prLadder(), hi=ladHigh(PR.grp), list=prShown(), y=today().slice(0,4), runs=seesAny();
   if(!list.length) return '<p class="empty">'+(prAll().length?'No one matches. Clear the search or filters.':'No one in this group on the roster yet.')+'</p>';
@@ -3042,12 +3046,34 @@ function prTable(){
           (nw?'<small class="pr-was '+prMove(cur,nw,hi)+'">'+(prMove(cur,nw,hi)==='up'?'Promote':'Demote')+' from '+esc(rkS(cur))+' <button type="button" class="linkbtn" data-act="prUndo" data-p="'+esc(p.id)+'">undo</button></small>':'')+'</td></tr>';
     }).join('')+'</tbody></table></div>';
 }
+function prPrimerTable(){
+  var ed=canEdit('promo'), list=prShown(), y=today().slice(0,4), runs=seesAny();
+  if(!list.length) return '<p class="empty">'+(prAll().length?'No one matches. Clear the search.':'No primers on the roster yet.')+'</p>';
+  var allOn=list.every(function(p){return PR.sel[p.id];});
+  return '<div class="tbl-wrap"><table class="pr-tbl'+(ed?' ed':'')+'"><thead><tr>'+(ed?'<th class="pr-ck"><input type="checkbox" data-on="prAllTick" aria-label="Tick everyone shown"'+(allOn?' checked':'')+'></th>':'')+
+    '<th>Name</th>'+(runs?'<th class="hide-sm">Attendance '+y+'</th>':'')+'<th class="hide-sm">Primer since</th><th>Officer</th></tr></thead><tbody>'+
+    list.map(function(p){var nw=PR.pend[p.id], pc=runs?yearPct(p.id,y):null;
+      return '<tr class="'+(nw?'pr-ch':'')+(PR.sel[p.id]?' pr-on':'')+'">'+(ed?'<td class="pr-ck"><input type="checkbox" data-on="prTick" data-p="'+esc(p.id)+'" aria-label="Tick '+esc(stripRank(p.name))+'"'+(PR.sel[p.id]?' checked':'')+'></td>':'')+
+        '<td class="pr-who"><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(stripRank(p.name))+'</b><span>Primer'+(pc!=null?'<em class="pr-mpc"> · '+pc+'% attendance</em>':'')+'</span></div></div></td>'+
+        (runs?'<td class="hide-sm num">'+(pc==null?'<span class="muted">—</span>':'<span class="pr-pc'+(pc>=80?' hi':pc<50?' lo':'')+'">'+pc+'%</span>')+'</td>':'')+
+        '<td class="hide-sm">'+(p.rankSince?esc(fmtDate(p.rankSince)):'<span class="muted">—</span>')+'</td>'+
+        '<td class="pr-rkc"><div class="pr-rk"><select class="input sm" data-on="prRank" data-p="'+esc(p.id)+'" aria-label="Officer rank for '+esc(stripRank(p.name))+'"'+(ed?'':' disabled')+'>'+opt('','Stays a Primer',nw||'')+'<optgroup label="Join the officers as">'+RANKS.officers.map(function(r){return opt(r,r,nw||'');}).join('')+'</optgroup></select></div>'+
+          (nw?'<small class="pr-was up">Joins the officers as '+esc(nw)+' <button type="button" class="linkbtn" data-act="prUndo" data-p="'+esc(p.id)+'">undo</button></small>':'')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
 function prRankView(){
   var ed=canEdit('promo'), lad=prLadder(), all=prAll(), nSel=Object.keys(PR.sel).filter(function(k){return PR.sel[k];}).length, nP=Object.keys(PR.pend).length;
   var cnt={}; all.forEach(function(p){cnt[p.rank||'']=(cnt[p.rank||'']||0)+1;});
-  var html='<div class="row-btns pr-bar">'+segHTML('prGrp',[['members','Members'],['officers','Officers']],PR.grp)+
+  var html='<div class="row-btns pr-bar">'+segHTML('prGrp',[['members','Members'],['officers','Officers'],['primers','Primers']],PR.grp)+
     (PR.grp==='members'?'<select class="input sm pr-sq" data-on="prSq" aria-label="Squad">'+opt('all','All squads',PR.sq)+[1,2,3,4].map(function(n){return opt(String(n),'Squad '+n,PR.sq);}).join('')+'</select>':'')+
     '<div class="searchbox pr-search">'+ICON.search+'<input class="input" type="search" data-input="prQ" placeholder="Search name or rank…" aria-label="Search" value="'+esc(PR.q)+'"></div></div>';
+  if(PR.grp==='primers'){
+    html+='<div class="notice pr-pm-note">'+ICON.alert+'<div><b>Primers are not officers</b>They have their own list. Only when a Primer becomes an officer, choose the officer rank they get: on saving they leave the Primers and move to the Officers list. It is kept on the History tab and can be revoked there.</div></div>';
+    if(ed&&nSel) html+='<div class="pr-bulk" role="region" aria-label="Ticked people"><b>'+plural(nSel,'primer')+' ticked</b><select class="input sm" data-on="prBulkSet" aria-label="Officer rank for ticked primers">'+opt('','Make officers as…','')+RANKS.officers.map(function(r){return opt(r,r,'');}).join('')+'</select><button type="button" class="btn sm" data-act="prUntick">Untick all</button></div>';
+    html+='<section class="card pr-card"><div id="prTable">'+prPrimerTable()+'</div></section>';
+    if(ed&&nP) html+='<div class="pr-save" role="status"><span><b>'+plural(nP,'change')+'</b> not saved yet</span><button type="button" class="btn sm" data-act="prDiscard">Discard</button><button type="button" class="btn sm primary" data-act="prReview">'+ICON.check+'Review & save</button></div>';
+    return html;
+  }
   html+='<div class="pr-ladder" role="group" aria-label="Filter by rank">'+[''].concat(lad).map(function(r){var n=r?cnt[r]||0:all.length;return '<button type="button" class="pr-step" data-act="prRk" data-v="'+esc(r)+'" aria-pressed="'+(PR.rk===r)+'"><b>'+n+'</b><span>'+(r?esc(r):'Everyone')+'</span></button>';}).join('')+(cnt['']?'<span class="small muted">'+cnt['']+' without a rank</span>':'')+'</div>';
   if(ed&&nSel) html+='<div class="pr-bulk" role="region" aria-label="Ticked people"><b>'+plural(nSel,'person','people')+' ticked</b><button type="button" class="btn sm primary" data-act="prBulkUp">'+ICON.up+'Promote one rank</button><button type="button" class="btn sm" data-act="prBulkDown">'+ICON.down+'Demote one rank</button>'+
     '<select class="input sm" data-on="prBulkSet" aria-label="Set rank for ticked people">'+opt('','Set rank to…','')+lad.map(function(r){return opt(r,r,'');}).join('')+'</select><button type="button" class="btn sm" data-act="prUntick">Untick all</button></div>';
@@ -3085,7 +3111,7 @@ function prBatches(){
   roll(true).forEach(function(p){
     [['rank','rankHistory'],['section','sectionHistory']].forEach(function(kf){(p[kf[1]]||[]).forEach(function(h){var k=h.at||'';
       var b=(m[k]=m[k]||{at:h.at,by:h.by,note:h.note,rows:[]}); if(h.note&&!b.note)b.note=h.note;
-      b.rows.push({p:p,kind:kf[0],from:h.from||'',to:h.to||'',why:h.why||'',revokedAt:h.revokedAt||'',revokedBy:h.revokedBy||'',revokes:h.revokes||''});});});
+      b.rows.push({p:p,kind:kf[0],from:h.from||'',to:h.to||'',sec:h.sec||null,why:h.why||'',revokedAt:h.revokedAt||'',revokedBy:h.revokedBy||'',revokes:h.revokes||''});});});
   });
   return Object.keys(m).sort().reverse().map(function(k){var b=m[k];b.rows.sort(function(x,y){return (x.kind===y.kind?0:x.kind==='rank'?-1:1)||(x.kind==='rank'?rankIdx(x.to)-rankIdx(y.to):DIV_KEYS.indexOf(y.to)-DIV_KEYS.indexOf(x.to))||String(x.p.name).localeCompare(y.p.name);});return b;});
 }
@@ -3095,7 +3121,7 @@ function prCanRevoke(r){if(r.revokedAt||r.revokes)return false;var p=ST.people[r
 function prRowHTML(r,b,ed){
   var mv=prRowMove(r), lbl=r.kind==='section'?function(k){return secName(k);}:rkS;
   return '<li class="'+(r.revokedAt?'pr-rvk':'')+'">'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b>'+
-    '<small>'+(r.kind==='section'?'BB section':'Rank')+(r.revokes?' · revoked an earlier change':mv==='down'?' · demotion':'')+(r.revokedAt?' · <span class="pr-rvk-t">Revoked '+esc(fmtDate(r.revokedAt.slice(0,10)))+(r.revokedBy?' by '+esc(r.revokedBy):'')+'</span>':'')+'</small>'+
+    '<small>'+(r.kind==='section'?'BB section':'Rank')+(r.sec?(r.sec.to==='officers'?' · joined the officers from the Primers':' · back to the Primers'):'')+(r.revokes?' · revoked an earlier change':mv==='down'?' · demotion':'')+(r.revokedAt?' · <span class="pr-rvk-t">Revoked '+esc(fmtDate(r.revokedAt.slice(0,10)))+(r.revokedBy?' by '+esc(r.revokedBy):'')+'</span>':'')+'</small>'+
     (r.why?'<span class="pr-why">'+esc(r.why)+'</span>':(ed?'<small>No reason written</small>':''))+'</span>'+
     '<span class="pr-ft"><span class="tag grey">'+esc(lbl(r.from))+'</span>'+(mv==='up'?ICON.up:ICON.down)+'<span class="tag'+(mv==='down'?' pr-dn':'')+'">'+esc(lbl(r.to))+'</span></span>'+
     (ed?'<button type="button" class="ibtn sm" data-act="prWhy" data-p="'+esc(r.p.id)+'" data-k="'+r.kind+'" data-at="'+esc(b.at||'')+'" aria-label="'+(r.why?'Edit':'Add')+' the reason for '+esc(stripRank(r.p.name))+'" title="'+(r.why?'Edit reason':'Add reason')+'">'+ICON.edit+'</button>':'')+'</li>';
@@ -3136,7 +3162,7 @@ ACT.prRevoke=function(b){
       var ok=prCanRevoke(r), lbl=r.kind==='section'?secName:function(x){return x||'No rank';};
       var opts=(r.kind==='section'?DIV_KEYS.slice().reverse():ladHigh(r.p.section)).filter(function(x){return x!==r.to;}); if(!r.from||opts.indexOf(r.from)<0) opts=opts.concat([r.from]);
       return '<li><label class="check"><input type="checkbox" name="prRv" value="'+i+'"'+(ok?' checked':' disabled')+'><span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+(r.kind==='section'?'BB section':'Rank')+' now '+esc(lbl(r.to))+(ok?'':r.revokedAt?' · already revoked':r.revokes?' · this was itself a revoke':' · changed again since, edit on the Roster instead')+'</small></span></label>'+
-        (ok?'<label class="pr-rvto"><span>Change to</span><select class="input sm" id="prRvTo_'+i+'" aria-label="New '+(r.kind==='section'?'BB section':'rank')+' for '+esc(stripRank(r.p.name))+'">'+opts.map(function(x){return opt(x,lbl(x)+(x===r.from?' (before this save)':''),r.from);}).join('')+'</select></label>':'')+'</li>';}).join('')+'</ul>'+
+        (ok?'<label class="pr-rvto"><span>Change to</span><select class="input sm" id="prRvTo_'+i+'" aria-label="New '+(r.kind==='section'?'BB section':'rank')+' for '+esc(stripRank(r.p.name))+'">'+opts.map(function(x){return opt(x,lbl(x)+(x===r.from?' (before this save)':'')+(r.sec&&r.sec.to==='officers'&&RANKS.primers.indexOf(x)>=0?' · back to the Primers':''),r.from);}).join('')+'</select></label>':'')+'</li>';}).join('')+'</ul>'+
     '<label class="field"><span>Reason for revoking <i>(optional)</i></span><input class="input" id="prRvWhy" maxlength="200" placeholder="e.g. Entered by mistake"></label></form>';
   openModal({title:'Revoke “'+title+'”?',html:html,actions:[{label:'Cancel',value:'no'},{label:'Revoke',value:'go',kind:'danger'}],
     onAction:function(v,w){
@@ -3149,12 +3175,15 @@ ACT.prRevoke=function(b){
         cur[f]=(cur[f]||[]).map(function(x){return (x.at||'')===at?Object.assign({},x,{revokedAt:now,revokedBy:ME.name}):x;});
         var e={from:r.to,to:r.back,at:now,by:ME.name,note:'Revoked: '+title,revokes:at}; if(why)e.why=why;
         cur[f]=cur[f].slice(-19).concat([e]);
+        var toPm=r.kind==='rank'&&cur.section==='officers'&&RANKS.primers.indexOf(r.back)>=0, toOf=r.kind==='rank'&&cur.section==='primers'&&RANKS.officers.indexOf(r.back)>=0;
+        if(toPm){e.sec={from:'officers',to:'primers'};cur.section='primers';} if(toOf){e.sec={from:'primers',to:'officers'};cur.section='officers';}
         if(r.kind==='section'){cur.division=r.back;}else{cur.rank=r.back;cur.rankSince=today();}
         np[id]=cur;
-        var rid=regOf(cur); if(rid){reg[rid]=reg[rid]||{updatedAt:now,updatedBy:ME.name};if(r.kind==='section'){if(DIV_LABEL[r.back])reg[rid].section=DIV_LABEL[r.back];}else if(r.back)reg[rid].rank=r.back;}
+        var rid=regOf(cur); if(rid){reg[rid]=reg[rid]||{updatedAt:now,updatedBy:ME.name};if(r.kind==='section'){if(DIV_LABEL[r.back])reg[rid].section=DIV_LABEL[r.back];}else if(r.back){reg[rid].rank=r.back;if(toPm)reg[rid].section='Primer';if(toOf)reg[rid].section='Officer';}}
       });
       Object.keys(np).forEach(function(id){ops.push({path:'people/'+id,data:np[id]});});
       Object.keys(reg).forEach(function(rid){ops.push({path:'register/'+rid,merge:true,data:reg[rid]});});
+      if(Object.keys(np).some(function(id){return (np[id].section||'')!==((ST.people[id]||{}).section||'');})) ops.push(prIndexOp(Object.assign({},clone(ST.people),np)));
       return Store.commit(ops).then(function(){toast('Revoked '+plural(pick.length,'change'));});
     }});
 };
@@ -3171,11 +3200,11 @@ ACT.prTab=function(b){PR.tab=b.dataset.v;render();};
 ACT.prGrp=function(b){PR.grp=b.dataset.v;PR.rk='';PR.sel={};render();};
 ACT.prRk=function(b){PR.rk=PR.rk===b.dataset.v?'':b.dataset.v;render();};
 ON.prSq=function(t){PR.sq=t.value;render();};
-ON.prQ=function(t){PR.q=t.value;var el=$('#prTable');if(el){el.innerHTML=prTable();lockView(el);}};
+ON.prQ=function(t){PR.q=t.value;var el=$('#prTable');if(el){el.innerHTML=PR.grp==='primers'?prPrimerTable():prTable();lockView(el);}};
 ON.prTick=function(t){if(t.checked)PR.sel[t.dataset.p]=1;else delete PR.sel[t.dataset.p];render();};
 ON.prAllTick=function(t){prShown().forEach(function(p){if(t.checked)PR.sel[p.id]=1;else delete PR.sel[p.id];});render();};
 ACT.prUntick=function(){PR.sel={};render();};
-function prSet(pid,r){var p=ST.people[pid];if(!p)return;if(!r||r===(p.rank||''))delete PR.pend[pid];else PR.pend[pid]=r;}
+function prSet(pid,r){var p=ST.people[pid];if(!p)return;if(p.section==='primers'&&RANKS.officers.indexOf(r)<0)r='';if(!r||r===(p.rank||''))delete PR.pend[pid];else PR.pend[pid]=r;}
 ON.prRank=function(t){prSet(t.dataset.p,t.value);render();};
 ACT.prUp=function(b){var p=ST.people[b.dataset.p];if(!p)return;var lad=ladHigh(p.section),u=rankUp(PR.pend[b.dataset.p]||p.rank||'',lad);if(u)prSet(b.dataset.p,u);render();};
 ACT.prDown=function(b){var p=ST.people[b.dataset.p];if(!p)return;var lad=ladHigh(p.section),d=rankDown(PR.pend[b.dataset.p]||p.rank||'',lad);if(d)prSet(b.dataset.p,d);render();};
@@ -3190,18 +3219,19 @@ ACT.prReview=function(){
   var ids=Object.keys(PR.pend).filter(function(id){return ST.people[id];}); if(!ids.length){PR.pend={};render();return;}
   var rows=ids.map(function(id){var p=ST.people[id];return {id:id,p:p,from:p.rank||'',to:PR.pend[id],mv:prMove(p.rank||'',PR.pend[id],ladHigh(p.section))};})
     .sort(function(a,b){return rankIdx(a.to)-rankIdx(b.to)||String(a.p.name).localeCompare(b.p.name);});
-  var ups=rows.filter(function(r){return r.mv==='up';}).length;
-  var dns=rows.length-ups, html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&dns?' and ':'')+(dns?plural(dns,'demotion'):'')+'. Saving updates the rank everywhere in Parade HQ (Roster, Members Data, attendance pages). The reasons are kept on the History tab so you can look back later.</p>'+
-    '<ul class="pr-hl pr-rv">'+rows.map(function(r){return '<li><div class="pr-rv-h">'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag'+(r.mv==='down'?' pr-dn':'')+'">'+esc(rkS(r.to))+'</span></span></div>'+
+  var ups=rows.filter(function(r){return r.mv==='up';}).length, joins=rows.filter(function(r){return prJoinsOfficers(r.p,r.to);}).length;
+  var dns=rows.length-ups, html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&dns?' and ':'')+(dns?plural(dns,'demotion'):'')+(joins?' ('+plural(joins,'primer')+' joining the officers)':'')+'. Saving updates the rank everywhere in Parade HQ (Roster, Members Data, attendance pages). The reasons are kept on the History tab so you can look back later.</p>'+
+    '<ul class="pr-hl pr-rv">'+rows.map(function(r){return '<li><div class="pr-rv-h">'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+(prJoinsOfficers(r.p,r.to)?' · leaves the Primers and joins the officers':'')+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag'+(r.mv==='down'?' pr-dn':'')+'">'+esc(rkS(r.to))+'</span></span></div>'+
       '<input class="input" id="prWhy_'+esc(r.id)+'" maxlength="200" placeholder="'+(r.mv==='up'?'Reason (optional), e.g. Led Squad 2 well all year':'Reason for the demotion (recommended)')+'" aria-label="Reason for '+esc(stripRank(r.p.name))+'"></li>';}).join('')+'</ul>'+
     '<label class="field"><span>Note for this whole save <i>(optional)</i></span><input class="input" id="prNote" maxlength="60" placeholder="e.g. Year-end promotions 2026"><small>Shown as the heading on the History tab. If left empty, the date is used.</small></label></form>';
   openModal({title:'Save rank changes',html:html,actions:[{label:'Back',value:'no'},{label:'Save '+plural(rows.length,'change'),value:'go',kind:'primary'}],
     onAction:function(v,w){
       if(v!=='go') return;
       var note=$('#prNote',w).value.trim().slice(0,60), np=clone(ST.people)||{}, ops=[], now=new Date().toISOString(), day=today();
-      rows.forEach(function(r){var cur=np[r.id]||{}, h=(cur.rankHistory||[]).slice(-19);var why=(($('#prWhy_'+r.id,w)||{}).value||'').trim().slice(0,200), e={from:r.from,to:r.to,at:now,by:ME.name};if(note)e.note=note;if(why)e.why=why;h.push(e);
-        np[r.id]=Object.assign({},cur,{rank:r.to,rankSince:day,rankHistory:h});ops.push({path:'people/'+r.id,data:np[r.id]});
-        var rid=regOf(cur); if(rid) ops.push({path:'register/'+rid,merge:true,data:{rank:r.to,updatedAt:now,updatedBy:ME.name}});});
+      rows.forEach(function(r){var cur=np[r.id]||{}, h=(cur.rankHistory||[]).slice(-19);var why=(($('#prWhy_'+r.id,w)||{}).value||'').trim().slice(0,200), e={from:r.from,to:r.to,at:now,by:ME.name},join=prJoinsOfficers(cur,r.to);if(note)e.note=note;if(why)e.why=why;if(join)e.sec={from:'primers',to:'officers'};h.push(e);
+        np[r.id]=Object.assign({},cur,{rank:r.to,rankSince:day,rankHistory:h},join?{section:'officers'}:{});ops.push({path:'people/'+r.id,data:np[r.id]});
+        var rid=regOf(cur); if(rid) ops.push({path:'register/'+rid,merge:true,data:Object.assign({rank:r.to,updatedAt:now,updatedBy:ME.name},join?{section:'Officer'}:{})});});
+      if(rows.some(function(r){return prJoinsOfficers(r.p,r.to);})) ops.push(prIndexOp(np));
       return Store.commit(ops).then(function(){PR.pend={};toast('Saved '+plural(rows.length,'rank change')+'. The record is on the History tab.');render();});
     }});
 };
