@@ -1486,6 +1486,15 @@ tr.is-sel:hover > td{background:var(--accent-soft)}
 .bnav [aria-current]{font-weight:700}
 .bnav .nbadge{top:2px;left:calc(50% + 8px)}
 .bnav{box-shadow:0 -4px 16px -8px rgba(16,24,40,.12)}
+/* drag to reorder: the six-dot handle beside the arrows */
+.drag-h{cursor:grab;touch-action:none;color:var(--muted);-webkit-user-select:none;user-select:none}
+.drag-h:hover{color:var(--ink)}
+.drag-h:active,body.dragging .drag-h{cursor:grabbing}
+body.dragging,body.dragging *{-webkit-user-select:none;user-select:none;cursor:grabbing!important}
+[data-dragrow].is-drag{position:relative;z-index:var(--z-float);background:var(--surface);box-shadow:var(--shadow-md),0 0 0 2px var(--accent-text);border-radius:var(--r-sm);opacity:.97;transition:none}
+tr[data-dragrow].is-drag{box-shadow:none;outline:2px solid var(--accent-text);outline-offset:-2px}
+tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
+[data-dragrow].is-drag .drag-h{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 /* ---- Staff page ---- */
 .st-callout{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--accent-text) 26%,var(--line));background:linear-gradient(120deg,color-mix(in srgb,var(--accent-soft) 90%,var(--surface)),var(--surface) 70%);box-shadow:var(--shadow)}
 .st-callout .grow{flex:1 1 300px}
@@ -1771,6 +1780,7 @@ ICON.check=I+'<path d="M20 6 9 17l-5-5"/></svg>';
 ICON.more=I+'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
 ICON.arrowur=I+'<path d="M7 17 17 7M8 7h9v9"/></svg>';
 ICON.alert=I+'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
+ICON.grip='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 ICON.key=I+'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14.5 8.5l2 2"/></svg>';
 ICON.shield=I+'<path d="M12 3 4 6v6c0 4.6 3.4 8.2 8 9 4.6-.8 8-4.4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>';
 ICON.userplus=I+'<circle cx="9" cy="8" r="4"/><path d="M2 21c.7-4 3.4-6 7-6s6.3 2 7 6M19 8v6M16 11h6"/></svg>';
@@ -2090,7 +2100,7 @@ function onData(key){got[key]=true;if(!ready&&got.people&&got.parades&&got.org&&
 function scheduleRender(){
   var a=document.activeElement, typing=a&&view.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='date'&&!(a.dataset.pp&&!a.value);
   if(a&&a.dataset&&a.dataset.pp&&!a.value&&!typing) PP_FOCUS=a.id; /* an empty name search box: redraw now and keep the cursor in it */
-  if(document.querySelector('.modal-wrap')||typing){pendingRender=true;return;}
+  if(document.querySelector('.modal-wrap')||typing||DRAG){pendingRender=true;return;}
   render();
 }
 document.addEventListener('focusout',function(){if(pendingRender)setTimeout(function(){if(pendingRender&&!document.querySelector('.modal-wrap')){pendingRender=false;render();}},150);});
@@ -2511,6 +2521,94 @@ var ACT={}, ON={};
 document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b||b.disabled||b.closest('.modal-wrap'))return;var f=ACT[b.dataset.act];if(f){e.preventDefault();if(!actOk(b.dataset.act)){toast('View only: you can see this page but not change it.');return;}f(b,e);}});
 document.addEventListener('change',function(e){var t=e.target;if(t.closest('.modal-wrap'))return;var f=t.dataset&&ON[t.dataset.on];if(f&&viewOnly()&&!RO_ON[t.dataset.on])return;if(f)f(t,e);});
 document.addEventListener('input',function(e){var t=e.target;if(t.closest('.modal-wrap'))return;var f=t.dataset&&ON[t.dataset.input];if(f)f(t,e);});
+/* ---------- Drag to reorder ----------
+   Every list with ↑/↓ arrows also has a drag handle (the six dots). Press and hold it, then drag the row up or down: works with
+   a mouse and with a finger (Pointer Events, so phones too). The rows move out of the way as you go, the page scrolls near the
+   top or bottom edge, and the new order is saved once when you let go. On the handle, the ↑/↓ keys move the row one place.
+   Rows carry data-dragrow and data-key; their list carries data-draglist="<kind>"; DRAG_SAVE[kind](keys, list) saves the order. */
+function dragH(kind,key,label){return '<button type="button" class="ibtn sm drag-h" data-act="dragKey" data-drag="'+kind+'" data-key="'+esc(key)+'" aria-label="Drag to move '+esc(label)+'. Arrow keys move it one place." title="Drag to move">'+ICON.grip+'</button>';}
+/* Put a new order of some items (keys) back into the full list, using the places those items held (for lists shown filtered). */
+function dragMerge(full,keys){var set={};keys.forEach(function(k){set[k]=1;});var out=full.slice(),q=keys.slice();full.forEach(function(k,i){if(set[k])out[i]=q.shift();});return out;}
+var DRAG=null;
+var DRAG_SAVE={
+  roles:function(keys){
+    var now=new Date().toISOString(), ops=[];
+    keys.forEach(function(id,k){if(ST.roles[id]&&ST.roles[id].order!==k+1)ops.push({path:'roles/'+id,merge:true,data:{order:k+1,updatedAt:now,updatedBy:ME.name}});});
+    return ops.length?Store.commit(ops).then(function(){toast('Role order saved');}):null;
+  },
+  roster:function(keys,list){
+    var g=list.dataset.g, full=roll(true).filter(function(p){return groupOf(p)===g;}).sort(byRoll).map(function(p){return p.id;});
+    var upd={}; dragMerge(full,keys).forEach(function(id,k){upd[id]={order:k};}); return savePeople(upd);
+  },
+  team:function(keys){var full=teamList().map(function(t){return t.id;});return Store.commit(dragMerge(full,keys).map(function(id,k){return {path:'team/'+id,merge:true,data:{order:k}};}));},
+  uniform:function(keys){var full=uniList().map(function(t){return t.id;});return Store.commit(dragMerge(full,keys).map(function(id,k){return {path:'uniformItems/'+id,merge:true,data:{order:k}};}));},
+  pay:function(keys){var list=payMethods();return savePay(keys.map(function(i){return list[+i];}),'Order saved');},
+  fmq:function(keys){var qs=FM.fe.questions;FM.fe.questions=keys.map(function(i){return qs[+i];});fmDirty(true);render();return null;}
+};
+ACT.dragKey=function(){};
+function dragRows(list){return Array.prototype.filter.call(list.children,function(r){return r.hasAttribute('data-dragrow');});}
+function dragKeys(list){return dragRows(list).map(function(r){return r.dataset.key;});}
+function dragAnimate(rows,before){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  rows.forEach(function(r,i){var d=before[i]-r.getBoundingClientRect().top;if(d&&r.animate)r.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:160,easing:'ease-out'});});
+}
+function dragTo(y){
+  var D=DRAG; if(!D) return;
+  var others=dragRows(D.list).filter(function(r){return r!==D.row&&!r.hidden&&r.offsetParent!==null;});
+  var target=null; for(var i=0;i<others.length;i++){var b=others[i].getBoundingClientRect();if(y<b.top+b.height/2){target=others[i];break;}}
+  var cur=D.row.nextElementSibling; while(cur&&(!cur.hasAttribute('data-dragrow')||cur.hidden))cur=cur.nextElementSibling;
+  if(target!==cur&&!(target===null&&!cur)){
+    var before=others.map(function(r){return r.getBoundingClientRect().top;});
+    if(target) D.list.insertBefore(D.row,target); else {var last=others[others.length-1];D.list.insertBefore(D.row,last?last.nextSibling:null);}
+    dragAnimate(others,before);
+  }
+  D.row.style.transform='none'; var top=D.row.getBoundingClientRect().top;
+  D.row.style.transform='translateY('+Math.round(y-D.grab-top)+'px)';
+}
+function dragScroll(){
+  var D=DRAG; if(!D) return;
+  var tb=$('.topbar'), topEdge=(tb&&getComputedStyle(tb).position==='sticky'?tb.offsetHeight:56)+48, bn=$('#bnav'), botEdge=innerHeight-((bn&&getComputedStyle(bn).display!=='none')?bn.offsetHeight:0)-48, v=0;
+  if(D.y<topEdge) v=-Math.min(18,Math.ceil((topEdge-D.y)/4)); else if(D.y>botEdge) v=Math.min(18,Math.ceil((D.y-botEdge)/4));
+  if(v){window.scrollBy(0,v);dragTo(D.y);}
+  D.raf=requestAnimationFrame(dragScroll);
+}
+function dragEnd(save){
+  var D=DRAG; if(!D) return; DRAG=null; cancelAnimationFrame(D.raf);
+  D.row.classList.remove('is-drag'); D.row.style.transform=''; D.list.classList.remove('is-sorting'); document.body.classList.remove('dragging');
+  try{D.h.releasePointerCapture(D.pid);}catch(e){}
+  var keys=dragKeys(D.list), moved=keys.join('\u0001')!==D.start.join('\u0001');
+  if(save&&moved){
+    var f=DRAG_SAVE[D.kind], p=null; try{p=f(keys,D.list);}catch(e){toast(e.message);render();return;}
+    if(p&&p.then) p.then(null,function(e){toast(e.message);render();}).then(function(){if(pendingRender){pendingRender=false;render();}});
+    else if(pendingRender){pendingRender=false;render();}
+  } else {
+    if(moved){var rows=dragRows(D.list),by={};rows.forEach(function(r){by[r.dataset.key]=r;});D.start.forEach(function(k){D.list.appendChild(by[k]);});}
+    if(pendingRender){pendingRender=false;render();}
+  }
+}
+document.addEventListener('pointerdown',function(e){
+  var h=e.target.closest&&e.target.closest('.drag-h'); if(!h||h.disabled||e.button>0||DRAG) return;
+  var row=h.closest('[data-dragrow]'), list=row&&row.parentElement; if(!row||!list||!list.hasAttribute('data-draglist')) return;
+  e.preventDefault();
+  var r=row.getBoundingClientRect();
+  DRAG={h:h,row:row,list:list,kind:list.dataset.draglist,pid:e.pointerId,grab:e.clientY-r.top,y:e.clientY,start:dragKeys(list),raf:0};
+  try{h.setPointerCapture(e.pointerId);}catch(x){}
+  try{var sel=window.getSelection();if(sel)sel.removeAllRanges();}catch(x){}
+  row.classList.add('is-drag'); list.classList.add('is-sorting'); document.body.classList.add('dragging');
+  DRAG.raf=requestAnimationFrame(dragScroll);
+});
+document.addEventListener('pointermove',function(e){if(!DRAG||e.pointerId!==DRAG.pid)return;e.preventDefault();DRAG.y=e.clientY;dragTo(e.clientY);},{passive:false});
+document.addEventListener('pointerup',function(e){if(DRAG&&e.pointerId===DRAG.pid)dragEnd(true);});
+document.addEventListener('pointercancel',function(e){if(DRAG&&e.pointerId===DRAG.pid)dragEnd(false);});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&DRAG){dragEnd(false);return;}
+  var h=e.target.closest&&e.target.closest('.drag-h'); if(!h||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')) return;
+  var row=h.closest('[data-dragrow]'), b=row&&row.querySelector('[data-act][data-v="'+(e.key==='ArrowUp'?'-1':'1')+'"]'); if(!b||b.disabled) return;
+  e.preventDefault();
+  var kind=h.dataset.drag, key=h.dataset.key, idx=/^(pay|fmq)$/.test(kind)?String(+key+(e.key==='ArrowUp'?-1:1)):key;
+  b.click();
+  var tries=0;(function refocus(){var n=$('.drag-h[data-drag="'+kind+'"][data-key="'+idx.replace(/"/g,'\\"')+'"]');if(n&&n!==h&&document.body.contains(n)){n.focus();return;}if(n===h&&document.body.contains(h)&&tries>3){h.focus();return;}if(++tries<20)setTimeout(refocus,50);})();
+});
 ACT.datePrev=function(){D=nextParade(-1);render();};
 ACT.dateNext=function(){D=nextParade(1);render();};
 ACT.dateToday=function(){D=today();render();};
@@ -3114,9 +3212,9 @@ function rosterBlocks(own,all,blocks){
       shown+=mem.length;
       if(!mem.length&&(g==='helper'||searching)) return '';
       return '<section class="card"><div class="card-h"><div><h2>'+GROUP_LABEL[g]+'</h2><p class="card-s">'+mem.filter(function(p){return p.active!==false;}).length+' posted</p></div></div>'+
-        (mem.length?'<div class="tbl-wrap"><table><thead><tr><th>Name</th><th class="hide-sm">Rank</th><th>Status</th><th></th></tr></thead><tbody>'+mem.map(function(p,i){
-          return '<tr><td><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+'</b><span>'+esc(stripRank(p.name))+'</span></div></div></td><td class="hide-sm">'+esc(p.rank||'')+'</td><td>'+(p.active===false?'<span class="pill c-U">Not on the roll</span>':'<span class="pill c-P">Active</span>')+'</td><td><div class="acts">'+
-            (own?(RS.arrange?'<button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="-1" aria-label="Move '+esc(stripRank(p.name))+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="1" aria-label="Move '+esc(stripRank(p.name))+' down"'+(i<mem.length-1?'':' disabled')+'>'+ICON.down+'</button>'
+        (mem.length?'<div class="tbl-wrap"><table><thead><tr><th>Name</th><th class="hide-sm">Rank</th><th>Status</th><th></th></tr></thead><tbody'+(own&&RS.arrange?' data-draglist="roster" data-g="'+g+'"':'')+'>'+mem.map(function(p,i){
+          return '<tr'+(own&&RS.arrange?' data-dragrow data-key="'+esc(p.id)+'"':'')+'><td><div class="cell-person">'+avatar(p.name)+'<div><b>'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+'</b><span>'+esc(stripRank(p.name))+'</span></div></div></td><td class="hide-sm">'+esc(p.rank||'')+'</td><td>'+(p.active===false?'<span class="pill c-U">Not on the roll</span>':'<span class="pill c-P">Active</span>')+'</td><td><div class="acts">'+
+            (own?(RS.arrange?dragH('roster',p.id,stripRank(p.name))+'<button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="-1" aria-label="Move '+esc(stripRank(p.name))+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="rsMove" data-g="'+g+'" data-p="'+esc(p.id)+'" data-v="1" aria-label="Move '+esc(stripRank(p.name))+' down"'+(i<mem.length-1?'':' disabled')+'>'+ICON.down+'</button>'
               :'<button class="ibtn sm" data-act="rsEdit" data-p="'+esc(p.id)+'" aria-label="Edit '+esc(stripRank(p.name))+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="rsDrop" data-p="'+esc(p.id)+'" aria-label="Drop '+esc(stripRank(p.name))+'">'+ICON.x+'</button>'):'')+'</div></td></tr>';
         }).join('')+'</tbody></table></div>':'<p class="empty">No one posted yet.</p>')+'</section>';
     }).join('');
@@ -4419,9 +4517,9 @@ function teamList(){return Object.keys(ST.team).map(function(k){return Object.as
 function teamPanel(){
   var list=teamList();
   return '<section class="card"><div class="card-h"><div><h2>Our team</h2><p class="card-s">The people shown under "Our team" on the public website, in this order.</p></div><div class="row-btns">'+(list.length?'':'<button class="btn" data-act="tmImport">Import the 7 officers from the website</button>')+'<button class="btn primary" data-act="tmAdd">'+ICON.plus+'Add person</button></div></div>'+
-    (list.length?'<div class="tbl-wrap"><table><thead><tr><th>Person</th><th class="hide-sm">Role</th><th></th></tr></thead><tbody>'+list.map(function(t,i){var src=postImg(t.photo);
-      return '<tr><td><div class="cell-person">'+(src?'<img src="'+esc(src)+'" alt="" width="44" height="54" loading="lazy" style="width:44px;height:54px;object-fit:cover;object-position:center 25%;border-radius:10px;flex:none">':avatar(t.name))+'<div><b>'+esc(t.name)+'</b><span>'+esc(t.role||'')+'</span></div></div></td><td class="hide-sm">'+esc(t.role||'')+'</td>'+
-        '<td><div class="acts"><button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="-1" aria-label="Move '+esc(t.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="1" aria-label="Move '+esc(t.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
+    (list.length?'<div class="tbl-wrap"><table><thead><tr><th>Person</th><th class="hide-sm">Role</th><th></th></tr></thead><tbody data-draglist="team">'+list.map(function(t,i){var src=postImg(t.photo);
+      return '<tr data-dragrow data-key="'+esc(t.id)+'"><td><div class="cell-person">'+(src?'<img src="'+esc(src)+'" alt="" width="44" height="54" loading="lazy" style="width:44px;height:54px;object-fit:cover;object-position:center 25%;border-radius:10px;flex:none">':avatar(t.name))+'<div><b>'+esc(t.name)+'</b><span>'+esc(t.role||'')+'</span></div></div></td><td class="hide-sm">'+esc(t.role||'')+'</td>'+
+        '<td><div class="acts">'+dragH('team',t.id,t.name)+'<button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="-1" aria-label="Move '+esc(t.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="1" aria-label="Move '+esc(t.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
         '<button class="ibtn sm" data-act="tmEdit" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.name)+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="tmDel" data-id="'+esc(t.id)+'" aria-label="Remove '+esc(t.name)+'">'+ICON.x+'</button></div></td></tr>';}).join('')+'</tbody></table></div>'
       :'<p class="empty">No one added yet, so the website shows the seven officers from the old site. Import them to edit, reorder or remove them, or add people one by one.</p>')+'</section>';
 }
@@ -4547,11 +4645,11 @@ function payPanel(){
   var list=payMethods(), saved=Array.isArray((ST.site||{}).payMethods);
   return stepsCard()+'<section class="card"><div class="card-h"><div><h2>Payment methods</h2><p class="card-s">Parents choose one of these when they send a uniform order. After sending, they see the amount, their order number as the reference, and the QR code or instructions.</p></div><div class="row-btns"><button class="btn primary" data-act="pmAdd">'+ICON.plus+'Add payment method</button></div></div>'+
     (saved?'':'<p class="small muted">These are the starting methods. Any change you make is saved for the website.</p>')+
-    (list.length?'<div class="pm-list">'+list.map(function(m,i){var src=postImg(m.qr);
-      return '<div class="pm-row"><div class="pm-thumb">'+(src?'<img src="'+esc(src)+'" alt="" width="900" height="600" loading="lazy">':'<span>'+esc(m.kind==='cash'?'RM':m.kind==='bank'?'BANK':'PAY')+'</span>')+'</div>'+
+    (list.length?'<div class="pm-list" data-draglist="pay">'+list.map(function(m,i){var src=postImg(m.qr);
+      return '<div class="pm-row" data-dragrow data-key="'+i+'"><div class="pm-thumb">'+(src?'<img src="'+esc(src)+'" alt="" width="900" height="600" loading="lazy">':'<span>'+esc(m.kind==='cash'?'RM':m.kind==='bank'?'BANK':'PAY')+'</span>')+'</div>'+
         '<div class="pm-b"><b>'+esc(m.name)+'</b><span class="small muted">'+esc(PAY_KIND[m.kind]||'Other')+(src?' · QR code':'')+(proofNames(m)?' · proof to '+esc(proofNames(m)):'')+'</span><p class="small">'+esc(m.details||'')+'</p></div>'+
         '<div class="pm-side">'+(m.show===false?'<span class="pill c-U">Hidden</span>':'<span class="pill c-P">Shown</span>')+'<div class="acts">'+
-          '<button class="ibtn sm" data-act="pmMove" data-i="'+i+'" data-v="-1" aria-label="Move '+esc(m.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="pmMove" data-i="'+i+'" data-v="1" aria-label="Move '+esc(m.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
+          dragH('pay',i,m.name)+'<button class="ibtn sm" data-act="pmMove" data-i="'+i+'" data-v="-1" aria-label="Move '+esc(m.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="pmMove" data-i="'+i+'" data-v="1" aria-label="Move '+esc(m.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
           '<button class="ibtn sm" data-act="pmEdit" data-i="'+i+'" aria-label="Edit '+esc(m.name)+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="pmDel" data-i="'+i+'" aria-label="Remove '+esc(m.name)+'">'+ICON.x+'</button></div></div></div>';}).join('')+'</div>'
     :'<p class="empty">No payment methods. Parents will see the payment instructions from Site details instead.</p>')+'</section>';
 }
@@ -4889,12 +4987,12 @@ function editPanel(fe){
       '<label class="check"><input type="checkbox" data-fe="showSummary"'+(fe.showSummary?' checked':'')+'> After sending, show people a summary of everyone’s answers</label>'+
       '<small>The summary shows totals for choice, scale, rating and grid questions only, never names or typed answers. It updates when an officer opens the Responses tab.</small></div></section>';
   var qs=fe.questions||[], num=0;
-  html+='<div class="fm-qs">'+qs.map(function(q,i){
+  html+='<div class="fm-qs" data-draglist="fmq">'+qs.map(function(q,i){
     var sec=isBlock(q.type); if(!sec) num++;
-    return '<section class="card fm-q'+(sec?' sec':'')+'" data-q="'+i+'"><div class="fm-q-h"><span class="fm-qn">'+(sec?(q.type==='image'?ICON.image:q.type==='video'?ICON.monitor:q.type==='text'?ICON.edit:ICON.forms):num)+'</span>'+
+    return '<section class="card fm-q'+(sec?' sec':'')+'" data-q="'+i+'" data-dragrow data-key="'+i+'"><div class="fm-q-h"><span class="fm-qn">'+(sec?(q.type==='image'?ICON.image:q.type==='video'?ICON.monitor:q.type==='text'?ICON.edit:ICON.forms):num)+'</span>'+
       '<select class="input sm" data-qf="type" aria-label="Question type">'+QTYPES.map(function(t){return opt(t[0],t[1],q.type);}).join('')+'</select>'+
       (sec?'':'<label class="check fm-req"><input type="checkbox" data-qf="required"'+(q.required?' checked':'')+'> Required</label>')+
-      '<div class="acts"><button class="ibtn sm" type="button" data-act="fmQMove" data-v="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>'+ICON.up+'</button><button class="ibtn sm" type="button" data-act="fmQMove" data-v="1" aria-label="Move down"'+(i===qs.length-1?' disabled':'')+'>'+ICON.down+'</button>'+
+      '<div class="acts">'+dragH('fmq',i,q.label||('question '+(i+1)))+'<button class="ibtn sm" type="button" data-act="fmQMove" data-v="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>'+ICON.up+'</button><button class="ibtn sm" type="button" data-act="fmQMove" data-v="1" aria-label="Move down"'+(i===qs.length-1?' disabled':'')+'>'+ICON.down+'</button>'+
       '<button class="ibtn sm" type="button" data-act="fmQCopy" aria-label="Duplicate question">'+ICON.copy+'</button><button class="ibtn sm" type="button" data-act="fmQDel" aria-label="Delete question">'+ICON.x+'</button></div></div>'+
       '<label class="field"><span>'+(q.type==='section'?'Heading':q.type==='text'?'Title':q.type==='image'||q.type==='video'?'Title <i>(optional)</i>':q.type==='agree'?'What they agree to':'Question')+'</span>'+(q.type==='agree'?'<textarea class="input" rows="2" data-qf="label" maxlength="500">'+esc(q.label)+'</textarea>':'<input class="input" data-qf="label" value="'+esc(q.label)+'" maxlength="300" placeholder="'+(sec?'Health':'Question')+'">')+'</label>'+
       '<label class="field"><span>'+(q.type==='section'?'Text under the heading':q.type==='text'?'Description':q.type==='image'?'Text under the picture':q.type==='video'?'Text under the video':'Hint')+' <i>(optional)</i></span><textarea class="input fm-hint" data-qf="help" rows="'+Math.min(8,Math.max(2,String(q.help||'').split('\n').length+1))+'" maxlength="1500">'+esc(q.help||'')+'</textarea><small>Press Enter for a new line. Put **two stars** around words to make them bold.</small></label>'+fmTypePanel(q)+
@@ -5195,10 +5293,10 @@ function uniPanel(){
   return '<section class="card"><div class="card-h"><div><h2>Uniform items</h2><p class="card-s">The parts parents can order on the Uniform page of the website: prices, sizes, size charts, photos and stock.</p></div><div class="row-btns">'+(ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'Open the order page</a>':'')+
     (list.length?'<button class="btn primary" data-act="uiAdd">'+ICON.plus+'Add part</button>':'<button class="btn primary" data-act="uiImport">Load the current price list ('+UNI_DEFAULT.length+' parts)</button>')+'</div></div>'+
     (all.length?'<div class="toolbar">'+segHTML('uiSec',[['all','All'],['pj','Pre-Junior'],['jr','Junior'],['sr','Senior']],UI.sec)+'<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="uiQ" data-input="uiQ" value="'+esc(UI.q)+'" placeholder="Search parts, sizes…" aria-label="Search parts" autocomplete="off"></div></div>'+
-      '<div class="tbl-wrap"><table><thead><tr><th>Part</th><th>Price</th><th class="hide-sm">Sizes / details asked</th><th>Stock</th><th></th></tr></thead><tbody>'+list.map(function(t,i){
-      return '<tr data-uirow="'+esc((t.name+' '+(t.sizes||'')+' '+(t.ask||'')+' '+(t.note||'')).toLowerCase())+'"'+(uiMatch(t,q)?'':' hidden')+'><td><div><b>'+esc(t.name)+'</b><div class="small muted">'+(t.group==='custom'?'Customised':'General')+' · '+esc((t.sections||[]).map(function(s){return USEC[s];}).join(', ')||'No section')+(t.chart?' · size chart':'')+'</div></div></td><td class="num">'+rm(t.price)+'</td>'+
+      '<div class="tbl-wrap"><table><thead><tr><th>Part</th><th>Price</th><th class="hide-sm">Sizes / details asked</th><th>Stock</th><th></th></tr></thead><tbody data-draglist="uniform">'+list.map(function(t,i){
+      return '<tr data-dragrow data-key="'+esc(t.id)+'" data-uirow="'+esc((t.name+' '+(t.sizes||'')+' '+(t.ask||'')+' '+(t.note||'')).toLowerCase())+'"'+(uiMatch(t,q)?'':' hidden')+'><td><div><b>'+esc(t.name)+'</b><div class="small muted">'+(t.group==='custom'?'Customised':'General')+' · '+esc((t.sections||[]).map(function(s){return USEC[s];}).join(', ')||'No section')+(t.chart?' · size chart':'')+'</div></div></td><td class="num">'+rm(t.price)+'</td>'+
         '<td class="hide-sm" style="white-space:normal">'+esc([t.sizes,t.ask?('asks: '+t.ask):''].filter(Boolean).join(' · ')||'—')+'</td><td>'+(t.hidden?'<span class="pill c-U">Hidden</span>':t.available===false?'<span class="pill c-A">Out of stock</span>':'<span class="pill c-P">Available</span>')+'</td>'+
-        '<td><div class="acts"><button class="ibtn sm" data-act="uiMove" data-id="'+esc(t.id)+'" data-v="-1" aria-label="Move '+esc(t.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="uiMove" data-id="'+esc(t.id)+'" data-v="1" aria-label="Move '+esc(t.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
+        '<td><div class="acts">'+dragH('uniform',t.id,t.name)+'<button class="ibtn sm" data-act="uiMove" data-id="'+esc(t.id)+'" data-v="-1" aria-label="Move '+esc(t.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="uiMove" data-id="'+esc(t.id)+'" data-v="1" aria-label="Move '+esc(t.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
         '<button class="ibtn sm" data-act="uiEdit" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.name)+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="uiDel" data-id="'+esc(t.id)+'" aria-label="Remove '+esc(t.name)+'">'+ICON.x+'</button></div></td></tr>';}).join('')+'</tbody></table></div><p class="empty" id="uiNone"'+(list.some(function(t){return uiMatch(t,q);})?' hidden':'')+'>No parts match. Try another word or section.</p>'
     :'<p class="empty">Nothing saved here yet, so the website shows the built-in price list ('+UNI_DEFAULT.length+' parts for Pre-Junior, Junior and Senior). Load it to change prices, sizes, size charts or stock.</p>')+'</section>';
 }
@@ -5914,13 +6012,13 @@ ACT.stRoleRm=function(b){
 function rolesPanel(own){
   var list=roleList(), ranked=list.filter(function(r){return r.id!=='everyone';});
   return '<section class="card"><div class="card-h"><div><h2>Roles</h2><p class="card-s">Ranked like Discord: the highest role is at the top and the lowest at the bottom.'+(own?' Use the arrows to move a role up or down.':'')+' A role\u2019s place sets the order roles are listed in everywhere; what a login can do is everything its roles give together.</p></div>'+(own?'<button class="btn primary" data-act="rlNew">'+ICON.plus+'New role</button>':'')+'</div>'+
-    '<ul class="role-list"><li class="role-row rr-owner" style="--rc:var(--accent)"><span class="rr-pos" aria-hidden="true">'+ICON.star+'</span><span class="rr-dot" aria-hidden="true"></span><div class="rr-main"><b>Owner</b><span class="small muted">Always the highest. Has everything, including logins and the recovery key. Not a role, so it can\u2019t be moved.</span></div></li>'+list.map(function(r){
+    '<ul class="role-list"'+(own?' data-draglist="roles"':'')+'><li class="role-row rr-owner" style="--rc:var(--accent)"><span class="rr-pos" aria-hidden="true">'+ICON.star+'</span><span class="rr-dot" aria-hidden="true"></span><div class="rr-main"><b>Owner</b><span class="small muted">Always the highest. Has everything, including logins and the recovery key. Not a role, so it can\u2019t be moved.</span></div></li>'+list.map(function(r){
       var at=ranked.indexOf(r);
       var only=mkAccess([],[],[],[]); var acc={read:[],write:[],see:[],mark:[]}; roleParts(r,acc); only=mkAccess(acc.read,acc.write,acc.see,acc.mark);
       var m=membersOf(r.id);
-      return '<li class="role-row" style="--rc:'+roleHex(r.id)+'" data-role="'+esc(r.id)+'"><span class="rr-pos">'+(at<0?'<span class="sr">Always last</span>–':'<span class="sr">Place </span>'+(at+1))+'</span><span class="rr-dot" aria-hidden="true"></span><div class="rr-main"><b>'+esc(r.name)+(r.id==='everyone'?' <span class="tag grey">Always lowest</span>':'')+'</b><span class="small muted">'+(r.id==='everyone'?'Every login':plural(m.length,'login'))+' · '+esc(accessSummary(only))+'</span>'+
+      return '<li class="role-row" style="--rc:'+roleHex(r.id)+'" data-role="'+esc(r.id)+'"'+(own&&at>=0?' data-dragrow data-key="'+esc(r.id)+'"':'')+'><span class="rr-pos">'+(at<0?'<span class="sr">Always last</span>–':'<span class="sr">Place </span>'+(at+1))+'</span><span class="rr-dot" aria-hidden="true"></span><div class="rr-main"><b>'+esc(r.name)+(r.id==='everyone'?' <span class="tag grey">Always lowest</span>':'')+'</b><span class="small muted">'+(r.id==='everyone'?'Every login':plural(m.length,'login'))+' · '+esc(accessSummary(only))+'</span>'+
         (r.id!=='everyone'&&m.length?'<span class="rr-mem">'+m.slice(0,6).map(function(s){return avatar(s.name,'sm');}).join('')+(m.length>6?'<span class="small muted">+'+(m.length-6)+'</span>':'')+'</span>':'')+'</div>'+
-        (own?'<div class="rr-acts">'+(at<0?'':'<button type="button" class="ibtn sm" data-act="rlMove" data-r="'+esc(r.id)+'" data-v="-1" aria-label="Move '+esc(r.name)+' up"'+(at>0?'':' disabled')+'>'+ICON.up+'</button><button type="button" class="ibtn sm" data-act="rlMove" data-r="'+esc(r.id)+'" data-v="1" aria-label="Move '+esc(r.name)+' down"'+(at<ranked.length-1?'':' disabled')+'>'+ICON.down+'</button>')+'<button class="btn sm" data-act="rlEdit" data-r="'+esc(r.id)+'">'+ICON.edit+'Edit</button></div>':'')+'</li>';
+        (own?'<div class="rr-acts">'+(at<0?'':dragH('roles',r.id,r.name)+'<button type="button" class="ibtn sm" data-act="rlMove" data-r="'+esc(r.id)+'" data-v="-1" aria-label="Move '+esc(r.name)+' up"'+(at>0?'':' disabled')+'>'+ICON.up+'</button><button type="button" class="ibtn sm" data-act="rlMove" data-r="'+esc(r.id)+'" data-v="1" aria-label="Move '+esc(r.name)+' down"'+(at<ranked.length-1?'':' disabled')+'>'+ICON.down+'</button>')+'<button class="btn sm" data-act="rlEdit" data-r="'+esc(r.id)+'">'+ICON.edit+'Edit</button></div>':'')+'</li>';
     }).join('')+'</ul></section>';
 }
 /* Move a role one place up (-1) or down (+1). Every role is renumbered 1, 2, 3… so the places stay clean; only roles whose place changed are saved. */
@@ -5931,8 +6029,8 @@ ACT.rlMove=function(b){
   var now=new Date().toISOString(), ops=[];
   ids.forEach(function(id,k){if(ST.roles[id].order!==k+1)ops.push({path:'roles/'+id,merge:true,data:{order:k+1,updatedAt:now,updatedBy:ME.name}});});
   if(!ops.length) return;
-  var name=ST.roles[t].name;
-  Store.commit(ops).then(function(){toast(name+' moved '+(+b.dataset.v<0?'up':'down')+' to place '+(j+1));setTimeout(function(){var x=$('[data-role="'+t+'"] [data-act=rlMove][data-v="'+b.dataset.v+'"]');if(x&&!x.disabled)x.focus();else{x=$('[data-role="'+t+'"] [data-act=rlEdit]');if(x)x.focus();}},60);},function(e){toast(e.message);});
+  var name=ST.roles[t].name, mine=document.activeElement===b;
+  Store.commit(ops).then(function(){toast(name+' moved '+(+b.dataset.v<0?'up':'down')+' to place '+(j+1));if(mine)setTimeout(function(){var x=$('[data-role="'+t+'"] [data-act=rlMove][data-v="'+b.dataset.v+'"]');if(x&&!x.disabled)x.focus();else{x=$('[data-role="'+t+'"] [data-act=rlEdit]');if(x)x.focus();}},60);},function(e){toast(e.message);});
 };
 var STF={tab:'people',q:'',f:'all'};
 var DUTY_ORDER=['owner','admin','commander','leader','cs','web','uni'];
