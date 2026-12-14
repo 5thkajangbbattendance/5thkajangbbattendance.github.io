@@ -300,11 +300,8 @@ function officers(msg){var cs=(SITE.contacts||[]).filter(function(c){return c&&c
 function homeRow(){return '<div class="row"><a class="btn" href="../">Back to the website</a></div>';}
 
 function headCard(){
-  return '<section class="fhead"><div class="fband"></div><div class="fhead-b"><p class="eyebrow">Members and parents</p><h1 tabindex="-1" id="ftitle">Apply for leave</h1>'+
-    '<div class="chips"><span class="chip">'+ICON.cal+'Parade is on Saturdays</span></div>'+
-    '<ol class="how"><li>Tell us the name, the days and the reason.</li><li>An officer checks the request.</li><li>The member is marked as on leave.</li></ol>'+
-    (CFG.note?'<p class="cfgnote">'+esc(CFG.note)+'</p>':'')+
-    '<p class="reqnote"><b>*</b> means the question must be answered.</p></div></section>';
+  return '<section class="fhead"><div class="fband"></div><div class="fhead-b"><h1 tabindex="-1" id="ftitle">Apply for leave</h1>'+
+    (CFG.note?'<p class="cfgnote">'+esc(CFG.note)+'</p>':'')+'</div></section>';
 }
 function q(id,lab,body,help,req,grp){
   var star=req?' <span class="req" aria-hidden="true">*</span>':'';
@@ -319,7 +316,7 @@ function datesHTML(){
 function paintForm(){
   document.title='Apply for leave · 5th Kajang BB';
   $('#main').innerHTML=headCard()+'<form id="theForm" novalidate>'+
-    q('childName','Full name','<input class="input" id="f_childName" data-k="childName" maxlength="80" autocomplete="off" value="'+esc(A.childName)+'" aria-describedby="h_childName e_childName" aria-required="true">','The member’s name as in the BB register.',true)+
+    q('childName','Full name','<input class="input" id="f_childName" data-k="childName" maxlength="80" autocomplete="off" value="'+esc(A.childName)+'" aria-describedby="e_childName" aria-required="true">','',true)+
     q('squad','Squad','<div class="opts cols" role="radiogroup" aria-labelledby="l_squad" aria-describedby="e_squad">'+SQUADS.map(function(s){return '<label class="opt"><input type="radio" name="squad" value="'+s[0]+'"'+(A.squad===s[0]?' checked':'')+'><span>'+esc(s[1])+'</span></label>';}).join('')+'</div>','',true,true)+
     '<div class="sec"><h2>Leave</h2></div>'+
     q('dates','Which days?','<div id="dateBox">'+datesHTML()+'</div>','Pick a date, then tap Add day. Up to '+MAXD+' days.',true,true)+
