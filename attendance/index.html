@@ -1967,7 +1967,7 @@ var Fire={
     /* Keep a copy of the records on this phone: the app opens and marks with weak or no signal, and changes are sent when the signal comes back.
        Some browsers can't (e.g. private windows); the app then works online as before. The copy is wiped on Sign out. */
     this.persist=this.fs.enablePersistence({synchronizeTabs:true}).then(function(){return true;},function(e){console.warn('offline copy off:',e.code||e);return false;});
-    if(navigator.onLine===false) this.fs.disableNetwork();},
+    if(navigator.onLine===false) this.fs.disableNetwork().catch(function(){});},
   cached:function(path){return this.fs.doc(path).get({source:'cache'}).then(function(d){return d.exists?d.data():null;},function(){return null;});},
   conv:function(v){var self=this;if(isDel(v))return firebase.firestore.FieldValue.delete();if(isTS(v))return firebase.firestore.FieldValue.serverTimestamp();if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).forEach(function(k){o[k]=self.conv(v[k]);});return o;}return v;},
   sub:function(coll,cb,opts){
