@@ -1749,7 +1749,7 @@ function bbSeed(today){
   (function(){var sq=function(n){return people.filter(function(id){var q=db['people/'+id];return q.section==='members'&&q.squad===n;});},nm=function(id){return db['people/'+id].name;},nx=addDays(lastSat,7),ago=function(h){return new Date(Date.now()-h*36e5).toISOString();};
     var a=nm(sq(2)[4]).split(' '), b=nm(sq(3)[6]);
     db['leaveRequests/lv1']={childName:a.slice(1).join(' ').toUpperCase(),squad:'sq2',dates:[nx],reason:'sick',note:'Fever since Thursday.',parentName:'Sample Parent '+a[1],phone:'012-388 1001',ref:'L-SMPL1',status:'new',source:'website',createdAt:ago(5)};
-    db['leaveRequests/lv2']={childName:'Sample New Name',squad:'',dates:[nx,addDays(nx,7)],reason:'school',note:'School exam week.',parentName:'Sample Parent Lim',phone:'016-388 1002',ref:'L-SMPL2',status:'new',source:'website',createdAt:ago(2)};
+    db['leaveRequests/lv2']={childName:'Sample New Name',squad:'',dates:[nx,addDays(nx,7)],reason:'school',note:'School exam week.',ref:'L-SMPL2',status:'new',source:'website',createdAt:ago(2)};
     db['leaveRequests/lv3']={childName:b,squad:'sq3',dates:[lastSat],reason:'other',note:'Birthday party.',parentName:'Sample Parent Lee',phone:'012-388 1003',ref:'L-SMPL3',status:'declined',declineWhy:'Please come for the uniform inspection',handledBy:'Owner',handledAt:ago(30),source:'website',createdAt:ago(50)};
   })();
   db['csgroups/g1']={name:'Fun fair crew',description:'Helps at the church fun fair every year.',members:['p12','p13','p20']};
@@ -5130,14 +5130,14 @@ function lvCard(r){
     return '<li><b>'+esc(lvDay(d))+'</b>'+(off?'<span class="pill c-U">Parade off</span>':p&&(s!=='U'||st==='approved')?pill(s):'')+(st==='approved'&&p&&!off&&!mine&&s!=='E'?'<span class="lv-late">changed by hand</span>':'')+(lvLate(r,d)?'<span class="lv-late">sent late</span>':'')+'</li>';}).join('')+'</ul>';
   var acts=[];
   if(ed&&st==='new') acts.push('<button class="btn sm primary" data-act="lvApprove" data-id="'+esc(r.id)+'">'+ICON.check+'Approve</button>','<button class="btn sm" data-act="lvDecline" data-id="'+esc(r.id)+'">Decline</button>');
-  if(st!=='new') acts.push('<button class="btn sm'+(ed?'':' primary')+'" data-act="lvReply" data-id="'+esc(r.id)+'">Reply on WhatsApp</button>');
+  if(st!=='new'&&r.phone) acts.push('<button class="btn sm'+(ed?'':' primary')+'" data-act="lvReply" data-id="'+esc(r.id)+'">Reply on WhatsApp</button>');
   if(ed&&st==='approved') acts.push('<button class="btn sm ghost" data-act="lvUndo" data-id="'+esc(r.id)+'">'+ICON.undo+'Undo</button>');
   if(ed&&st==='declined') acts.push('<button class="btn sm ghost" data-act="lvReopen" data-id="'+esc(r.id)+'">Back to New</button>');
   if(ed&&st!=='approved') acts.push('<button class="btn sm ghost danger" data-act="lvDel" data-id="'+esc(r.id)+'">Delete</button>');
   return '<article class="lv-card" data-lv="'+esc(r.id)+'"><div class="lv-top"><div class="grow"><h3>'+esc(r.childName||'(no name)')+'</h3><p class="card-s">'+esc([r.squad?LV_SQ[r.squad]:'Squad not given',r.ref,fmtStamp(tsISO(r.createdAt))].filter(Boolean).join(' · '))+'</p></div><span class="pill '+LV_CLS[st]+'">'+LV_LABEL[st]+'</span></div>'+
     who+days+
     '<dl class="lv-meta"><dt>Reason</dt><dd><b>'+esc(LV_REASON[r.reason]||r.reason||'')+'</b>'+(r.note?' · '+esc(r.note):'')+'</dd>'+
-    '<dt>Parent</dt><dd>'+esc(r.parentName||'')+' · <a href="'+waLink(r.phone)+'" target="_blank" rel="noopener">'+esc(r.phone||'')+'</a></dd>'+
+    (r.parentName||r.phone?'<dt>Parent</dt><dd>'+esc(r.parentName||'')+(r.phone?(r.parentName?' · ':'')+'<a href="'+waLink(r.phone)+'" target="_blank" rel="noopener">'+esc(r.phone)+'</a>':'')+'</dd>':'')+
     (r.handledBy&&st!=='new'?'<dt>'+(st==='approved'?'Approved':'Declined')+'</dt><dd>'+esc(r.handledBy)+' · '+esc(fmtStamp(r.handledAt))+(st==='declined'&&r.declineWhy?'<br>“'+esc(r.declineWhy)+'”':'')+'</dd>':'')+'</dl>'+
     (acts.length?'<div class="row-btns lv-acts">'+acts.join('')+'</div>':'')+'</article>';
 }
@@ -5176,7 +5176,7 @@ function lvApprove(id,p0){
     var prev={}, now=new Date().toISOString(), why='Parent leave · '+(LV_REASON[r.reason]||'Other');
     use.forEach(function(d){prev[d]=markOf(d,p.id);});
     writeMarks(use.map(function(d){return {date:d,pid:p.id,s:'E',leave:id,why:why};}),[{path:'leaveRequests/'+id,merge:true,data:{status:'approved',pid:p.id,prev:prev,handledBy:ME.name,handledAt:now,declineWhy:DEL}}])
-      .then(function(){toast('Approved. '+stripRank(p.name)+' is on Leave for '+plural(use.length,'day')+'.');lvReply(id,{status:'approved',pid:p.id});},function(e){toast(e.message);});
+      .then(function(){toast('Approved. '+stripRank(p.name)+' is on Leave for '+plural(use.length,'day')+'.');if(r.phone)lvReply(id,{status:'approved',pid:p.id});},function(e){toast(e.message);});
   });
 }
 ACT.lvUndo=function(b){
@@ -5195,18 +5195,18 @@ ACT.lvUndo=function(b){
 ACT.lvDecline=function(b){
   var id=b.dataset.id, r=lvGet(id); if(!r) return;
   openModal({title:'Decline leave?',
-    html:'<p>For <b>'+esc(r.childName)+'</b>: '+esc((r.dates||[]).slice().sort().map(lvDay).join(', '))+'. Nothing is marked.</p><label class="field"><span>Reason <i>(optional, goes in the WhatsApp reply)</i></span><textarea class="input" id="lvWhy" rows="3" maxlength="200" placeholder="For example: please come for the Enrolment Service rehearsal"></textarea></label>',
+    html:'<p>For <b>'+esc(r.childName)+'</b>: '+esc((r.dates||[]).slice().sort().map(lvDay).join(', '))+'. Nothing is marked.</p><label class="field"><span>Reason <i>(optional)</i></span><textarea class="input" id="lvWhy" rows="3" maxlength="200" placeholder="For example: please come for the Enrolment Service rehearsal"></textarea></label>',
     actions:[{label:'Cancel',value:'close'},{label:'Decline',value:'go',kind:'danger'}],
     onAction:function(v,w){
       if(v!=='go') return;
       var why=$('#lvWhy',w).value.trim().slice(0,200);
-      return Store.commit([{path:'leaveRequests/'+id,merge:true,data:{status:'declined',declineWhy:why||DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Declined');setTimeout(function(){lvReply(id,{status:'declined',declineWhy:why});},0);});
+      return Store.commit([{path:'leaveRequests/'+id,merge:true,data:{status:'declined',declineWhy:why||DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Declined');if(r.phone)setTimeout(function(){lvReply(id,{status:'declined',declineWhy:why});},0);});
     }});
 };
 ACT.lvReopen=function(b){Store.commit([{path:'leaveRequests/'+b.dataset.id,merge:true,data:{status:'new',declineWhy:DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Back in New');},function(e){toast(e.message);});};
 ACT.lvDel=function(b){
   var id=b.dataset.id, r=lvGet(id); if(!r) return;
-  confirmBox('Delete this request?','<p>The leave request for <b>'+esc(r.childName)+'</b> from '+esc(r.parentName)+' is deleted for good. Use this for spam or a request sent twice.</p>','Delete','danger').then(function(ok){
+  confirmBox('Delete this request?','<p>The leave request for <b>'+esc(r.childName)+'</b>'+(r.parentName?' from '+esc(r.parentName):'')+' is deleted for good. Use this for spam or a request sent twice.</p>','Delete','danger').then(function(ok){
     if(ok) Store.commit([{path:'leaveRequests/'+id,del:true}]).then(function(){toast('Request deleted');},function(e){toast(e.message);});
   });
 };

@@ -296,7 +296,7 @@ function whenLabel(iso){var t=klToday(),n=Math.round((Date.parse(iso)-Date.parse
 /* ---------- state ---------- */
 var REASONS=[['sick','Sick or not feeling well'],['school','School (exam, class or event)'],['family','Family matter'],['church','Church activity'],['other','Something else']];
 var SQUADS=[['sq1','Squad 1'],['sq2','Squad 2'],['sq3','Squad 3'],['sq4','Squad 4'],['','Not sure']];
-var A={childName:'',squad:null,parentName:'',phone:'',reason:'',note:'',agree:false}, SEL={}, EXTRA=[], DONE=null, tried=false, fs=null;
+var A={childName:'',squad:null,reason:'',note:''}, SEL={}, EXTRA=[], DONE=null, tried=false, fs=null;
 var SITE={phone:'+60 18-368 3984',contacts:[]};
 var MAXD=8, MEKEY='bb-leave-me';
 function newRef(){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r='L-';for(var i=0;i<5;i++)r+=a[Math.floor(Math.random()*a.length)];return r;}
@@ -314,7 +314,7 @@ function homeRow(){return '<div class="row"><a class="btn" href="../">Back to th
 function headCard(){
   return '<section class="fhead"><div class="fband"></div><div class="fhead-b"><p class="eyebrow">Parents and guardians</p><h1 tabindex="-1" id="ftitle">Apply for leave</h1>'+
     '<div class="chips"><span class="chip">'+ICON.cal+'Parade is on Saturdays</span><span class="chip warn">'+ICON.clock+'Apply '+esc(cutText())+'</span></div>'+
-    '<ol class="how"><li>Tell us which Saturdays your child will miss, and why.</li><li>An officer checks your request.</li><li>Your child is marked as on leave, and we reply to you on WhatsApp.</li></ol>'+
+    '<ol class="how"><li>Tell us which Saturdays your child will miss, and why.</li><li>An officer checks your request.</li><li>Your child is marked as on leave.</li></ol>'+
     (CFG.note?'<p class="cfgnote">'+esc(CFG.note)+'</p>':'')+
     '<p class="reqnote"><b>*</b> means the question must be answered.</p></div></section>';
 }
@@ -342,10 +342,6 @@ function paintForm(){
     q('dates','Which parades will your child miss?','<div id="dateBox">'+datesHTML()+'</div>','Choose up to '+MAXD+' days.',true,true)+
     q('reason','Reason','<div class="opts" role="radiogroup" aria-labelledby="l_reason" aria-describedby="e_reason">'+REASONS.map(function(r){return '<label class="opt"><input type="radio" name="reason" value="'+r[0]+'"'+(A.reason===r[0]?' checked':'')+'><span>'+esc(r[1])+'</span></label>';}).join('')+'</div>','',true,true)+
     q('note','More details','<textarea class="input" id="f_note" data-k="note" maxlength="300" rows="3" placeholder="For example: school exam week, or a doctor’s appointment" aria-describedby="h_note e_note">'+esc(A.note)+'</textarea>','Needed if you chose “Something else”.',false)+
-    '<div class="sec"><h2>You</h2></div>'+
-    q('parentName','Parent or guardian’s name','<input class="input" id="f_parentName" data-k="parentName" maxlength="80" autocomplete="name" value="'+esc(A.parentName)+'" aria-describedby="e_parentName" aria-required="true">','',true)+
-    q('phone','WhatsApp number','<input class="input" id="f_phone" data-k="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="012-345 6789" value="'+esc(A.phone)+'" aria-describedby="h_phone e_phone" aria-required="true">','We reply here once an officer has checked your request.',true)+
-    '<div class="q" data-box="agree"><label class="opt agree"><input type="checkbox" id="f_agree"'+(A.agree?' checked':'')+' aria-describedby="e_agree" aria-required="true"><span class="q-l" id="l_agree">I am this child’s parent or guardian. <span class="req" aria-hidden="true">*</span></span></label><p class="q-e" id="e_agree" hidden></p></div>'+
     '<div class="hp" aria-hidden="true"><label>Leave this empty <input id="fWebsite" tabindex="-1" autocomplete="off"></label></div>'+
     '<div class="send"><p class="err" id="err" hidden></p><div class="send-row"><button class="btn primary" type="submit" id="sendBtn">'+ICON.send+'Send leave request</button></div>'+
     '<small>Only officers of the 5th Kajang BB can see this request.</small></div></form>';
@@ -361,7 +357,6 @@ function onInput(e){
   if(t.dataset.k) A[t.dataset.k]=t.value;
   else if(t.name==='squad') A.squad=t.value;
   else if(t.name==='reason') A.reason=t.value;
-  else if(t.id==='f_agree') A.agree=t.checked;
   else if(t.name==='day'&&e.type==='change'){
     if(t.checked&&chosen().length>=MAXD){t.checked=false;toast('You can choose up to '+MAXD+' days in one request.');return;}
     SEL[t.value]=t.checked;
@@ -383,7 +378,7 @@ function addDay(){
 
 /* ---------- checks ---------- */
 function problems(){
-  var p={}, ph=String(A.phone||'').replace(/[^\d+]/g,'');
+  var p={};
   if(!A.childName.trim()) p.childName='Please write your child’s full name.';
   else if(A.childName.trim().length<3) p.childName='Please write the full name.';
   if(A.squad==null) p.squad='Please choose a squad, or “Not sure”.';
@@ -392,14 +387,11 @@ function problems(){
   else if(ds.some(function(d){return !allowed(d);})) p.dates='It is now too late for '+ds.filter(function(d){return !allowed(d);}).map(shortDay).join(', ')+'. Untick it, or message an officer.';
   if(!A.reason) p.reason='Please choose a reason.';
   if(A.reason==='other'&&!A.note.trim()) p.note='Please tell us a little more.';
-  if(!A.parentName.trim()) p.parentName='Please write your name.';
-  if(ph.replace(/\D/g,'').length<9) p.phone='Please write a WhatsApp number we can reply to, for example 012-345 6789.';
-  if(!A.agree) p.agree='Please tick this box.';
   return p;
 }
 function checkAll(){
   var p=problems();
-  ['childName','squad','dates','reason','note','parentName','phone','agree'].forEach(function(k){
+  ['childName','squad','dates','reason','note'].forEach(function(k){
     var box=$('[data-box="'+k+'"]'), e=$('#e_'+k); if(!box||!e) return;
     box.classList.toggle('bad',!!p[k]); e.hidden=!p[k]; e.innerHTML=p[k]?ICON.alert+esc(p[k]):'';
     var inp=$('#f_'+k); if(inp) inp.setAttribute('aria-invalid',p[k]?'true':'false');
@@ -408,13 +400,13 @@ function checkAll(){
 }
 
 /* ---------- send ---------- */
-function summaryText(r){return ['Leave request '+r.ref,'Child: '+r.childName+(r.squad?' ('+label(SQUADS,r.squad)+')':''),'Dates: '+r.dates.map(shortDay).join(', '),'Reason: '+label(REASONS,r.reason)+(r.note?' · '+r.note:''),'Parent: '+r.parentName+' · '+r.phone].join('\n');}
+function summaryText(r){return ['Leave request '+r.ref,'Child: '+r.childName+(r.squad?' ('+label(SQUADS,r.squad)+')':''),'Dates: '+r.dates.map(shortDay).join(', '),'Reason: '+label(REASONS,r.reason)+(r.note?' · '+r.note:'')].join('\n');}
 function submit(){
   tried=true; var p=checkAll(), keys=Object.keys(p);
   if(keys.length){var b=$('[data-box="'+keys[0]+'"]');b.scrollIntoView({behavior:'smooth',block:'center'});var inp=$('input:not([type=hidden]),select,textarea',b);if(inp)setTimeout(function(){inp.focus({preventScroll:true});},350);toast(keys.length===1?'One question needs your attention.':keys.length+' questions need your attention.');return;}
   var r={childName:A.childName.trim().replace(/\s+/g,' ').slice(0,80),squad:A.squad||'',dates:chosen(),reason:A.reason,note:A.note.trim().slice(0,300),
-    parentName:A.parentName.trim().slice(0,80),phone:A.phone.trim().slice(0,30),ref:newRef(),status:'new',source:'website'};
-  var done=function(){DONE=r;ls(MEKEY,JSON.stringify({parentName:r.parentName,phone:r.phone,childName:r.childName,squad:r.squad}));paintDone();};
+    ref:newRef(),status:'new',source:'website'};
+  var done=function(){DONE=r;ls(MEKEY,JSON.stringify({childName:r.childName,squad:r.squad}));paintDone();};
   if($('#fWebsite').value) return done();
   var btn=$('#sendBtn'); btn.disabled=true; btn.innerHTML=ICON.send+'Sending…';
   if(!LIVE){setTimeout(done,400);return;}
@@ -428,20 +420,19 @@ function submit(){
 }
 function paintDone(){
   var r=DONE;
-  $('#main').innerHTML='<section class="ok-hero"><span class="ok-ic">'+ICON.check+'</span><div><h1 tabindex="-1" id="okH">'+(LIVE?'Leave request sent':'Preview: not sent')+'</h1><p>An officer will check it and reply to you on WhatsApp at '+esc(r.phone)+'.</p></div></section>'+
+  $('#main').innerHTML='<section class="ok-hero"><span class="ok-ic">'+ICON.check+'</span><div><h1 tabindex="-1" id="okH">'+(LIVE?'Leave request sent':'Preview: not sent')+'</h1><p>An officer will check it and mark your child as on leave.</p></div></section>'+
     '<section class="copy"><div class="copy-h"><div><span class="lbl">Your reference</span><span class="ref">'+esc(r.ref)+'</span></div><div style="text-align:right"><span class="lbl">Days</span><b>'+r.dates.length+'</b></div></div>'+
     '<div class="ans"><div><span>Child</span><b>'+esc(r.childName)+'</b></div><div><span>Squad</span><b>'+esc(label(SQUADS,r.squad))+'</b></div>'+
     '<div><span>'+(r.dates.length===1?'Day':'Days')+'</span><b>'+r.dates.map(function(d){return esc(longDay(d));}).join('\n')+'</b></div>'+
-    '<div><span>Reason</span><b>'+esc(label(REASONS,r.reason))+(r.note?'\n'+esc(r.note):'')+'</b></div>'+
-    '<div><span>Parent or guardian</span><b>'+esc(r.parentName)+' · '+esc(r.phone)+'</b></div></div></section>'+
+    '<div><span>Reason</span><b>'+esc(label(REASONS,r.reason))+(r.note?'\n'+esc(r.note):'')+'</b></div></div></section>'+
     '<div class="acts"><button class="btn primary" type="button" id="againBtn">Apply for another child</button><a class="btn" href="../">Back to the website</a></div>';
-  $('#againBtn').addEventListener('click',function(){A={childName:'',squad:null,parentName:r.parentName,phone:r.phone,reason:'',note:'',agree:false};SEL={};EXTRA=[];DONE=null;tried=false;paintForm();window.scrollTo(0,0);toast('Your details are kept. Fill in the rest for the next child.');});
+  $('#againBtn').addEventListener('click',function(){A={childName:'',squad:null,reason:'',note:''};SEL={};EXTRA=[];DONE=null;tried=false;paintForm();window.scrollTo(0,0);});
   window.scrollTo(0,0); var h=$('#okH'); if(h) h.focus({preventScroll:true});
 }
 function closedScreen(){screen('lock','Online leave is closed',(CFG.note?CFG.note+'\n\n':'')+'To apply for leave, please message an officer on WhatsApp.',officers()+homeRow());}
 function start(){
   if(CFG.open===false) return closedScreen();
-  try{var me=JSON.parse(ls(MEKEY)||'null');if(me&&typeof me==='object')['parentName','phone','childName'].forEach(function(k){if(typeof me[k]==='string')A[k]=me[k].slice(0,80);});if(me&&typeof me.squad==='string')A.squad=me.squad;}catch(e){}
+  try{var me=JSON.parse(ls(MEKEY)||'null');if(me&&typeof me==='object')if(typeof me.childName==='string')A.childName=me.childName.slice(0,80);if(me&&typeof me.squad==='string')A.squad=me.squad;}catch(e){}
   var P=new URLSearchParams(location.search), d0=P.get('date'); if(isoOK(d0)&&allowed(d0)){SEL[d0]=true;if(nextSats().indexOf(d0)<0&&missedSats().indexOf(d0)<0)EXTRA.push(d0);}
   paintForm();
 }
