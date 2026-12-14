@@ -214,6 +214,7 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
 .day small{display:block;color:var(--muted);font-size:.78rem;line-height:1.3}
 .day.past small{color:#9a3d00}
 .days-h{font-size:.84rem;font-weight:700;color:var(--muted);margin:6px 0 -4px}
+#dateBox{display:flex;flex-direction:column;gap:10px}
 .addday{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .addday .input{flex:1 1 180px;width:auto}
 .addday .btn{min-height:50px;padding:0 18px}
@@ -287,16 +288,11 @@ function cutText(){var t=fmt12(cutTime());return cutDays()===0?'by '+t+' on the 
 /* Leave for a parade already missed, to explain it (only when officers allow it): up to 14 days back. */
 function lateOK(iso){var t=klToday();return !!CFG.after&&iso<=t&&iso>=addDays(t,-14);}
 function allowed(iso){return inTime(iso)||lateOK(iso);}
-function nextSats(){var t=klToday(),s=addDays(t,(6-dow(t)+7)%7),out=[];for(var i=0;out.length<8&&i<12;i++){var d=addDays(s,7*i);if(inTime(d))out.push(d);}return out;}
-function missedSats(){if(!CFG.after)return [];var t=klToday(),s=addDays(t,-((dow(t)+1)%7)),out=[];for(var i=0;i<3;i++){var d=addDays(s,-7*i);if(!inTime(d)&&lateOK(d))out.push(d);}return out.reverse();}
-/* This Saturday's parade is still to come but it is too late to apply online. */
-function tooLateSat(){var t=klToday(),s=addDays(t,(6-dow(t)+7)%7);return !inTime(s)&&!lateOK(s)?s:'';}
 function whenLabel(iso){var t=klToday(),n=Math.round((Date.parse(iso)-Date.parse(t))/864e5);if(n===0)return 'Today';if(n===1)return 'Tomorrow';if(n<0)return n===-1?'Yesterday · missed':'Missed';if(n<7)return 'This '+DAYS[dow(iso)];if(n<14)return 'Next week';return 'In '+Math.floor(n/7)+' weeks';}
 
 /* ---------- state ---------- */
-var REASONS=[['sick','Sick or not feeling well'],['school','School (exam, class or event)'],['family','Family matter'],['church','Church activity'],['other','Something else']];
 var SQUADS=[['sq1','Squad 1'],['sq2','Squad 2'],['sq3','Squad 3'],['sq4','Squad 4'],['','Not sure']];
-var A={childName:'',squad:null,reason:'',note:''}, SEL={}, EXTRA=[], DONE=null, tried=false, fs=null;
+var A={childName:'',squad:null,reason:''}, SEL={}, DONE=null, tried=false, fs=null;
 var SITE={phone:'+60 18-368 3984',contacts:[]};
 var MAXD=8, MEKEY='bb-leave-me';
 function newRef(){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r='L-';for(var i=0;i<5;i++)r+=a[Math.floor(Math.random()*a.length)];return r;}
@@ -314,7 +310,7 @@ function homeRow(){return '<div class="row"><a class="btn" href="../">Back to th
 function headCard(){
   return '<section class="fhead"><div class="fband"></div><div class="fhead-b"><p class="eyebrow">Parents and guardians</p><h1 tabindex="-1" id="ftitle">Apply for leave</h1>'+
     '<div class="chips"><span class="chip">'+ICON.cal+'Parade is on Saturdays</span><span class="chip warn">'+ICON.clock+'Apply '+esc(cutText())+'</span></div>'+
-    '<ol class="how"><li>Tell us which Saturdays your child will miss, and why.</li><li>An officer checks your request.</li><li>Your child is marked as on leave.</li></ol>'+
+    '<ol class="how"><li>Tell us which days your child will miss, and why.</li><li>An officer checks your request.</li><li>Your child is marked as on leave.</li></ol>'+
     (CFG.note?'<p class="cfgnote">'+esc(CFG.note)+'</p>':'')+
     '<p class="reqnote"><b>*</b> means the question must be answered.</p></div></section>';
 }
@@ -324,13 +320,9 @@ function q(id,lab,body,help,req,grp){
 }
 function dayChip(d,past){return '<label class="day'+(past?' past':'')+'"><input type="checkbox" name="day" value="'+d+'"'+(SEL[d]?' checked':'')+'><span><b>'+esc(shortDay(d))+'</b><small>'+esc(past?'Missed · explain':whenLabel(d))+'</small></span></label>';}
 function datesHTML(){
-  var nx=nextSats(), ms=missedSats(), shown=nx.concat(ms), extra=EXTRA.filter(function(d){return shown.indexOf(d)<0;}).sort(), late=tooLateSat(), t=klToday();
-  var min=CFG.after?addDays(t,-14):t, max=addDays(t,180);
-  return (late?'<p class="late">'+ICON.alert+'<span>It is too late to apply online for <b>'+esc(longDay(late))+'</b>. Please message an officer on WhatsApp instead.</span></p>':'')+
-    (nx.length?'<div class="days" role="group" aria-labelledby="l_dates">'+nx.map(function(d){return dayChip(d,false);}).join('')+'</div>':'')+
-    (ms.length?'<p class="days-h">Already missed? Tell us why</p><div class="days" role="group" aria-label="Parades already missed">'+ms.map(function(d){return dayChip(d,true);}).join('')+'</div>':'')+
-    (extra.length?'<p class="days-h">Other days you added</p><div class="days" role="group" aria-label="Other days">'+extra.map(function(d){return dayChip(d,d<t||!inTime(d));}).join('')+'</div>':'')+
-    '<p class="days-h">Another day (for example a camp or BB Sunday)</p><div class="addday"><input class="input" type="date" id="f_other" min="'+min+'" max="'+max+'" aria-label="Another day"><button class="btn" type="button" id="addDay">'+ICON.plus+'Add day</button></div>';
+  var ds=chosen(), t=klToday(), min=CFG.after?addDays(t,-14):t, max=addDays(t,180);
+  return (ds.length?'<div class="days" role="group" aria-labelledby="l_dates">'+ds.map(function(d){return dayChip(d,d<t||!inTime(d));}).join('')+'</div>':'<p class="days-h">No days added yet.</p>')+
+    '<div class="addday"><input class="input" type="date" id="f_other" min="'+min+'" max="'+max+'" aria-label="Pick a day"><button class="btn" type="button" id="addDay">'+ICON.plus+'Add day</button></div>';
 }
 function paintForm(){
   document.title='Apply for leave · 5th Kajang BB';
@@ -339,9 +331,8 @@ function paintForm(){
     q('childName','Child’s full name','<input class="input" id="f_childName" data-k="childName" maxlength="80" autocomplete="off" value="'+esc(A.childName)+'" aria-describedby="h_childName e_childName" aria-required="true">','As in the BB register, so we mark the right boy.',true)+
     q('squad','Squad','<div class="opts cols" role="radiogroup" aria-labelledby="l_squad" aria-describedby="e_squad">'+SQUADS.map(function(s){return '<label class="opt"><input type="radio" name="squad" value="'+s[0]+'"'+(A.squad===s[0]?' checked':'')+'><span>'+esc(s[1])+'</span></label>';}).join('')+'</div>','',true,true)+
     '<div class="sec"><h2>Leave</h2></div>'+
-    q('dates','Which parades will your child miss?','<div id="dateBox">'+datesHTML()+'</div>','Choose up to '+MAXD+' days.',true,true)+
-    q('reason','Reason','<div class="opts" role="radiogroup" aria-labelledby="l_reason" aria-describedby="e_reason">'+REASONS.map(function(r){return '<label class="opt"><input type="radio" name="reason" value="'+r[0]+'"'+(A.reason===r[0]?' checked':'')+'><span>'+esc(r[1])+'</span></label>';}).join('')+'</div>','',true,true)+
-    q('note','More details','<textarea class="input" id="f_note" data-k="note" maxlength="300" rows="3" placeholder="For example: school exam week, or a doctor’s appointment" aria-describedby="h_note e_note">'+esc(A.note)+'</textarea>','Needed if you chose “Something else”.',false)+
+    q('dates','Which days will your child miss?','<div id="dateBox">'+datesHTML()+'</div>','Pick a date, then tap Add day. Up to '+MAXD+' days.',true,true)+
+    q('reason','Reason','<textarea class="input" id="f_reason" data-k="reason" maxlength="300" rows="3" placeholder="For example: school exam, not feeling well, family trip" aria-describedby="e_reason" aria-required="true">'+esc(A.reason)+'</textarea>','',true)+
     '<div class="hp" aria-hidden="true"><label>Leave this empty <input id="fWebsite" tabindex="-1" autocomplete="off"></label></div>'+
     '<div class="send"><p class="err" id="err" hidden></p><div class="send-row"><button class="btn primary" type="submit" id="sendBtn">'+ICON.send+'Send leave request</button></div>'+
     '<small>Only officers of the 5th Kajang BB can see this request.</small></div></form>';
@@ -356,10 +347,8 @@ function onInput(e){
   var t=e.target;
   if(t.dataset.k) A[t.dataset.k]=t.value;
   else if(t.name==='squad') A.squad=t.value;
-  else if(t.name==='reason') A.reason=t.value;
   else if(t.name==='day'&&e.type==='change'){
-    if(t.checked&&chosen().length>=MAXD){t.checked=false;toast('You can choose up to '+MAXD+' days in one request.');return;}
-    SEL[t.value]=t.checked;
+    if(!t.checked){delete SEL[t.value];paintDates();}
   }
   if(tried) checkAll();
 }
@@ -372,7 +361,7 @@ function addDay(){
   if(d>addDays(t,180)){toast('Choose a day in the next 6 months.');return;}
   if(SEL[d]){toast(shortDay(d)+' is already chosen.');return;}
   if(chosen().length>=MAXD){toast('You can choose up to '+MAXD+' days in one request.');return;}
-  SEL[d]=true; if(EXTRA.indexOf(d)<0) EXTRA.push(d);
+  SEL[d]=true;
   inp.value=''; paintDates(); if(tried) checkAll(); toast('Added '+shortDay(d));
 }
 
@@ -383,15 +372,14 @@ function problems(){
   else if(A.childName.trim().length<3) p.childName='Please write the full name.';
   if(A.squad==null) p.squad='Please choose a squad, or “Not sure”.';
   var ds=chosen();
-  if(!ds.length) p.dates='Please choose at least one day.';
+  if(!ds.length) p.dates='Please add at least one day.';
   else if(ds.some(function(d){return !allowed(d);})) p.dates='It is now too late for '+ds.filter(function(d){return !allowed(d);}).map(shortDay).join(', ')+'. Untick it, or message an officer.';
-  if(!A.reason) p.reason='Please choose a reason.';
-  if(A.reason==='other'&&!A.note.trim()) p.note='Please tell us a little more.';
+  if(!A.reason.trim()) p.reason='Please tell us why.';
   return p;
 }
 function checkAll(){
   var p=problems();
-  ['childName','squad','dates','reason','note'].forEach(function(k){
+  ['childName','squad','dates','reason'].forEach(function(k){
     var box=$('[data-box="'+k+'"]'), e=$('#e_'+k); if(!box||!e) return;
     box.classList.toggle('bad',!!p[k]); e.hidden=!p[k]; e.innerHTML=p[k]?ICON.alert+esc(p[k]):'';
     var inp=$('#f_'+k); if(inp) inp.setAttribute('aria-invalid',p[k]?'true':'false');
@@ -400,11 +388,11 @@ function checkAll(){
 }
 
 /* ---------- send ---------- */
-function summaryText(r){return ['Leave request '+r.ref,'Child: '+r.childName+(r.squad?' ('+label(SQUADS,r.squad)+')':''),'Dates: '+r.dates.map(shortDay).join(', '),'Reason: '+label(REASONS,r.reason)+(r.note?' · '+r.note:'')].join('\n');}
+function summaryText(r){return ['Leave request '+r.ref,'Child: '+r.childName+(r.squad?' ('+label(SQUADS,r.squad)+')':''),'Dates: '+r.dates.map(shortDay).join(', '),'Reason: '+r.reason].join('\n');}
 function submit(){
   tried=true; var p=checkAll(), keys=Object.keys(p);
   if(keys.length){var b=$('[data-box="'+keys[0]+'"]');b.scrollIntoView({behavior:'smooth',block:'center'});var inp=$('input:not([type=hidden]),select,textarea',b);if(inp)setTimeout(function(){inp.focus({preventScroll:true});},350);toast(keys.length===1?'One question needs your attention.':keys.length+' questions need your attention.');return;}
-  var r={childName:A.childName.trim().replace(/\s+/g,' ').slice(0,80),squad:A.squad||'',dates:chosen(),reason:A.reason,note:A.note.trim().slice(0,300),
+  var r={childName:A.childName.trim().replace(/\s+/g,' ').slice(0,80),squad:A.squad||'',dates:chosen(),reason:A.reason.trim().slice(0,300),
     ref:newRef(),status:'new',source:'website'};
   var done=function(){DONE=r;ls(MEKEY,JSON.stringify({childName:r.childName,squad:r.squad}));paintDone();};
   if($('#fWebsite').value) return done();
@@ -424,16 +412,16 @@ function paintDone(){
     '<section class="copy"><div class="copy-h"><div><span class="lbl">Your reference</span><span class="ref">'+esc(r.ref)+'</span></div><div style="text-align:right"><span class="lbl">Days</span><b>'+r.dates.length+'</b></div></div>'+
     '<div class="ans"><div><span>Child</span><b>'+esc(r.childName)+'</b></div><div><span>Squad</span><b>'+esc(label(SQUADS,r.squad))+'</b></div>'+
     '<div><span>'+(r.dates.length===1?'Day':'Days')+'</span><b>'+r.dates.map(function(d){return esc(longDay(d));}).join('\n')+'</b></div>'+
-    '<div><span>Reason</span><b>'+esc(label(REASONS,r.reason))+(r.note?'\n'+esc(r.note):'')+'</b></div></div></section>'+
+    '<div><span>Reason</span><b>'+esc(r.reason)+'</b></div></div></section>'+
     '<div class="acts"><button class="btn primary" type="button" id="againBtn">Apply for another child</button><a class="btn" href="../">Back to the website</a></div>';
-  $('#againBtn').addEventListener('click',function(){A={childName:'',squad:null,reason:'',note:''};SEL={};EXTRA=[];DONE=null;tried=false;paintForm();window.scrollTo(0,0);});
+  $('#againBtn').addEventListener('click',function(){A={childName:'',squad:null,reason:''};SEL={};DONE=null;tried=false;paintForm();window.scrollTo(0,0);});
   window.scrollTo(0,0); var h=$('#okH'); if(h) h.focus({preventScroll:true});
 }
 function closedScreen(){screen('lock','Online leave is closed',(CFG.note?CFG.note+'\n\n':'')+'To apply for leave, please message an officer on WhatsApp.',officers()+homeRow());}
 function start(){
   if(CFG.open===false) return closedScreen();
   try{var me=JSON.parse(ls(MEKEY)||'null');if(me&&typeof me==='object')if(typeof me.childName==='string')A.childName=me.childName.slice(0,80);if(me&&typeof me.squad==='string')A.squad=me.squad;}catch(e){}
-  var P=new URLSearchParams(location.search), d0=P.get('date'); if(isoOK(d0)&&allowed(d0)){SEL[d0]=true;if(nextSats().indexOf(d0)<0&&missedSats().indexOf(d0)<0)EXTRA.push(d0);}
+  var P=new URLSearchParams(location.search), d0=P.get('date'); if(isoOK(d0)&&allowed(d0)){SEL[d0]=true;}
   paintForm();
 }
 

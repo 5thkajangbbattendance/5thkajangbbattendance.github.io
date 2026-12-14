@@ -17,4 +17,4 @@ Applies to `site.html` (built to `index.html`), `notices.html`, `form.html`, `un
   - Errors next to the field.
   - A line saying what the details are used for.
 - **Receipt:** print-first. Brigade Blue header band with a gold rule, an Atkinson order number and total, and status badges with words.
-- **Leave page (`/leave/`):** the same layout as the forms page: a cover card with "Parade is on Saturdays", the cut-off in amber and three numbered steps, then question cards. Saturdays are tick-box tiles in a two-column grid (date in bold, "This Saturday" / "Next week" / "In 3 weeks" underneath); a missed parade has amber small text. When it is too late for this Saturday, an amber note says to WhatsApp an officer.
+- **Leave page (`/leave/`):** the same layout as the forms page: a cover card with "Parade is on Saturdays", the cut-off in amber and three numbered steps, then question cards: child, squad, days, reason. The parent picks each day with a date picker and **Add day**; added days show as ticked tiles in a two-column grid (date in bold, "Tomorrow" / "Next week" underneath; untick to remove). The reason is one text box.

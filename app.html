@@ -1748,7 +1748,7 @@ function bbSeed(today){
   db['enquiries/q2']={parentName:'Sample Parent Lee',phone:'016-222 3344',email:'parent@example.com',childName:'',age:'11',school:'',message:'',status:'contacted',source:'website',createdAt:new Date(Date.now()-3*864e5).toISOString(),handledBy:'Owner',handledAt:new Date(Date.now()-2*864e5).toISOString()};
   (function(){var sq=function(n){return people.filter(function(id){var q=db['people/'+id];return q.section==='members'&&q.squad===n;});},nm=function(id){return db['people/'+id].name;},nx=addDays(lastSat,7),ago=function(h){return new Date(Date.now()-h*36e5).toISOString();};
     var a=nm(sq(2)[4]).split(' '), b=nm(sq(3)[6]);
-    db['leaveRequests/lv1']={childName:a.slice(1).join(' ').toUpperCase(),squad:'sq2',dates:[nx],reason:'sick',note:'Fever since Thursday.',parentName:'Sample Parent '+a[1],phone:'012-388 1001',ref:'L-SMPL1',status:'new',source:'website',createdAt:ago(5)};
+    db['leaveRequests/lv1']={childName:a.slice(1).join(' ').toUpperCase(),squad:'sq2',dates:[nx],reason:'Sick, fever since Thursday',parentName:'Sample Parent '+a[1],phone:'012-388 1001',ref:'L-SMPL1',status:'new',source:'website',createdAt:ago(5)};
     db['leaveRequests/lv2']={childName:'Sample New Name',squad:'',dates:[nx,addDays(nx,7)],reason:'school',note:'School exam week.',ref:'L-SMPL2',status:'new',source:'website',createdAt:ago(2)};
     db['leaveRequests/lv3']={childName:b,squad:'sq3',dates:[lastSat],reason:'other',note:'Birthday party.',parentName:'Sample Parent Lee',phone:'012-388 1003',ref:'L-SMPL3',status:'declined',declineWhy:'Please come for the uniform inspection',handledBy:'Owner',handledAt:ago(30),source:'website',createdAt:ago(50)};
   })();
@@ -5094,7 +5094,7 @@ function noticeLeave(m){
   var fresh=lvNewIds(m);
   if(seenLv){fresh.filter(function(k){return seenLv.indexOf(k)<0;}).forEach(function(k){
     var r=m[k]; toast('New leave request for '+(r.childName||'a member'));
-    try{if(window.Notification&&Notification.permission==='granted')new Notification('New leave request: '+(r.childName||''),{body:[(r.dates||[]).map(lvDay).join(', '),LV_REASON[r.reason]||''].filter(Boolean).join(' · '),icon:ROOT+'bb-crest.png'});}catch(x){}
+    try{if(window.Notification&&Notification.permission==='granted')new Notification('New leave request: '+(r.childName||''),{body:[(r.dates||[]).map(lvDay).join(', '),cut(LV_REASON[r.reason]||r.reason||'',60)].filter(Boolean).join(' · '),icon:ROOT+'bb-crest.png'});}catch(x){}
   });}
   seenLv=fresh;
 }
@@ -5173,7 +5173,7 @@ function lvApprove(id,p0){
     (marked.length?'<p>Already marked: '+esc(marked.map(function(d){return lvDay(d)+' ('+STATUS[markOf(d,p.id)]+')';}).join(', '))+'. '+(marked.length===1?'It is':'They are')+' changed to Leave.</p>':'')+
     (off.length?'<p>'+esc(off.map(lvDay).join(', '))+' '+(off.length===1?'is a parade-off day':'are parade-off days')+', so '+(off.length===1?'it is':'they are')+' left alone.</p>':''),'Approve').then(function(ok){
     if(!ok) return;
-    var prev={}, now=new Date().toISOString(), why='Parent leave · '+(LV_REASON[r.reason]||'Other');
+    var prev={}, now=new Date().toISOString(), why='Parent leave · '+cut(LV_REASON[r.reason]||r.reason||'Other',60);
     use.forEach(function(d){prev[d]=markOf(d,p.id);});
     writeMarks(use.map(function(d){return {date:d,pid:p.id,s:'E',leave:id,why:why};}),[{path:'leaveRequests/'+id,merge:true,data:{status:'approved',pid:p.id,prev:prev,handledBy:ME.name,handledAt:now,declineWhy:DEL}}])
       .then(function(){toast('Approved. '+stripRank(p.name)+' is on Leave for '+plural(use.length,'day')+'.');if(r.phone)lvReply(id,{status:'approved',pid:p.id});},function(e){toast(e.message);});

@@ -216,7 +216,7 @@ service cloud.firestore {
         && request.resource.data.childName is string && request.resource.data.childName.size() > 0 && request.resource.data.childName.size() <= 80
         && request.resource.data.squad in ['sq1', 'sq2', 'sq3', 'sq4', '']
         && okDays(request.resource.data.dates)
-        && request.resource.data.reason in ['sick', 'school', 'family', 'church', 'other']
+        && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && request.resource.data.reason.size() <= 300
         && shortText(request.resource.data, 'note', 300)
         && shortText(request.resource.data, 'parentName', 80) && shortText(request.resource.data, 'phone', 30)
         && request.resource.data.ref is string && request.resource.data.ref.size() <= 12
