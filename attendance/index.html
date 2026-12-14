@@ -2062,7 +2062,7 @@ function signOutSafely(){
 }
 function signOutWarn(){
   var go=function(){return Auth.signOut().then(function(){location.reload();});};
-  return confirmBox('Changes not sent yet','<p>'+(NET.n?plural(NET.n,'change')+' made on this phone '+(NET.n===1?'has':'have'):'Some changes made on this phone have')+' not reached the server yet'+(NET.on?'':', because you are offline')+'. If you sign out now, '+(NET.n===1?'it':'they')+' will be lost.</p><p>Wait until you are online and the header no longer says “Offline” or “Sending…”, then sign out.</p>','Sign out and lose them','danger').then(function(ok){if(!ok)return false;return go();});
+  return confirmBox('Changes not sent yet','<p>'+(NET.n?plural(NET.n,'change')+' made on this phone '+(NET.n===1?'has':'have'):'Some changes made on this phone have')+' not reached the server yet'+(NET.on?'':', because you are offline')+'. If you sign out now, '+(NET.n===1?'it':'they')+' will be lost.</p><p>Wait until you are online and the header no longer says “Offline” or “Sending…”, then sign out.</p>','Sign out and lose '+(NET.n===1?'it':'them'),'danger').then(function(ok){if(!ok)return false;return go();});
 }
 
 /* ---------- Install as an app ----------
