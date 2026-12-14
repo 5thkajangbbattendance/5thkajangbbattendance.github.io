@@ -5062,10 +5062,6 @@ var LV_LABEL={new:'New',approved:'Approved',declined:'Declined'}, LV_CLS={new:'c
 var LV_SQ={sq1:'Squad 1',sq2:'Squad 2',sq3:'Squad 3',sq4:'Squad 4'};
 function lvCfg(){return Object.assign({open:true,cutDays:0,cutTime:'12:00',after:false,show:true,note:''},ST.leaveCfg||{});}
 function lvLink(){try{return new URL((ROOT||'../')+'leave/',location.href).href;}catch(e){return 'leave/';}}
-function lvCutText(c){var t=/^\d\d:\d\d$/.test(c.cutTime||'')?c.cutTime:'12:00',h=+t.slice(0,2),m=t.slice(3),tt=(h%12||12)+(m==='00'?'':':'+m)+(h<12?' am':h===12&&m==='00'?' noon':' pm'),d=+c.cutDays||0;
-  return 'by '+tt+(d===1?' the day before':d===2?' two days before':' on the day');}
-function lvDeadline(d){var c=lvCfg(),t=/^\d\d:\d\d$/.test(c.cutTime||'')?c.cutTime:'12:00';return Date.parse(addDays(d,-(+c.cutDays===1||+c.cutDays===2?+c.cutDays:0))+'T'+t+':00+08:00');}
-function lvLate(r,d){var t=Date.parse(tsISO(r.createdAt));return !isNaN(t)&&t>lvDeadline(d);}
 var LV_DF=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 function lvDay(d){return LV_DF.format(isoUTC(d))+(d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'');}
 /* Name matching: the same words in any order, or one name inside the other ("Tan Jun Hao" finds "Ethan Tan Jun Hao"). */
@@ -5104,12 +5100,12 @@ VIEWS.leave=function(){
   var all=lvList(), c=lvCfg(), ed=canEdit('leave'), n=function(s){return all.filter(function(r){return (r.status||'new')===s;}).length;};
   var sat=lvNextSat(), onSat=all.filter(function(r){return r.status==='approved'&&(r.dates||[]).indexOf(sat)>=0;}).length;
   var right=ed?'<button class="btn" data-act="lvSettings">'+ICON.edit+'Settings</button>':'';
-  view.innerHTML=head('Leave requests','Parents apply on the website. Approving marks the child as on Leave for those days.',right)+
+  view.innerHTML=head('Leave requests','Members and parents apply on the website. Approving marks the member as on Leave for those days.',right)+
     '<div class="kpis">'+kpi('leave','New',String(n('new')),'Waiting for an officer',n('new')>0)+kpi('dates','On leave',String(onSat),lvDay(sat)+(sat===today()?' (today)':''))+kpi('check','Approved',String(n('approved')),'All time')+kpi('x','Declined',String(n('declined')),'All time')+'</div>'+
     (ST.leaveErr?'<div class="notice">'+ICON.alert+'<div><b>The database rules need updating</b>Parent leave needs the newest firestore.rules. Paste it into Firebase console → Firestore Database → Rules and press Publish. Until then parents see “Online leave is not open yet”.</div></div>':'')+
     (c.open===false?'<div class="notice">'+ICON.alert+'<div><b>Online leave is closed</b>Parents who open the leave page are asked to WhatsApp an officer instead.'+(ed?' <button class="btn sm" data-act="lvReopenForm" style="margin-top:8px">Open it again</button>':'')+'</div></div>':'')+
     (window.Notification&&Notification.permission!=='granted'&&Notification.permission!=='denied'?'<div class="notice">'+ICON.alert+'<div><b>Get an alert on this device</b>Show a pop-up when a new leave request arrives while Parade HQ is open. <button class="btn sm" data-act="eqAlerts" style="margin-top:8px">Turn on alerts</button></div></div>':'')+
-    '<section class="card lv-share"><div class="grow"><h2>The leave form</h2><p class="card-s">'+(c.open===false?'Closed. ':'Parents apply '+esc(lvCutText(c))+(c.after?', and can explain a parade they missed':'')+'. ')+(c.show===false?'Not linked on the website.':'Linked on the website under Joining.')+'</p><p class="lv-url">'+esc(lvLink())+'</p></div>'+
+    '<section class="card lv-share"><div class="grow"><h2>The leave form</h2><p class="card-s">'+(c.open===false?'Closed. ':'Open: members and parents can apply any time. ')+(c.show===false?'Not linked on the website.':'Linked on the website under Joining.')+'</p><p class="lv-url">'+esc(lvLink())+'</p></div>'+
       '<div class="row-btns"><button class="btn sm" data-act="lvCopy">'+ICON.copy+'Copy link</button><a class="btn sm" href="https://wa.me/?text='+encodeURIComponent('Can’t come for BB on Saturday? Parents can apply for leave here: '+lvLink())+'" target="_blank" rel="noopener">'+ICON.share+'Share on WhatsApp</a></div></section>'+
     '<section class="card"><div class="card-h lv-bar">'+segHTML('lvF',[['new','New'+(n('new')?' ('+n('new')+')':'')],['approved','Approved'],['declined','Declined'],['all','All']],LV.f)+
       '<label class="searchbox lv-q">'+ICON.search+'<input class="input" type="search" data-input="lvQ" placeholder="Search child, parent or ref" aria-label="Search leave requests" value="'+esc(LV.q)+'"></label></div>'+
@@ -5128,7 +5124,7 @@ function lvCard(r){
     :'<div class="lv-who warn">'+ICON.alert+'<div class="grow"><b>'+(r.pid?'That member is no longer in the roll':'Which boy is this?')+'</b><small>'+(lvCands(r).length?'More than one name is close. Choose the right one.':'No name in the roll matches.')+'</small></div>'+(ed&&st==='new'?'<button class="btn sm" data-act="lvPick" data-id="'+esc(r.id)+'">Choose</button>':'')+'</div>';
   var days='<ul class="lv-days">'+dates.map(function(d){
     var off=paradeStatus(d)==='off', s=p?markOf(d,p.id):'U', rec=p?markRec(d,p.id):null, mine=rec&&rec.leave===r.id;
-    return '<li><b>'+esc(lvDay(d))+'</b>'+(off?'<span class="pill c-U">Parade off</span>':p&&(s!=='U'||st==='approved')?pill(s):'')+(st==='approved'&&p&&!off&&!mine&&s!=='E'?'<span class="lv-late">changed by hand</span>':'')+(lvLate(r,d)?'<span class="lv-late">sent late</span>':'')+'</li>';}).join('')+'</ul>';
+    return '<li><b>'+esc(lvDay(d))+'</b>'+(off?'<span class="pill c-U">Parade off</span>':p&&(s!=='U'||st==='approved')?pill(s):'')+(st==='approved'&&p&&!off&&!mine&&s!=='E'?'<span class="lv-late">changed by hand</span>':'')+'</li>';}).join('')+'</ul>';
   var acts=[];
   if(ed&&st==='new') acts.push('<button class="btn sm primary" data-act="lvApprove" data-id="'+esc(r.id)+'">'+ICON.check+'Approve</button>','<button class="btn sm" data-act="lvDecline" data-id="'+esc(r.id)+'">Decline</button>');
   if(st!=='new'&&r.phone) acts.push('<button class="btn sm'+(ed?'':' primary')+'" data-act="lvReply" data-id="'+esc(r.id)+'">Reply on WhatsApp</button>');
@@ -5228,19 +5224,15 @@ function lvReply(id,over){
 }
 ACT.lvReply=function(b){lvReply(b.dataset.id);};
 ACT.lvSettings=function(){
-  var c=lvCfg(), t=/^\d\d:\d\d$/.test(c.cutTime||'')?c.cutTime:'12:00';
+  var c=lvCfg();
   openModal({title:'Leave form settings',
-    html:'<div class="lv-set"><label class="check"><input type="checkbox" id="lsOpen"'+(c.open!==false?' checked':'')+'><span><b>Parents can apply online</b><small>When off, the leave page asks parents to WhatsApp an officer.</small></span></label>'+
-      '<div class="grid2"><label class="field"><span>Last day to apply</span><select class="input" id="lsDays">'+[[0,'On the parade day'],[1,'The day before'],[2,'Two days before']].map(function(o){return '<option value="'+o[0]+'"'+((+c.cutDays||0)===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'+
-      '<label class="field"><span>By this time</span><input class="input" type="time" id="lsTime" value="'+t+'"></label></div>'+
-      '<label class="check"><input type="checkbox" id="lsAfter"'+(c.after?' checked':'')+'><span><b>Parents can explain a parade already missed</b><small>Up to 14 days back. You still approve or decline each one.</small></span></label>'+
-      '<label class="check"><input type="checkbox" id="lsShow"'+(c.show!==false?' checked':'')+'><span><b>Show “Apply for leave” on the website</b><small>Under Joining, and at the bottom of every page. The link works either way.</small></span></label>'+
+    html:'<div class="lv-set"><label class="check"><input type="checkbox" id="lsOpen"'+(c.open!==false?' checked':'')+'><span><b>Parents can apply online</b><small>When off, the leave page asks people to WhatsApp an officer.</small></span></label>'+
+            '<label class="check"><input type="checkbox" id="lsShow"'+(c.show!==false?' checked':'')+'><span><b>Show “Apply for leave” on the website</b><small>Under Joining, and at the bottom of every page. The link works either way.</small></span></label>'+
       '<label class="field"><span>Message on the leave form <i>(optional)</i></span><textarea class="input" id="lsNote" rows="3" maxlength="300" placeholder="For example: For leave longer than a month, please talk to the Captain.">'+esc(c.note||'')+'</textarea></label></div>',
     actions:[{label:'Cancel',value:'close'},{label:'Save',value:'save',kind:'primary'}],
     onAction:function(v,w){
       if(v!=='save') return;
-      var tm=$('#lsTime',w).value; if(!/^\d\d:\d\d$/.test(tm)) throw new Error('Choose a time, for example 12:00 pm.');
-      var d={open:$('#lsOpen',w).checked,cutDays:+$('#lsDays',w).value,cutTime:tm,after:$('#lsAfter',w).checked,show:$('#lsShow',w).checked,note:$('#lsNote',w).value.trim().slice(0,300),updatedAt:new Date().toISOString(),updatedBy:ME.name};
+      var d={open:$('#lsOpen',w).checked,show:$('#lsShow',w).checked,note:$('#lsNote',w).value.trim().slice(0,300),updatedAt:new Date().toISOString(),updatedBy:ME.name};
       return Store.commit([{path:'config/leave',data:d}]).then(function(){toast('Leave form settings saved');});
     }});
 };
