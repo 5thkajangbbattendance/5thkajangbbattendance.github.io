@@ -2354,15 +2354,27 @@ function dpKey(e){
   else return;
   e.preventDefault(); DP.focus=d; DP.view=d.slice(0,7); dpPaint(); dpPlace(); dpFocus();
 }
-/* Open on click or tap (not the browser's picker); Enter, Space or Alt+Down open it from the keyboard. Typing a date still works on computers. */
+/* Open on click or tap (not the browser's picker); Enter, Space or Alt+Down open it from the keyboard. Typing a date still works on computers.
+   A mouse opens it on press. A finger opens it on the tap's click, after the finger lifts: opening on touch-down let the lift land on the
+   calendar that had just popped up under the finger (pressing a day or the month title), and made scrolling past a date box open it. */
+var dpTouch=false;
 document.addEventListener('pointerdown',function(e){
+  dpTouch=!!(e.pointerType&&e.pointerType!=='mouse');
+  if(DP&&dpTouch&&e.target===DP.bg) return;   /* the backdrop closes on the click instead, so the tap can't fall through to the page */
   if(DP&&!DP.el.contains(e.target)&&e.target!==DP.inp){dpClose(true);}
-  if(!dpIsDate(e.target)) return;
+  if(!dpIsDate(e.target)||dpTouch) return;
   e.preventDefault();
   if(DP&&DP.inp===e.target){dpClose(true);return;}
   dpOpen(e.target);
 },true);
-document.addEventListener('click',function(e){if(dpIsDate(e.target))e.preventDefault();},true);
+document.addEventListener('click',function(e){
+  if(DP&&e.target===DP.bg){e.preventDefault();e.stopPropagation();dpClose(true);return;}
+  if(!dpIsDate(e.target)) return;
+  e.preventDefault();
+  if(!dpTouch) return;
+  if(DP&&DP.inp===e.target){dpClose(true);return;}
+  dpOpen(e.target);
+},true);
 document.addEventListener('keydown',function(e){
   if(!dpIsDate(e.target)) return;
   if(e.key==='Enter'||e.key===' '||e.key==='F4'||(e.altKey&&e.key==='ArrowDown')){e.preventDefault();e.stopPropagation();dpOpen(e.target);}
