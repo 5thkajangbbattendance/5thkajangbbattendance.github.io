@@ -4,6 +4,7 @@
 //   uniform/index.html     uniform order    (from uniform.html)
 //   form/index.html        public form      (from form.html)
 //   notices/index.html     notice board     (from notices.html)
+//   leave/index.html       parent leave     (from leave.html)
 // Run after editing site.html, app.html or uniform.html:  node build.js
 'use strict';
 const fs = require('node:fs');
@@ -62,10 +63,10 @@ const uni = fs.readFileSync(path.join(__dirname, 'uniform.html'), 'utf8').replac
 fs.mkdirSync(path.join(__dirname, 'uniform'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'uniform', 'index.html'),
   shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png"><script>window.BB_ROOT="../"</script>' + sdk(['app', 'firestore'], '../'), uni, 'uniform.html', '#0b1736', { path: 'uniform/' }));
-for (const [src, dir, robots, share] of [['form.html', 'form', true, {}], ['notices.html', 'notices', false, { path: 'notices/' }]]) {
+for (const [src, dir, robots, share] of [['form.html', 'form', true, {}], ['notices.html', 'notices', false, { path: 'notices/' }], ['leave.html', 'leave', false, { path: 'leave/' }]]) {
   const page = fs.readFileSync(path.join(__dirname, src), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
   fs.mkdirSync(path.join(__dirname, dir), { recursive: true });
   fs.writeFileSync(path.join(__dirname, dir, 'index.html'),
     shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + sdk(['app', 'firestore'], '../'), page, src, '#0b1736', share));
 }
-console.log('Wrote index.html, attendance/ (with manifest and sw.js), uniform/, form/ and notices/');
+console.log('Wrote index.html, attendance/ (with manifest and sw.js), uniform/, form/, notices/ and leave/');

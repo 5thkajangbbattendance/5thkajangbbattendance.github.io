@@ -28,6 +28,7 @@ Parade HQ then:
 |---|---|---|
 | **Attendance**, per group: Officers, Primers, Helper, Squad 1–4 | None · See · Mark | **See**: the group on Home, Members (squads), Staff Attendance (officers, primers, helper) and Calendar. **Mark**: also take attendance for it on open parades. |
 | **Run parades** | Change | Open, dismiss and reopen parades, parade-off days, Set Marks, and correcting marks after dismissal. Includes marking every group. |
+| **Leave requests** | See · Change | Leave that parents apply for on the website (`/leave/`). Change: approve (marks the boy as Leave), decline, and the leave form settings. Approving also needs Mark for the boy's group (Run parades covers every group). Roles made before this was added do not have it: give it on the Staff › Roles page. |
 | **Reports & year record** | See | Report and Year Record pages, Excel and print. Includes seeing every group. |
 | **Roster & members data** | See · Change | Roster, Members Data, register |
 | **Change record** | See | Who changed which mark, and when |

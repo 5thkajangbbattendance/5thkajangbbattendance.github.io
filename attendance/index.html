@@ -1602,6 +1602,38 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .inst-steps{margin:0 0 12px;padding-left:1.3em;display:grid;gap:10px}
 .inst-ic{display:inline-grid;place-items:center;vertical-align:-5px;width:26px;height:26px;border-radius:7px;background:var(--surface-2);color:var(--accent-text)}
 .inst-ic svg{width:16px;height:16px}
+/* Leave requests */
+.lv-share{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px}
+@media (max-width:700px){.lv-share{grid-template-columns:minmax(0,1fr)}}
+.lv-share .row-btns{justify-content:flex-start}
+.lv-acts .btn.danger{color:var(--a)}
+.lv-share h2{font-size:1.05rem}
+.lv-url{font-size:.84rem;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}
+.lv-bar{flex-wrap:wrap;gap:10px}
+.lv-q{flex:1 1 220px;max-width:340px}
+.lv-list{display:grid;gap:12px}
+.lv-card{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.lv-top{display:flex;gap:12px;align-items:flex-start}
+.lv-top h3{font-size:1.05rem;margin:0;overflow-wrap:anywhere}
+.lv-who{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:.9rem}
+.lv-who b{display:block;overflow-wrap:anywhere}.lv-who small{display:block;color:var(--muted);font-size:.8rem}
+.lv-who.warn{background:var(--l-bg);color:var(--l);border:1px solid var(--l-bd)}.lv-who.warn small{color:inherit}
+.lv-who > svg{width:20px;height:20px;flex:none}
+.lv-flag{display:flex;align-items:center;gap:6px;font-size:.84rem;color:var(--l);margin:-4px 0 0}.lv-flag svg{width:16px;height:16px}
+.lv-days{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.lv-days li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;font-size:.88rem;font-variant-numeric:tabular-nums}
+.lv-late{font-size:.74rem;font-weight:700;color:var(--l)}
+.lv-meta{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.9rem;margin:0}
+.lv-meta dt{color:var(--muted)}.lv-meta dd{margin:0;overflow-wrap:anywhere}
+.lv-acts{flex-wrap:wrap}
+.lv-pick{display:grid;gap:6px;max-height:min(50vh,420px);overflow:auto;margin-top:10px;padding:2px}
+.lv-pick button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink);min-height:52px}
+.lv-pick button:hover,.lv-pick button:focus-visible{border-color:var(--accent-text);background:var(--accent-soft)}
+.lv-pick b{display:block}.lv-pick small{display:block;color:var(--muted);font-size:.8rem}
+.lv-wa{margin-top:10px;width:100%}
+.lv-set{display:flex;flex-direction:column;gap:14px}
+.lv-set .check{align-items:flex-start}.lv-set .check input{margin-top:2px;flex:none}
+.lv-set .check b{display:block;font-weight:600}.lv-set .check small{display:block;color:var(--muted);font-size:.8rem}
 </style>
 
 <a class="skip" href="#view">Skip to content</a>
@@ -1715,6 +1747,12 @@ function bbSeed(today){
   db['orders/o2']={round:'r1',payMethod:'Cash',kind:'new',section:'pj',childName:'Sample New Boy',squad:'',age:'7',parentName:'Sample Parent Lim',phone:'016-555 0101',notes:'Can collect on Saturday.',items:[{id:'pj-tee',name:'Pre Junior Brigade Tee',size:'XS',detail:'',qty:2,price:39.6},{id:'cap',name:'Field Service Cap',size:'',detail:'S',qty:1,price:13.75}],total:92.95,ref:'U-P2D8W',status:'paid',source:'website',createdAt:new Date(Date.now()-2*864e5).toISOString(),handledBy:'Owner',handledAt:new Date(Date.now()-864e5).toISOString()};
   db['enquiries/q1']={parentName:'Sample Parent Tan',phone:'012-345 6789',email:'',childName:'Sample Child',age:'8',school:'SJK(C) Yu Hua',message:'Is there a uniform fee for new members?',status:'new',source:'website',createdAt:new Date(Date.now()-5400e3).toISOString()};
   db['enquiries/q2']={parentName:'Sample Parent Lee',phone:'016-222 3344',email:'parent@example.com',childName:'',age:'11',school:'',message:'',status:'contacted',source:'website',createdAt:new Date(Date.now()-3*864e5).toISOString(),handledBy:'Owner',handledAt:new Date(Date.now()-2*864e5).toISOString()};
+  (function(){var sq=function(n){return people.filter(function(id){var q=db['people/'+id];return q.section==='members'&&q.squad===n;});},nm=function(id){return db['people/'+id].name;},nx=addDays(lastSat,7),ago=function(h){return new Date(Date.now()-h*36e5).toISOString();};
+    var a=nm(sq(2)[4]).split(' '), b=nm(sq(3)[6]);
+    db['leaveRequests/lv1']={childName:a.slice(1).join(' ').toUpperCase(),squad:'sq2',dates:[nx],reason:'sick',note:'Fever since Thursday.',parentName:'Sample Parent '+a[1],phone:'012-388 1001',ref:'L-SMPL1',status:'new',source:'website',createdAt:ago(5)};
+    db['leaveRequests/lv2']={childName:'Sample New Name',squad:'',dates:[nx,addDays(nx,7)],reason:'school',note:'School exam week.',parentName:'Sample Parent Lim',phone:'016-388 1002',ref:'L-SMPL2',status:'new',source:'website',createdAt:ago(2)};
+    db['leaveRequests/lv3']={childName:b,squad:'sq3',dates:[lastSat],reason:'other',note:'Birthday party.',parentName:'Sample Parent Lee',phone:'012-388 1003',ref:'L-SMPL3',status:'declined',declineWhy:'Please come for the uniform inspection',handledBy:'Owner',handledAt:ago(30),source:'website',createdAt:ago(50)};
+  })();
   db['csgroups/g1']={name:'Fun fair crew',description:'Helps at the church fun fair every year.',members:['p12','p13','p20']};
   var fq=function(id,type,label,o){return Object.assign({id:id,type:type,label:label,help:'',required:false,options:[]},o||{});};
   var nowIso=new Date().toISOString();
@@ -1802,6 +1840,7 @@ ICON.website=I+'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 
 ICON.unisetup=I+'<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 ICON.orders=I+'<path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>';
 ICON.enquiries=I+'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>';
+ICON.leave=I+'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9 15.5h6"/></svg>';
 ICON.sun=I+'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 ICON.moon=I+'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 ICON.monitor=I+'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
@@ -1823,6 +1862,7 @@ var PAGES=[
   {id:'desk',label:'Staff Attendance',short:'Attendance',who:['owner','admin','commander']},
   {id:'members',label:'Members',short:'Members',who:['owner','admin','leader']},
   {id:'set',label:'Set Marks',short:'Set',who:['owner','admin']},
+  {id:'leave',label:'Leave requests',short:'Leave',who:['owner','admin']},
   {id:'duty',label:'Duty roster',short:'Duty',who:['owner','admin','commander','leader']},
   {id:'report',label:'Report',short:'Report',who:['owner','admin']},
   {id:'year',label:'Year Record',short:'Year',who:['owner','admin']},
@@ -1972,7 +2012,7 @@ var Fire={
   conv:function(v){var self=this;if(isDel(v))return firebase.firestore.FieldValue.delete();if(isTS(v))return firebase.firestore.FieldValue.serverTimestamp();if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).forEach(function(k){o[k]=self.conv(v[k]);});return o;}return v;},
   sub:function(coll,cb,opts){
     var q=this.fs.collection(coll); if(opts&&opts.order) q=q.orderBy(opts.order,'desc'); if(opts&&opts.limit) q=q.limit(opts.limit);
-    return q.onSnapshot(function(snap){var m={};snap.forEach(function(d){m[d.id]=d.data();});cb(m);},function(e){console.warn('read '+coll,e.code);cb({});});
+    return q.onSnapshot(function(snap){var m={};snap.forEach(function(d){m[d.id]=d.data();});cb(m);},function(e){console.warn('read '+coll,e.code);if(opts&&opts.err)opts.err(e);cb({});});
   },
   subDoc:function(path,cb){return this.fs.doc(path).onSnapshot(function(d){cb(d.exists?d.data():null);},function(e){console.warn('read '+path,e.code);cb(null);});},
   get:function(path){return this.fs.doc(path).get().then(function(d){return d.exists?d.data():null;}).catch(function(e){throw friendly(e);});},
@@ -2118,7 +2158,7 @@ var Auth={
 };
 
 /* ---------- state ---------- */
-var ST={badgeCfg:{},duties:{},activity:{},actCfg:null,roles:{},org:{},people:{},parades:{},staff:{},register:{},services:{},csgroups:{},cshours:{},changes:[],posts:{},enquiries:{},site:{},team:{},orders:{},uniformItems:{},uniCfg:null,rounds:{},forms:{},notices:{},responses:{},recentResp:{}};
+var ST={leave:{},leaveCfg:null,leaveErr:'',badgeCfg:{},duties:{},activity:{},actCfg:null,roles:{},org:{},people:{},parades:{},staff:{},register:{},services:{},csgroups:{},cshours:{},changes:[],posts:{},enquiries:{},site:{},team:{},orders:{},uniformItems:{},uniCfg:null,rounds:{},forms:{},notices:{},responses:{},recentResp:{}};
 var ME=null, D=today(), ready=false, got={}, unsubs=[], pendingRender=false, VIEWS={};
 /* ---------- roles & permissions ----------
    A login's access is {read,write,see,mark}: the areas it can see and change, and the attendance groups it can see and mark.
@@ -2127,6 +2167,7 @@ var ME=null, D=today(), ready=false, got={}, unsubs=[], pendingRender=false, VIE
 var GKEYS=['officers','primers','helper','sq1','sq2','sq3','sq4'];
 var AREAS=[
   {id:'run',label:'Run parades',help:'Open, dismiss and reopen parades, parade-off days, Set Marks, and correct marks after dismissal. Includes marking every group.',levels:['change']},
+  {id:'leave',label:'Leave requests',help:'Leave that parents apply for on the website. Change: approve (marks the child as on Leave), decline, and the leave form settings.',levels:['see','change']},
   {id:'reports',label:'Reports & year record',help:'Report and Year Record pages, Excel and print. Includes seeing every group.',levels:['see']},
   {id:'roster',label:'Roster & members data',help:'Roster, Members Data and the register.',levels:['see','change']},
   {id:'promo',label:'Promotion',help:'The Promotion page. See: ranks, sections by age and past promotions. Change: promote ranks and move members up a BB section.',levels:['see','change']},
@@ -2144,7 +2185,7 @@ var AREAS=[
   {id:'activity',label:'Activity log',help:'Every change made in Parade HQ: who made it, when, and what changed.',levels:['see']}
 ];
 var LEVEL_LABEL={see:'See',change:'Change',import:'Change + import',manage:'Manage',mark:'Mark'};
-var ALL_AREAS=['run','reports','roster','promo','badges','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity'];
+var ALL_AREAS=['run','leave','reports','roster','promo','badges','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity'];
 var ROLE_COLORS=['blue','green','amber','red','purple','teal','pink','grey'];
 function uniqSort(a){return a.filter(function(x,i){return a.indexOf(x)===i;}).sort();}
 var SEE_ONLY=['reports','changes','staff','activity'];
@@ -2197,6 +2238,7 @@ var PAGE_OK={
   desk:function(){return ['officers','primers','helper'].some(sees);},
   members:function(){return ['sq1','sq2','sq3','sq4'].some(sees);},
   set:function(){return canEdit('run');},
+  leave:function(){return can('leave');},
   duty:function(){return seesAny()||canEdit('run');},
   report:function(){return can('reports');}, year:function(){return can('reports');},
   changes:function(){return can('changes');},
@@ -2215,7 +2257,7 @@ function canSee(id){var f=PAGE_OK[id];return !!(ME&&f&&f());}
 function fullView(){return GKEYS.every(sees);}
 function startPage(){
   if(fullView()) return 'command';
-  var pref=['desk','members','command','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','data','badges','duty','report','year','changes','activity','inventory','staff'];
+  var pref=['desk','members','command','leave','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','data','badges','duty','report','year','changes','activity','inventory','staff'];
   for(var i=0;i<pref.length;i++) if(canSee(pref[i])) return pref[i];
   return 'none';
 }
@@ -2270,6 +2312,10 @@ function startSubs(){
     unsubs.push(Store.sub('team',function(m){ST.team=m;onData('team');}));
   }
   if(can('enquiries')) unsubs.push(Store.sub('enquiries',function(m){noticeEnquiries(m);ST.enquiries=m;onData('enquiries');paintBadges();}));
+  if(can('leave')){
+    unsubs.push(Store.sub('leaveRequests',function(m){noticeLeave(m);ST.leave=m;onData('leave');paintBadges();},{order:'createdAt',limit:300,err:function(e){ST.leaveErr=e.code||'error';}}));
+    unsubs.push(Store.subDoc('config/leave',function(v){ST.leaveCfg=v||null;onData('leaveCfg');}));
+  }
   if(can('notices')){
     unsubs.push(Store.sub('forms',function(m){ST.forms=m;onData('forms');paintBadges();}));
     unsubs.push(Store.sub('formResponses',function(m){noticeResponses(m);ST.recentResp=m;onData('recentResp');paintBadges();},{order:'createdAt',limit:100}));
@@ -2328,7 +2374,7 @@ function canMark(p,date){
   var st=paradeStatus(date); if(st==='off') return false; if(canEdit('run')) return true; if(st==='dismissed') return false;
   return marks(groupOf(p));
 }
-function writeMarks(entries){
+function writeMarks(entries,extra){
   var ops=[], byDate={}, now=new Date().toISOString(), n=0;
   entries.forEach(function(e){
     var prev=markOf(e.date,e.pid), cur=markRec(e.date,e.pid)||{}; if(prev===e.s&&(!e.set||cur.set===e.set)) return;
@@ -2337,13 +2383,15 @@ function writeMarks(entries){
     var rec={s:e.s,at:now,by:ME.uid,byName:ME.name};
     if(e.set){rec.set=e.set;rec.prev=e.prev!==undefined?e.prev:prev;rec.setAt=e.setAt||now;rec.setBy=e.setBy||ME.name;if(e.note)rec.note=String(e.note).slice(0,120);}
     else ['set','prev','setAt','setBy','note'].forEach(function(k){if(k in cur)rec[k]=DEL;});   /* a mark changed by hand is no longer part of a Set Marks */
+    if(e.leave){rec.leave=e.leave;if(e.why)rec.why=String(e.why).slice(0,80);}   /* marked by an approved leave request (Undo looks for this) */
+    else ['leave','why'].forEach(function(k){if(k in cur)rec[k]=DEL;});
     byDate[e.date].marks[e.pid]=rec;
     ops.push({path:'changes/'+uid()+n,data:{date:e.date,pid:e.pid,name:p.name,group:p.section?GROUP_LABEL[groupOf(p)]:'',from:prev,to:e.s,at:now,by:ME.uid,byName:ME.name}});
     n++;
   });
-  if(!n) return Promise.resolve(0);
+  if(!n&&!(extra&&extra.length)) return Promise.resolve(0);
   Object.keys(byDate).forEach(function(d){ops.unshift({path:'parades/'+d,merge:true,data:byDate[d]});});
-  return Store.commit(ops).then(function(){return n;});
+  return Store.commit(ops.concat(extra||[])).then(function(){return n;});
 }
 function buildIndex(np){
   var idx={officers:[],primers:[],helper:[],sq1:[],sq2:[],sq3:[],sq4:[]};
@@ -2546,8 +2594,8 @@ function lastSaturday(){var b=(dowOf(today())+1)%7;return addDays(today(),-b);}
 
 /* ---------- navigation ---------- */
 var currentPage='', BNAV=[];
-var NAV_GROUPS=[['Parade',['command','desk','members','set','duty']],['Records',['report','year','dates','changes','activity']],['Company',['roster','promo','data','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
-var BNAV_PRIORITY=['command','members','desk','report','year','dates','cs','set','duty','changes','activity','roster','promo','data','badges','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
+var NAV_GROUPS=[['Parade',['command','desk','members','set','leave','duty']],['Records',['report','year','dates','changes','activity']],['Company',['roster','promo','data','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
+var BNAV_PRIORITY=['command','members','desk','report','year','dates','cs','set','leave','duty','changes','activity','roster','promo','data','badges','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
 function pageOf(id){return PAGES.filter(function(p){return p.id===id;})[0];}
 function dutyLine(){return roleLine(ME);}
 var seenEnq=null;
@@ -2583,7 +2631,7 @@ function noticeOrders(m){
   seenOrd=fresh;
 }
 function paintBadges(){
-  var counts={enquiries:can('enquiries')?newEnquiries().length:0,orders:can('orders')?newOrders().length:0,forms:can('notices')?newResponses().length:0}, hidden=0;
+  var counts={leave:can('leave')?lvNewIds().length:0,enquiries:can('enquiries')?newEnquiries().length:0,orders:can('orders')?newOrders().length:0,forms:can('notices')?newResponses().length:0}, hidden=0;
   Object.keys(counts).forEach(function(pg){var n=counts[pg];if(BNAV.indexOf(pg)<0)hidden+=n;
     $$('#sideNav a[data-page="'+pg+'"],#bnav [data-page="'+pg+'"]').forEach(function(a){var b=a.querySelector('.nbadge');if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('span');b.className='nbadge';a.appendChild(b);}b.textContent=n;b.setAttribute('aria-label',n+' new');});});
   var more=$('#bnav [data-page="__more"]'); if(more){var mb=more.querySelector('.nbadge');if(hidden){if(!mb){mb=document.createElement('span');mb.className='nbadge';more.appendChild(mb);}mb.textContent=hidden;}else if(mb)mb.remove();}
@@ -2646,11 +2694,11 @@ document.addEventListener('keydown',function(e){if(e.key!=='/'||e.ctrlKey||e.met
 /* ---------- view-only pages ----------
    A login with See but not Change on a page's area gets the page without its editing controls. Only buttons that look,
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
-var PAGE_AREA={roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
+var PAGE_AREA={leave:'leave',roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
 var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','bgPickBadge','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
-  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge']
+  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy']
   .forEach(function(k){RO_ACT[k]=1;});
-var RO_ON={bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
+var RO_ON={lvQ:1,bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
 function viewOnly(){var a=pageArea();return !!(ME&&a&&!canEdit(a));}
 /* Controls on a view-only page that belong to another area this login can change (Orders: opening rounds, photo storage). */
@@ -3044,7 +3092,7 @@ function lockNote(){
 }
 function rowHTML(p){
   var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id);
-  var sub=[p.rank||SECTION_LABEL[p.section]]; if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
+  var sub=[p.rank||SECTION_LABEL[p.section]]; if(rec&&rec.s==='E'&&rec.why) sub.push(rec.why); if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
   return '<li class="row s-'+s+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub">'+esc(sub.join(' · '))+'</div></div>'+pill(s)+
     '<div class="marks" role="group" aria-label="Mark '+esc(stripRank(p.name))+'">'+MARKS.map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
     '<button type="button" class="mk clr" data-act="mark" data-p="'+esc(p.id)+'" data-s="U" aria-label="Clear mark for '+esc(stripRank(p.name))+'"'+(ok&&s!=='U'?'':' disabled')+'>'+ICON.x+'</button></div></li>';
@@ -5005,6 +5053,197 @@ ACT.eqOpen=function(b){
     }});
 };
 
+/* ---------- Leave requests: parents apply on the website (leave/), officers approve here ----------
+   Approving marks the boy as Leave (E) on those days, with the request's id on each mark, so Undo can put back
+   exactly the marks it changed. A mark changed by hand afterwards loses that id and is left alone. */
+var LV={f:'new',q:''};
+var LV_REASON={sick:'Sick',school:'School',family:'Family matter',church:'Church activity',other:'Other'};
+var LV_LABEL={new:'New',approved:'Approved',declined:'Declined'}, LV_CLS={new:'c-L',approved:'c-E',declined:'c-U'};
+var LV_SQ={sq1:'Squad 1',sq2:'Squad 2',sq3:'Squad 3',sq4:'Squad 4'};
+function lvCfg(){return Object.assign({open:true,cutDays:0,cutTime:'12:00',after:false,show:true,note:''},ST.leaveCfg||{});}
+function lvLink(){try{return new URL((ROOT||'../')+'leave/',location.href).href;}catch(e){return 'leave/';}}
+function lvCutText(c){var t=/^\d\d:\d\d$/.test(c.cutTime||'')?c.cutTime:'12:00',h=+t.slice(0,2),m=t.slice(3),tt=(h%12||12)+(m==='00'?'':':'+m)+(h<12?' am':h===12&&m==='00'?' noon':' pm'),d=+c.cutDays||0;
+  return 'by '+tt+(d===1?' the day before':d===2?' two days before':' on the day');}
+function lvDeadline(d){var c=lvCfg(),t=/^\d\d:\d\d$/.test(c.cutTime||'')?c.cutTime:'12:00';return Date.parse(addDays(d,-(+c.cutDays===1||+c.cutDays===2?+c.cutDays:0))+'T'+t+':00+08:00');}
+function lvLate(r,d){var t=Date.parse(tsISO(r.createdAt));return !isNaN(t)&&t>lvDeadline(d);}
+var LV_DF=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+function lvDay(d){return LV_DF.format(isoUTC(d))+(d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'');}
+/* Name matching: the same words in any order, or one name inside the other ("Tan Jun Hao" finds "Ethan Tan Jun Hao"). */
+function lvKey(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+function lvToks(s){return lvKey(s).split(' ').filter(function(w){return w.length>1&&!/^(bin|binti|bt|bte|al|ap|so|do)$/.test(w);});}
+function lvScore(r,p){
+  var a=lvToks(r.childName), b=lvToks(stripRank(p.name)); if(!a.length||!b.length) return 0;
+  var hit=a.filter(function(w){return b.indexOf(w)>=0;}).length, s;
+  if(lvKey(r.childName)===lvKey(stripRank(p.name))) s=100; else if(hit===a.length&&hit===b.length) s=90;
+  else if(hit===a.length||hit===b.length) s=60+hit; else if(hit>=2) s=30+hit; else return 0;
+  return s+(r.squad&&groupOf(p)===r.squad?5:0);
+}
+function lvCands(r){return roll().map(function(p){return {p:p,s:lvScore(r,p)};}).filter(function(x){return x.s>0;}).sort(function(a,b){return b.s-a.s;});}
+/* The boy a request is for: the one an officer chose, or a single clear match. */
+function lvWho(r){
+  if(r.pid&&ST.people[r.pid]) return Object.assign({id:r.pid},ST.people[r.pid]);
+  if(r.pid) return null;
+  var c=lvCands(r); if(!c.length||c[0].s<60||(c[1]&&c[1].s===c[0].s)) return null; return c[0].p;
+}
+/* A login that sees only some groups sees only requests for boys in them. */
+function lvSees(r){if(fullView()||!seesAny())return true;var p=lvWho(r);if(p)return sees(groupOf(p));return r.squad?sees(r.squad):false;}
+function lvGet(id){var r=(ST.leave||{})[id];return r?Object.assign({id:id},r):null;}
+function lvList(){return Object.keys(ST.leave||{}).map(lvGet).filter(lvSees).sort(function(a,b){return tsISO(b.createdAt).localeCompare(tsISO(a.createdAt));});}
+var seenLv=null;
+function lvNewIds(m){var o=m||ST.leave||{};return Object.keys(o).filter(function(k){return (o[k].status||'new')==='new'&&lvSees(Object.assign({id:k},o[k]));});}
+function noticeLeave(m){
+  var fresh=lvNewIds(m);
+  if(seenLv){fresh.filter(function(k){return seenLv.indexOf(k)<0;}).forEach(function(k){
+    var r=m[k]; toast('New leave request for '+(r.childName||'a member'));
+    try{if(window.Notification&&Notification.permission==='granted')new Notification('New leave request: '+(r.childName||''),{body:[(r.dates||[]).map(lvDay).join(', '),LV_REASON[r.reason]||''].filter(Boolean).join(' · '),icon:ROOT+'bb-crest.png'});}catch(x){}
+  });}
+  seenLv=fresh;
+}
+function lvNextSat(){var t=today();return addDays(t,(6-dowOf(t)+7)%7);}
+VIEWS.leave=function(){
+  var all=lvList(), c=lvCfg(), ed=canEdit('leave'), n=function(s){return all.filter(function(r){return (r.status||'new')===s;}).length;};
+  var sat=lvNextSat(), onSat=all.filter(function(r){return r.status==='approved'&&(r.dates||[]).indexOf(sat)>=0;}).length;
+  var right=ed?'<button class="btn" data-act="lvSettings">'+ICON.edit+'Settings</button>':'';
+  view.innerHTML=head('Leave requests','Parents apply on the website. Approving marks the child as on Leave for those days.',right)+
+    '<div class="kpis">'+kpi('leave','New',String(n('new')),'Waiting for an officer',n('new')>0)+kpi('dates','On leave',String(onSat),lvDay(sat)+(sat===today()?' (today)':''))+kpi('check','Approved',String(n('approved')),'All time')+kpi('x','Declined',String(n('declined')),'All time')+'</div>'+
+    (ST.leaveErr?'<div class="notice">'+ICON.alert+'<div><b>The database rules need updating</b>Parent leave needs the newest firestore.rules. Paste it into Firebase console → Firestore Database → Rules and press Publish. Until then parents see “Online leave is not open yet”.</div></div>':'')+
+    (c.open===false?'<div class="notice">'+ICON.alert+'<div><b>Online leave is closed</b>Parents who open the leave page are asked to WhatsApp an officer instead.'+(ed?' <button class="btn sm" data-act="lvReopenForm" style="margin-top:8px">Open it again</button>':'')+'</div></div>':'')+
+    (window.Notification&&Notification.permission!=='granted'&&Notification.permission!=='denied'?'<div class="notice">'+ICON.alert+'<div><b>Get an alert on this device</b>Show a pop-up when a new leave request arrives while Parade HQ is open. <button class="btn sm" data-act="eqAlerts" style="margin-top:8px">Turn on alerts</button></div></div>':'')+
+    '<section class="card lv-share"><div class="grow"><h2>The leave form</h2><p class="card-s">'+(c.open===false?'Closed. ':'Parents apply '+esc(lvCutText(c))+(c.after?', and can explain a parade they missed':'')+'. ')+(c.show===false?'Not linked on the website.':'Linked on the website under Joining.')+'</p><p class="lv-url">'+esc(lvLink())+'</p></div>'+
+      '<div class="row-btns"><button class="btn sm" data-act="lvCopy">'+ICON.copy+'Copy link</button><a class="btn sm" href="https://wa.me/?text='+encodeURIComponent('Can’t come for BB on Saturday? Parents can apply for leave here: '+lvLink())+'" target="_blank" rel="noopener">'+ICON.share+'Share on WhatsApp</a></div></section>'+
+    '<section class="card"><div class="card-h lv-bar">'+segHTML('lvF',[['new','New'+(n('new')?' ('+n('new')+')':'')],['approved','Approved'],['declined','Declined'],['all','All']],LV.f)+
+      '<label class="searchbox lv-q">'+ICON.search+'<input class="input" type="search" data-input="lvQ" placeholder="Search child, parent or ref" aria-label="Search leave requests" value="'+esc(LV.q)+'"></label></div>'+
+      '<div id="lvList" class="lv-list">'+lvItems(all)+'</div></section>';
+};
+function lvShown(all){var q=LV.q.trim().toLowerCase();return all.filter(function(r){return (LV.f==='all'||(r.status||'new')===LV.f)&&(!q||[r.childName,r.parentName,r.phone,r.ref,(lvWho(r)||{}).name].join(' ').toLowerCase().indexOf(q)>=0);});}
+function lvItems(all){
+  var list=lvShown(all);
+  if(!list.length) return '<p class="empty">'+(LV.q.trim()?'No request matches “'+esc(LV.q.trim())+'”.':LV.f==='new'?'No new leave requests.':LV.f==='all'?'No leave requests yet. When a parent applies on the website, it appears here.':'Nothing here.')+(LV.f!=='all'&&all.length?' <button type="button" class="btn sm" data-act="lvF" data-v="all">Show all requests</button>':'')+'</p>';
+  return list.map(lvCard).join('');
+}
+function lvCard(r){
+  var st=r.status||'new', p=lvWho(r), ed=canEdit('leave'), picked=!!(r.pid&&p), dates=(r.dates||[]).slice().sort();
+  var who=p?'<div class="lv-who">'+avatar(p.name)+'<div class="grow"><b>'+esc(dispName(p))+'</b><small>'+esc(GROUP_LABEL[groupOf(p)]+' · '+(picked?'chosen by an officer':'matched by name'))+'</small></div>'+(ed&&st==='new'?'<button class="btn sm ghost" data-act="lvPick" data-id="'+esc(r.id)+'">Change</button>':'')+'</div>'+
+      (r.squad&&groupOf(p)!==r.squad?'<p class="lv-flag">'+ICON.alert+'The parent chose '+esc(LV_SQ[r.squad])+'.</p>':'')
+    :'<div class="lv-who warn">'+ICON.alert+'<div class="grow"><b>'+(r.pid?'That member is no longer in the roll':'Which boy is this?')+'</b><small>'+(lvCands(r).length?'More than one name is close. Choose the right one.':'No name in the roll matches.')+'</small></div>'+(ed&&st==='new'?'<button class="btn sm" data-act="lvPick" data-id="'+esc(r.id)+'">Choose</button>':'')+'</div>';
+  var days='<ul class="lv-days">'+dates.map(function(d){
+    var off=paradeStatus(d)==='off', s=p?markOf(d,p.id):'U', rec=p?markRec(d,p.id):null, mine=rec&&rec.leave===r.id;
+    return '<li><b>'+esc(lvDay(d))+'</b>'+(off?'<span class="pill c-U">Parade off</span>':p&&(s!=='U'||st==='approved')?pill(s):'')+(st==='approved'&&p&&!off&&!mine&&s!=='E'?'<span class="lv-late">changed by hand</span>':'')+(lvLate(r,d)?'<span class="lv-late">sent late</span>':'')+'</li>';}).join('')+'</ul>';
+  var acts=[];
+  if(ed&&st==='new') acts.push('<button class="btn sm primary" data-act="lvApprove" data-id="'+esc(r.id)+'">'+ICON.check+'Approve</button>','<button class="btn sm" data-act="lvDecline" data-id="'+esc(r.id)+'">Decline</button>');
+  if(st!=='new') acts.push('<button class="btn sm'+(ed?'':' primary')+'" data-act="lvReply" data-id="'+esc(r.id)+'">Reply on WhatsApp</button>');
+  if(ed&&st==='approved') acts.push('<button class="btn sm ghost" data-act="lvUndo" data-id="'+esc(r.id)+'">'+ICON.undo+'Undo</button>');
+  if(ed&&st==='declined') acts.push('<button class="btn sm ghost" data-act="lvReopen" data-id="'+esc(r.id)+'">Back to New</button>');
+  if(ed&&st!=='approved') acts.push('<button class="btn sm ghost danger" data-act="lvDel" data-id="'+esc(r.id)+'">Delete</button>');
+  return '<article class="lv-card" data-lv="'+esc(r.id)+'"><div class="lv-top"><div class="grow"><h3>'+esc(r.childName||'(no name)')+'</h3><p class="card-s">'+esc([r.squad?LV_SQ[r.squad]:'Squad not given',r.ref,fmtStamp(tsISO(r.createdAt))].filter(Boolean).join(' · '))+'</p></div><span class="pill '+LV_CLS[st]+'">'+LV_LABEL[st]+'</span></div>'+
+    who+days+
+    '<dl class="lv-meta"><dt>Reason</dt><dd><b>'+esc(LV_REASON[r.reason]||r.reason||'')+'</b>'+(r.note?' · '+esc(r.note):'')+'</dd>'+
+    '<dt>Parent</dt><dd>'+esc(r.parentName||'')+' · <a href="'+waLink(r.phone)+'" target="_blank" rel="noopener">'+esc(r.phone||'')+'</a></dd>'+
+    (r.handledBy&&st!=='new'?'<dt>'+(st==='approved'?'Approved':'Declined')+'</dt><dd>'+esc(r.handledBy)+' · '+esc(fmtStamp(r.handledAt))+(st==='declined'&&r.declineWhy?'<br>“'+esc(r.declineWhy)+'”':'')+'</dd>':'')+'</dl>'+
+    (acts.length?'<div class="row-btns lv-acts">'+acts.join('')+'</div>':'')+'</article>';
+}
+ACT.lvF=function(b){LV.f=b.dataset.v;render();};
+ON.lvQ=function(t){LV.q=t.value;$('#lvList').innerHTML=lvItems(lvList());};
+ACT.lvCopy=function(){copyText(lvLink(),'Link copied. Share it with parents.');};
+ACT.lvReopenForm=function(){Store.commit([{path:'config/leave',merge:true,data:{open:true,updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Parents can apply for leave online again');},function(e){toast(e.message);});};
+/* Choose the boy a request is for. then(p) continues with the one chosen (Approve uses this). */
+function lvPick(id,then){
+  var r=lvGet(id); if(!r) return;
+  var cands=lvCands(r).slice(0,6).map(function(x){return x.p;}), all=roll().filter(function(p){return p.section==='members'||p.section==='primers';});
+  var btn=function(p){return '<button type="button" data-m="p:'+esc(p.id)+'"><span><b>'+esc(dispName(p))+'</b><small>'+esc(GROUP_LABEL[groupOf(p)]+(p.rank?' · '+p.rank:''))+'</small></span></button>';};
+  var list=function(q){q=lvKey(q);var src=q?all.filter(function(p){return lvKey(stripRank(p.name)+' '+p.name).indexOf(q)>=0;}):cands.length?cands:all;return src.length?src.slice(0,40).map(btn).join(''):'<p class="empty">No one matches.</p>';};
+  openModal({title:'Which boy is this?',keepActions:true,
+    html:'<p class="small">The parent wrote <b>'+esc(r.childName)+'</b>'+(r.squad?' ('+esc(LV_SQ[r.squad])+')':'')+'.'+(cands.length?' Closest names first.':'')+'</p><input class="input" type="search" id="lvPq" placeholder="Search the roll" aria-label="Search the roll"><div class="lv-pick" id="lvPl">'+list('')+'</div>',
+    actions:[{label:'Cancel',value:'close'}],
+    onInput:function(e,w){if(e.target.id==='lvPq')$('#lvPl',w).innerHTML=list(e.target.value);},
+    onAction:function(v){
+      if(v.indexOf('p:')!==0) return;
+      var pid=v.slice(2), p=Object.assign({id:pid},ST.people[pid]);
+      return Store.commit([{path:'leaveRequests/'+id,merge:true,data:{pid:pid}}]).then(function(){if(then)setTimeout(function(){then(p);},0);else toast('Matched to '+stripRank(p.name));});
+    }});
+}
+ACT.lvPick=function(b){lvPick(b.dataset.id);};
+ACT.lvApprove=function(b){var id=b.dataset.id,r=lvGet(id),p=r&&lvWho(r);if(!r)return;if(!p)return lvPick(id,function(x){lvApprove(id,x);});lvApprove(id,p);};
+function lvApprove(id,p0){
+  var r=lvGet(id), p=p0||(r&&lvWho(r)); if(!r||!p) return;
+  var dates=(r.dates||[]).slice().sort(), off=dates.filter(function(d){return paradeStatus(d)==='off';}), use=dates.filter(function(d){return off.indexOf(d)<0;});
+  var no=use.filter(function(d){return !canMark(p,d);});
+  if(no.length) return toast('You cannot mark '+stripRank(p.name)+' on '+no.map(lvDay).join(', ')+'.');
+  var marked=use.filter(function(d){var s=markOf(d,p.id);return s!=='U'&&s!=='E';});
+  confirmBox('Approve leave?','<p><b>'+esc(dispName(p))+'</b> will be marked <b>Leave</b> on '+esc(use.map(lvDay).join(', ')||'no days')+'.</p>'+
+    (marked.length?'<p>Already marked: '+esc(marked.map(function(d){return lvDay(d)+' ('+STATUS[markOf(d,p.id)]+')';}).join(', '))+'. '+(marked.length===1?'It is':'They are')+' changed to Leave.</p>':'')+
+    (off.length?'<p>'+esc(off.map(lvDay).join(', '))+' '+(off.length===1?'is a parade-off day':'are parade-off days')+', so '+(off.length===1?'it is':'they are')+' left alone.</p>':''),'Approve').then(function(ok){
+    if(!ok) return;
+    var prev={}, now=new Date().toISOString(), why='Parent leave · '+(LV_REASON[r.reason]||'Other');
+    use.forEach(function(d){prev[d]=markOf(d,p.id);});
+    writeMarks(use.map(function(d){return {date:d,pid:p.id,s:'E',leave:id,why:why};}),[{path:'leaveRequests/'+id,merge:true,data:{status:'approved',pid:p.id,prev:prev,handledBy:ME.name,handledAt:now,declineWhy:DEL}}])
+      .then(function(){toast('Approved. '+stripRank(p.name)+' is on Leave for '+plural(use.length,'day')+'.');lvReply(id,{status:'approved',pid:p.id});},function(e){toast(e.message);});
+  });
+}
+ACT.lvUndo=function(b){
+  var id=b.dataset.id, r=lvGet(id), p=r&&r.pid&&ST.people[r.pid]?Object.assign({id:r.pid},ST.people[r.pid]):null; if(!r) return;
+  var back=[], kept=[];
+  (r.dates||[]).slice().sort().forEach(function(d){var rec=p?markRec(d,p.id):null;if(rec&&rec.leave===id)back.push({date:d,pid:p.id,s:(r.prev&&r.prev[d])||'U'});else if(p&&paradeStatus(d)!=='off')kept.push(d);});
+  var no=back.filter(function(e){return !canMark(p,e.date);});
+  if(no.length) return toast('You cannot change '+stripRank(p.name)+'’s mark on '+no.map(function(e){return lvDay(e.date);}).join(', ')+'.');
+  confirmBox('Undo this approval?','<p>'+(back.length?'The Leave marks for <b>'+esc(p?dispName(p):'')+'</b> go back to what they were before ('+esc(back.map(function(e){return lvDay(e.date)+': '+STATUS[e.s];}).join(', '))+'). ':'')+'The request goes back to New.</p>'+
+    (kept.length?'<p>'+esc(kept.map(lvDay).join(', '))+' was changed by hand since, so it stays as it is.</p>':''),'Undo').then(function(ok){
+    if(!ok) return;
+    writeMarks(back,[{path:'leaveRequests/'+id,merge:true,data:{status:'new',prev:DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}])
+      .then(function(){toast('Undone. The request is back in New.');},function(e){toast(e.message);});
+  });
+};
+ACT.lvDecline=function(b){
+  var id=b.dataset.id, r=lvGet(id); if(!r) return;
+  openModal({title:'Decline leave?',
+    html:'<p>For <b>'+esc(r.childName)+'</b>: '+esc((r.dates||[]).slice().sort().map(lvDay).join(', '))+'. Nothing is marked.</p><label class="field"><span>Reason <i>(optional, goes in the WhatsApp reply)</i></span><textarea class="input" id="lvWhy" rows="3" maxlength="200" placeholder="For example: please come for the Enrolment Service rehearsal"></textarea></label>',
+    actions:[{label:'Cancel',value:'close'},{label:'Decline',value:'go',kind:'danger'}],
+    onAction:function(v,w){
+      if(v!=='go') return;
+      var why=$('#lvWhy',w).value.trim().slice(0,200);
+      return Store.commit([{path:'leaveRequests/'+id,merge:true,data:{status:'declined',declineWhy:why||DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Declined');setTimeout(function(){lvReply(id,{status:'declined',declineWhy:why});},0);});
+    }});
+};
+ACT.lvReopen=function(b){Store.commit([{path:'leaveRequests/'+b.dataset.id,merge:true,data:{status:'new',declineWhy:DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Back in New');},function(e){toast(e.message);});};
+ACT.lvDel=function(b){
+  var id=b.dataset.id, r=lvGet(id); if(!r) return;
+  confirmBox('Delete this request?','<p>The leave request for <b>'+esc(r.childName)+'</b> from '+esc(r.parentName)+' is deleted for good. Use this for spam or a request sent twice.</p>','Delete','danger').then(function(ok){
+    if(ok) Store.commit([{path:'leaveRequests/'+id,del:true}]).then(function(){toast('Request deleted');},function(e){toast(e.message);});
+  });
+};
+/* The WhatsApp reply to the parent, ready to send (it can be edited first). */
+function lvReplyText(r){
+  var p=r.pid&&ST.people[r.pid], name=p?stripRank(p.name):r.childName, ds=(r.dates||[]).slice().sort().map(lvDay).join(', ');
+  return 'Hello '+(r.parentName||'')+', this is the 5th Kajang BB about your leave request '+(r.ref||'')+' for '+name+' ('+ds+').\n\n'+
+    (r.status==='approved'?'It is approved, and '+name+' is marked as on leave. Thank you for letting us know.':'We are sorry, we could not approve it'+(r.declineWhy?': '+r.declineWhy:'.')+(r.declineWhy&&!/[.!?]$/.test(r.declineWhy)?'.':'')+'\nPlease message us if you have any questions.');
+}
+/* over: what was just saved, in case the list has not caught up yet */
+function lvReply(id,over){
+  var r=lvGet(id); if(!r) return; r=Object.assign(r,over||{});
+  var link=function(t){return waLink(r.phone)+'?text='+encodeURIComponent(t);};
+  openModal({title:r.status==='approved'?'Approved: let the parent know':'Let the parent know',keepActions:true,
+    html:'<p class="small">Sends from your own WhatsApp to <b>'+esc(r.parentName)+'</b> ('+esc(r.phone)+'). You can change the message first.</p><textarea class="input" id="lvMsg" rows="7" aria-label="Message">'+esc(lvReplyText(r))+'</textarea><a class="btn primary lv-wa" id="lvWa" href="'+esc(link(lvReplyText(r)))+'" target="_blank" rel="noopener">'+ICON.share+'Send on WhatsApp</a>',
+    actions:[{label:'Done',value:'close'}],
+    onInput:function(e,w){if(e.target.id==='lvMsg')$('#lvWa',w).href=link(e.target.value);}});
+}
+ACT.lvReply=function(b){lvReply(b.dataset.id);};
+ACT.lvSettings=function(){
+  var c=lvCfg(), t=/^\d\d:\d\d$/.test(c.cutTime||'')?c.cutTime:'12:00';
+  openModal({title:'Leave form settings',
+    html:'<div class="lv-set"><label class="check"><input type="checkbox" id="lsOpen"'+(c.open!==false?' checked':'')+'><span><b>Parents can apply online</b><small>When off, the leave page asks parents to WhatsApp an officer.</small></span></label>'+
+      '<div class="grid2"><label class="field"><span>Last day to apply</span><select class="input" id="lsDays">'+[[0,'On the parade day'],[1,'The day before'],[2,'Two days before']].map(function(o){return '<option value="'+o[0]+'"'+((+c.cutDays||0)===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>'+
+      '<label class="field"><span>By this time</span><input class="input" type="time" id="lsTime" value="'+t+'"></label></div>'+
+      '<label class="check"><input type="checkbox" id="lsAfter"'+(c.after?' checked':'')+'><span><b>Parents can explain a parade already missed</b><small>Up to 14 days back. You still approve or decline each one.</small></span></label>'+
+      '<label class="check"><input type="checkbox" id="lsShow"'+(c.show!==false?' checked':'')+'><span><b>Show “Apply for leave” on the website</b><small>Under Joining, and at the bottom of every page. The link works either way.</small></span></label>'+
+      '<label class="field"><span>Message on the leave form <i>(optional)</i></span><textarea class="input" id="lsNote" rows="3" maxlength="300" placeholder="For example: For leave longer than a month, please talk to the Captain.">'+esc(c.note||'')+'</textarea></label></div>',
+    actions:[{label:'Cancel',value:'close'},{label:'Save',value:'save',kind:'primary'}],
+    onAction:function(v,w){
+      if(v!=='save') return;
+      var tm=$('#lsTime',w).value; if(!/^\d\d:\d\d$/.test(tm)) throw new Error('Choose a time, for example 12:00 pm.');
+      var d={open:$('#lsOpen',w).checked,cutDays:+$('#lsDays',w).value,cutTime:tm,after:$('#lsAfter',w).checked,show:$('#lsShow',w).checked,note:$('#lsNote',w).value.trim().slice(0,300),updatedAt:new Date().toISOString(),updatedBy:ME.name};
+      return Store.commit([{path:'config/leave',data:d}]).then(function(){toast('Leave form settings saved');});
+    }});
+};
 /* ---------- Forms (like Google Forms) ---------- */
 var QTYPES=[['short','Short answer'],['long','Paragraph'],['choice','Multiple choice'],['checks','Checkboxes'],['dropdown','Dropdown'],['scale','Linear scale'],['rating','Rating'],['mcgrid','Multiple choice grid'],['checkgrid','Checkbox grid'],['date','Date'],['time','Time'],['datetime','Date and time'],['number','Number'],['phone','Phone number'],['email','Email'],['file','File upload'],['agree','Agree box'],['section','Section heading'],['text','Title and description'],['image','Image'],['video','Video']];
 var QLABEL={}; QTYPES.forEach(function(t){QLABEL[t[0]]=t[1];});
@@ -6042,7 +6281,7 @@ var ROLE_COLOR_NAME={blue:'Blue',green:'Green',amber:'Amber',red:'Red',purple:'P
 /* The roles made by "Set up roles": one for each old duty, so nobody's access changes. */
 function startRoles(){
   var r={
-    admin:{name:'Admin',color:'red',order:1,perms:{run:'change',reports:'see',roster:'change',promo:'change',badges:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
+    admin:{name:'Admin',color:'red',order:1,perms:{run:'change',leave:'change',reports:'see',roster:'change',promo:'change',badges:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
     commander:{name:'Parade Commander',color:'blue',order:2,perms:{inv:'change'},groups:{officers:'mark',primers:'mark',helper:'mark'}},
     cs:{name:'Community Services',color:'green',order:7,perms:{cs:'change'},groups:{}},
     web:{name:'Website',color:'purple',order:8,perms:{web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change'},groups:{}},
@@ -6401,19 +6640,19 @@ ACT.stActive=function(b){
 var TS={__ts:1};
 function isTS(v){return v&&typeof v==='object'&&v.__ts===1;}
 function logOn(){return MODE!=='firebase'||!!(ST.actCfg&&ST.actCfg.on);}
-var ACT_COLL={posts:'web',team:'web',postImages:'web',notices:'notices',forms:'notices',formResponses:'notices',enquiries:'enquiries',orders:'orders',
+var ACT_COLL={leaveRequests:'leave',posts:'web',team:'web',postImages:'web',notices:'notices',forms:'notices',formResponses:'notices',enquiries:'enquiries',orders:'orders',
   uniformItems:'unisetup',uniformRounds:'unisetup',people:'roster',register:'roster',services:'cs',csgroups:'cs',cshours:'cs',parades:'run',duties:'run',
   staff:'staff',logins:'staff',roles:'staff',inventoryItems:'inv'};
-var ACT_DOC={'config/site':['web','Site details','site'],'config/uniform':['unisetup','Uniform ordering','uniCfg'],'config/drive':['drive','Photo storage','drive'],
+var ACT_DOC={'config/leave':['leave','Leave form settings','leaveCfg'],'config/site':['web','Site details','site'],'config/uniform':['unisetup','Uniform ordering','uniCfg'],'config/drive':['drive','Photo storage','drive'],
   'config/org':['staff','Organisation details','org'],'config/recovery':['staff','Owner recovery key',''],'config/activity':['staff','Activity log','actCfg']};
-var ACT_AREA_LABEL={web:'Website',notices:'Notices & forms',enquiries:'Enquiries',orders:'Uniform orders',unisetup:'Uniform setup',roster:'Roster',cs:'Community Services',
+var ACT_AREA_LABEL={leave:'Leave requests',web:'Website',notices:'Notices & forms',enquiries:'Enquiries',orders:'Uniform orders',unisetup:'Uniform setup',roster:'Roster',cs:'Community Services',
   run:'Parades',staff:'Staff & roles',drive:'Photo storage',inv:'Inventory'};
-var ACT_ST={people:'people',staff:'staff',orders:'orders',posts:'posts',team:'team',notices:'notices',forms:'forms',formResponses:'recentResp',enquiries:'enquiries',
+var ACT_ST={leaveRequests:'leave',people:'people',staff:'staff',orders:'orders',posts:'posts',team:'team',notices:'notices',forms:'forms',formResponses:'recentResp',enquiries:'enquiries',
   uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades',duties:'duties'};
 /* Fields that are bookkeeping, not content. */
 var ACT_SKIP={badges:1,rankHistory:1,sectionHistory:1,rankSince:1,lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
   loginChangedAt:1,loginChangedBy:1,order:1,thumb:1,recoveryKey:1,dismissedAt:1,connectedAt:1,connectedBy:1};
-var ACT_FIELD={status:'Status',title:'Title',name:'Name',published:'Published',body:'Text',desc:'Description',date:'Date',endDate:'End date',price:'Price',
+var ACT_FIELD={declineWhy:'Decline reason',pid:'Member',dates:'Dates',prev:'Marks before',cutDays:'Last day to apply',cutTime:'Apply by',after:'Explain a missed parade',show:'On the website',note:'Note',status:'Status',title:'Title',name:'Name',published:'Published',body:'Text',desc:'Description',date:'Date',endDate:'End date',price:'Price',
   priceSen:'Price',stock:'Stock',threshold:'Reorder level',section:'Section',category:'Category',squad:'Squad',rank:'Rank',duty:'Duty',active:'Active',
   roles:'Roles',perms:'Permissions',groups:'Attendance',color:'Colour',reason:'Reason',payProof:'Payment proof',handover:'Handover photos',picked:'Parts handed over',
   payChecked:'Payment checked',payMethod:'Pays by',notes:'Notes',items:'Items',total:'Total',parentName:'Parent',childName:'Child',phone:'Phone',open:'Open',
@@ -6468,6 +6707,7 @@ function actWhat(coll,id,d){
   d=d||{}; var q=function(s){return '“'+cut(s||id,50)+'”';};
   switch(coll){
     case 'orders': return 'Order '+(d.ref||id)+(d.childName?' · '+cut(d.childName,30):'');
+    case 'leaveRequests': return 'Leave request '+(d.ref||id)+(d.childName?' · '+cut(d.childName,30):'');
     case 'posts': return 'Post '+q(d.title); case 'notices': return 'Notice '+q(d.title); case 'forms': return 'Form '+q(d.title);
     case 'formResponses': return 'Form response'+(d.ref?' '+d.ref:''); case 'enquiries': return 'Enquiry from '+cut(d.parentName||'a parent',40);
     case 'uniformItems': return 'Uniform item '+q(d.name); case 'uniformRounds': return 'Ordering round '+q(d.name||d.roundName);
@@ -6707,10 +6947,10 @@ ACT.actOn=function(b){
    Reads every record straight from the database (not the copies on screen, which are sometimes shortened) and gives
    two files: an Excel workbook to read, and a .json file that keeps everything exactly, for putting records back. */
 var BK_COLLS=[['people','Roster'],['register','Members Data'],['parades','Parades'],['changes','Mark changes'],['services','CS services'],['csgroups','CS groups'],['cshours','CS hours'],['duties','Duty roster'],
-  ['posts','Website posts'],['team','Our team'],['notices','Notices'],['forms','Forms'],['formResponses','Form responses'],['enquiries','Enquiries'],
+  ['posts','Website posts'],['team','Our team'],['notices','Notices'],['forms','Forms'],['formResponses','Form responses'],['enquiries','Enquiries'],['leaveRequests','Leave requests'],
   ['orders','Uniform orders'],['uniformItems','Uniform items'],['uniformRounds','Ordering rounds'],['inventoryItems','Inventory'],['inventoryMeta','Inventory sync'],
   ['staff','Staff'],['roles','Roles'],['logins','Logins'],['activity','Activity log'],['postImages','Post photos']];
-var BK_DOCS=['org','site','uniform','drive','payproof','activity','rosterIndex','owner'];
+var BK_DOCS=['org','site','uniform','drive','payproof','activity','rosterIndex','owner','leave'];
 var BK_EVERY=30; /* days before the reminder shows */
 function bkPlain(v){
   if(v==null) return v;
