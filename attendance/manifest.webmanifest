@@ -1,0 +1,33 @@
+{
+  "name": "Parade HQ · 5th Kajang BB",
+  "short_name": "Parade HQ",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "description": "Attendance and records for The 5th Kajang Boys’ Brigade Company.",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1736",
+  "theme_color": "#0b1736",
+  "lang": "en-MY",
+  "icons": [
+    {
+      "src": "../img/app/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
