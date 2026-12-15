@@ -983,7 +983,7 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bgv-n{font-weight:600;min-width:0}.bgv-n em{font-style:normal;font-weight:700;color:var(--accent-text);font-size:.8rem;margin-left:2px}
 .bgv-lv{justify-self:start;font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line-strong);color:var(--ink-2)}
 .bgv-lv.adv{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.bgv-d{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:.84rem;line-height:1.35}.bgv-d small{display:block;color:var(--muted);font-size:.72rem}.bgv-d i{color:var(--muted)}
+.bgv-d{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:.84rem;line-height:1.35}.bgv-d small{display:block;color:var(--muted);font-size:.72rem}.bgv-d small.bgv-auto{color:var(--accent-text);font-weight:600}.bgv-d i{color:var(--muted)}
 @media (max-width:480px){.bgv-l li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.bgv-l .bgv-n{grid-column:1/-1}.bgv-d{text-align:right}}
 .bg-er.rep{flex-wrap:wrap}
 .bg-times{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 4px 30px}
@@ -2378,7 +2378,7 @@ function accessSummary(a){
   if(se.length) out.push('Sees '+se.join(', '));
   return out.length?out.join('. ')+'.':'Can\u2019t open any page yet. Add a role to give access.';
 }
-function onData(key){got[key]=true;if(!ready&&got.people&&got.parades&&got.org&&got.staff){ready=true;buildNav();route();return;}if(ready&&!(key==='forms'&&currentPage==='forms'&&ROUTE_ARG&&FM.tab==='questions'&&FM.id===ROUTE_ARG))scheduleRender();}
+function onData(key){got[key]=true;CSB=null;if(/^(register|services|cshours|badgeCfg|people)$/.test(key))csSyncSoon();if(!ready&&got.people&&got.parades&&got.org&&got.staff){ready=true;buildNav();route();return;}if(ready&&!(key==='forms'&&currentPage==='forms'&&ROUTE_ARG&&FM.tab==='questions'&&FM.id===ROUTE_ARG))scheduleRender();}
 function scheduleRender(){
   var a=document.activeElement, typing=a&&view.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='date'&&!(a.dataset.pp&&!a.value);
   if(a&&a.dataset&&a.dataset.pp&&!a.value&&!typing) PP_FOCUS=a.id; /* an empty name search box: redraw now and keep the cursor in it */
@@ -2500,11 +2500,70 @@ function savePeople(upd,extra){
   ops.push({path:'config/rosterIndex',data:buildIndex(np)});
   return Store.commit(extra?ops.concat(extra):ops);
 }
-function hoursOf(pid){
-  var h=0;
-  Object.keys(ST.services).forEach(function(k){var a=(ST.services[k].att||{})[pid];if(a&&a.ok)h+=Number(a.h)||0;});
-  var x=ST.cshours[pid]; if(x&&x.entries) Object.keys(x.entries).forEach(function(k){h+=Number(x.entries[k].h)||0;});
-  return Math.round(h*10)/10;
+function hoursOf(pid){return csInfo(pid).total;}
+/* ---------- Community Service badge ⇄ service hours ----------
+   Basic = 15 hours, Advanced = 25 hours.
+   · A Community Service badge given in Badges / Members Data counts as those hours on Community Services. Hours already logged
+     here up to the badge date count towards it, so nothing is counted twice (credit = 15 or 25 minus those hours).
+     "Already has Basics" on Community Services counts the same way, as a Basic with no date.
+   · Hours logged here give the badge in Members Data when they reach 15 / 25 (dated the day they got there). Those entries carry
+     hrs:{given,givenOn}: the level that was given by hand underneath. A level given by hand is never lowered; a level that came
+     from hours goes back to the hand-given one if the hours are taken away.
+   · Logins that can't read Members Data use cshours/{id}.fromBadge, a copy of the hand-given level kept by the sync. */
+var CSB=null, CS_LV=['','Basic','Advanced'], CS_H=[0,BASICS,ADVANCED];
+function csLvl(st){return st==='Advanced'?2:st==='Basic'?1:0;}
+function csBadgeId(){var b=bgItems().filter(function(x){return !x.retired&&bgKey(x.name)==='community service badge';})[0];return b?b.id:'';}
+function csRegOn(){return !!(got.register&&got.badgeCfg&&csBadgeId());}
+/* The level given by hand in Members Data (not the part that came from hours), with its date. A badge with no level counts as Basic. */
+function csGivenReg(pid){var id=csBadgeId(),p=ST.people[pid],rid=id&&p?regOf(p):null,e=rid?(ST.register[rid].badges||{})[id]:null;
+  if(!e) return {st:'',on:''}; if(e.hrs) return {st:e.hrs.given||'',on:e.hrs.givenOn||''}; return {st:e.st==='Advanced'?'Advanced':'Basic',on:e.on||''};}
+function csGiven(pid){if(csRegOn())return csGivenReg(pid);var f=(ST.cshours[pid]||{}).fromBadge;return f&&f.st?{st:f.st,on:f.on||''}:{st:'',on:''};}
+function csEvents(pid){
+  var ev=[];
+  Object.keys(ST.services||{}).forEach(function(k){var sv=ST.services[k],a=(sv.att||{})[pid];if(a&&a.ok&&Number(a.h))ev.push({d:sv.date||'',h:Number(a.h)});});
+  var x=(ST.cshours||{})[pid]; if(x&&x.entries) Object.keys(x.entries).forEach(function(k){var e=x.entries[k];if(e&&Number(e.h))ev.push({d:String(e.at||'').slice(0,10),h:Number(e.h)});});
+  return ev.sort(function(a,b){return a.d.localeCompare(b.d);});
+}
+/* Everything about one member's hours: logged, credit from the badge, total, the level the hours reach and the day they got there. */
+function csInfo(pid){
+  CSB=CSB||{}; if(CSB[pid]) return CSB[pid];
+  var ev=csEvents(pid), r2=function(n){return Math.round(n*100)/100;}, logged=0; ev.forEach(function(e){logged+=e.h;});
+  var g=csGiven(pid), bb=!!((ST.cshours||{})[pid]||{}).basicsBefore, floor=CS_H[csLvl(g.st)];
+  var upto=function(d){var n=0;ev.forEach(function(e){if(e.d&&e.d<=d)n+=e.h;});return n;};
+  var cG=floor?Math.max(0,floor-(g.on?upto(g.on):logged)):0, cB=bb?Math.max(0,BASICS-logged):0, credit=Math.max(cG,cB);
+  var at=cB>=cG?'':(g.on||''), seq=(credit?[{d:at,h:credit,c:1}]:[]).concat(ev).sort(function(a,b){return a.d.localeCompare(b.d)||(b.c||0)-(a.c||0);});
+  var cum=0, d15=null, d25=null; seq.forEach(function(e){cum+=e.h;if(d15===null&&cum>=BASICS-1e-9)d15=e.d;if(d25===null&&cum>=ADVANCED-1e-9)d25=e.d;});
+  var total=r2(logged+credit);
+  return (CSB[pid]={logged:r2(logged),credit:r2(credit),total:total,given:g,fromGiven:cG>=cB&&cG>0,before:bb,w:total>=ADVANCED?2:total>=BASICS?1:0,d15:d15||'',d25:d25||''});
+}
+var csSyncT=0, csSyncOff=false;
+function csSyncSoon(){if(csSyncOff)return;clearTimeout(csSyncT);csSyncT=setTimeout(csBadgeSync,1200);}
+function csSame(e,w){return !!e&&(e.st||'')===(w.st||'')&&(e.on||'')===(w.on||'')&&(e.bOn||'')===(w.bOn||'')&&JSON.stringify(e.hrs||null)===JSON.stringify(w.hrs||null);}
+function csBadgeSync(){
+  if(csSyncOff||!ME||!ready||!csRegOn()||!got.services||!got.cshours) return;
+  var regW=canEdit('badges')||canEdit('roster'), csW=canEdit('cs'); if(!regW&&!csW) return;
+  var id=csBadgeId(), bd=bgItem(id), name=bd?bd.name:'Community Service Badge', now=new Date().toISOString(), ops=[];
+  CSB=null;
+  roll(true).forEach(function(p){
+    var rid=regOf(p), g=rid?csGivenReg(p.id):{st:'',on:''};
+    /* 1. a copy of the hand-given level on the service record, for logins that can't read Members Data */
+    if(csW){var f=((ST.cshours||{})[p.id]||{}).fromBadge||null;
+      if((g.st||'')!==((f&&f.st)||'')||(g.st&&(g.on||'')!==((f&&f.on)||''))) ops.push({path:'cshours/'+p.id,merge:true,data:{fromBadge:g.st?{st:g.st,on:g.on||''}:DEL}});}
+    /* 2. the badge in Members Data from the hours */
+    if(!regW||!rid||p.section!=='members') return;
+    var e=(ST.register[rid].badges||{})[id]||null, inf=csInfo(p.id), gl=csLvl(g.st), lv=Math.max(gl,inf.w), want=null;
+    if(lv>gl){
+      want={st:CS_LV[lv],on:lv===2?inf.d25:inf.d15,n:name,by:'Community Service hours',hrs:{given:g.st,givenOn:g.on||''}};
+      if(lv===2) want.bOn=gl>=1?(g.on||''):inf.d15;
+    }else if(e&&e.hrs) want=g.st?{st:g.st,on:g.on||'',n:name,by:'Community Service hours'}:'del';
+    if(!want||(want!=='del'&&csSame(e,want))) return;
+    var m={};
+    if(want==='del') m[id]=DEL;
+    else{want.at=now;['bOn','hrs','times'].forEach(function(k){if(!(k in want)&&e&&(k in e))want[k]=DEL;});m[id]=want;}
+    ops.push({path:'register/'+rid,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}});
+  });
+  if(!ops.length) return;
+  Store.commit(ops.slice(0,450)).catch(function(er){csSyncOff=true;console.warn('Community Service badge sync',er&&er.message);});
 }
 
 /* ---------- UI helpers ---------- */
@@ -4297,7 +4356,7 @@ function regSecKey(r){return r&&r.section==='Primer'?'pm':DIV_FROM_REG[r&&r.sect
 function bgStageRank(st){return st==='Advanced'?2:st==='Basic'?1:0;}
 /* Everything a member holds: [{id,name,sec,group,on,st,bOn}]. */
 function regBadges(r){
-  var out=Object.keys(r.badges||{}).map(function(id){var e=r.badges[id]||{},b=bgItem(id);return {id:id,name:b?b.name:(e.n||'Badge'),sec:b?b.sec:'',group:b?b.group||'':'',o:b?b.o:null,on:e.on||'',st:e.st||'',bOn:e.bOn||'',times:bgTimes(e),rep:bgRep(b)};});
+  var out=Object.keys(r.badges||{}).map(function(id){var e=r.badges[id]||{},b=bgItem(id);return {id:id,name:b?b.name:(e.n||'Badge'),sec:b?b.sec:'',group:b?b.group||'':'',o:b?b.o:null,on:e.on||'',st:e.st||'',bOn:e.bOn||'',times:bgTimes(e),rep:bgRep(b),auto:!!e.hrs};});
   return out.sort(function(a,b){return (a.on||'0')<(b.on||'0')?1:(a.on||'0')>(b.on||'0')?-1:bgSort(a,b);});
 }
 function bgHolders(id){var n=0;Object.keys(ST.register||{}).forEach(function(k){if((ST.register[k].badges||{})[id])n++;});return n;}
@@ -4314,7 +4373,7 @@ function bgViewHTML(r){
   return '<div class="bgv"><div class="bgv-sum"><span><b>'+bs.length+'</b> '+(bs.length===1?'badge':'badges')+'</span>'+(adv?'<span><b>'+adv+'</b> Advanced</span>':'')+(dates.length?'<span>Latest <b>'+esc(fmtDate(dates[dates.length-1]))+'</b></span>':'')+'</div>'+
     keys.map(function(k){return '<div class="bgv-g"><h4>'+esc(k)+' <span>'+groups[k].length+'</span></h4><ul class="bgv-l">'+groups[k].map(function(x){var t=x.times||[],many=t.length>1;
       return '<li><span class="bgv-n">'+esc(x.name)+(many?' <em>×'+t.length+'</em>':'')+'</span>'+(x.st?'<span class="bgv-lv'+(x.st==='Advanced'?' adv':'')+'">'+esc(x.st)+'</span>':'<span></span>')+
-        '<span class="bgv-d">'+(many?t.map(function(d){return esc(fmtDate(d));}).join('<br>'):x.on?esc(fmtDate(x.on)):'<i>No date</i>')+(x.bOn?'<small>Basic '+esc(fmtDate(x.bOn))+'</small>':'')+'</span></li>';}).join('')+'</ul></div>';}).join('')+'</div>';
+        '<span class="bgv-d">'+(many?t.map(function(d){return esc(fmtDate(d));}).join('<br>'):x.on?esc(fmtDate(x.on)):'<i>No date</i>')+(x.bOn?'<small>Basic '+esc(fmtDate(x.bOn))+'</small>':'')+(x.auto?'<small class="bgv-auto">From service hours</small>':'')+'</span></li>';}).join('')+'</ul></div>';}).join('')+'</div>';
 }
 function bgChip(x,withDate){var n=(x.times||[]).length;return '<span class="bg-chip">'+esc(x.name)+(x.st?' · '+esc(x.st):'')+(n>1?' · ×'+n:'')+(withDate?'<small>'+(n>1?x.times.map(fmtDate).join(', '):x.on?esc(fmtDate(x.on)):'date not set')+(x.bOn?' · Basic '+esc(fmtDate(x.bOn)):'')+'</small>':'')+'</span>';}
 /* Groups added on their own (config/badges.groups: [{name,sec}]) are kept even while no badge is in them. */
@@ -4611,7 +4670,7 @@ ACT.bgEdit=function(bt){
 ACT.bgClearAll=function(){
   var ks=Object.keys(ST.register||{}).filter(function(k){var r=ST.register[k];return Object.keys(r.badges||{}).length||r.awards!==undefined||r.customAwards!==undefined;});
   var n=bgAnyCount(); if(!ks.length) return;
-  confirmBox('Remove all badges from everyone?','<p>Every badge on '+plural(n,'member')+' in Members Data will be removed, including the old ones from the Excel import. The badge list itself stays.</p><p class="small muted">This cannot be undone.</p>','Remove all badges').then(function(ok){
+  confirmBox('Remove all badges from everyone?','<p>Every badge on '+plural(n,'member')+' in Members Data will be removed, including the old ones from the Excel import. The badge list itself stays.</p><p class="small muted">Community Service badges come back by themselves for members whose service hours reach '+BASICS+' or '+ADVANCED+'. This cannot be undone.</p>','Remove all badges').then(function(ok){
     if(!ok) return; var now=new Date().toISOString();
     Store.commit(ks.map(function(k){var d=Object.assign({},ST.register[k],{badges:{},updatedAt:now,updatedBy:ME.name});delete d.awards;delete d.customAwards;delete d.id;return {path:'register/'+k,data:d};}))
       .then(function(){toast('Removed badges from '+plural(n,'member'));},function(e){toast(e.message);});
@@ -4705,14 +4764,18 @@ function memberRecord(pid){
   svc.sort(function(a,b){return (b.s.date||'').localeCompare(a.s.date||'');});
   Object.keys(x.entries||{}).forEach(function(k){var e=Object.assign({k:k},x.entries[k]);added.push(e);ah+=Number(e.h)||0;});
   added.sort(function(a,b){return (b.at||'').localeCompare(a.at||'');});
-  return {svc:svc,added:added,sh:Math.round(sh*100)/100,ah:Math.round(ah*100)/100,total:Math.round((sh+ah)*100)/100,before:x.basicsBefore||null};
+  var inf=csInfo(pid);
+  return {svc:svc,added:added,sh:Math.round(sh*100)/100,ah:Math.round(ah*100)/100,credit:inf.credit,inf:inf,total:inf.total,before:x.basicsBefore||null};
 }
 function badgeOf(pid,h){var x=ST.cshours[pid]||{};return h>=ADVANCED?'advanced':(h>=BASICS||x.basicsBefore)?'basics':'';}
-function badgeLine(pid,h){var b=badgeOf(pid,h);return b==='advanced'?'Advanced':b==='basics'?(h>=BASICS?'Basics':'Basics (earned before)'):'In progress';}
+function badgeLine(pid,h){var b=badgeOf(pid,h);return b==='advanced'?'Advanced':b==='basics'?'Basics':'In progress';}
+/* Where the credited hours come from, in words. */
+function csCreditNote(inf){if(!inf.credit)return '';return inf.fromGiven?inf.credit+' h from the '+inf.given.st+' Community Service Badge'+(inf.given.on?' given on '+fmtDate(inf.given.on):'')+' in Members Data':inf.credit+' h for Basics earned before';}
 function recordHTML(pid){
   var p=ST.people[pid], r=memberRecord(pid), bd=badgeOf(pid,r.total), ed=false; /* the record only shows; hours are deleted from the Badges list */
   return '<div class="mr"><div class="mr-h"><div><b class="mr-n">'+esc(dispName(p))+'</b><span class="small muted">'+GROUP_LABEL[groupOf(p)]+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:'')+' · '+badgeLine(pid,r.total)+'</span></div><div class="mr-t"><span class="eyebrow">Total</span><b>'+r.total+' h</b></div></div>'+
-    '<div class="mr-k"><div><span class="eyebrow">Services</span><b>'+r.sh+' h</b></div><div><span class="eyebrow">Added by hand</span><b>'+r.ah+' h</b></div><div><span class="eyebrow">Next badge</span><b>'+(bd==='advanced'?'Done':bd==='basics'?Math.max(0,Math.round((ADVANCED-r.total)*100)/100)+' h to Advanced':Math.max(0,Math.round((BASICS-r.total)*100)/100)+' h to Basics')+'</b></div></div>'+
+    '<div class="mr-k"><div><span class="eyebrow">Services</span><b>'+r.sh+' h</b></div><div><span class="eyebrow">Added by hand</span><b>'+r.ah+' h</b></div>'+(r.credit?'<div><span class="eyebrow">From badge</span><b>'+r.credit+' h</b></div>':'')+'<div><span class="eyebrow">Next badge</span><b>'+(bd==='advanced'?'Done':bd==='basics'?Math.max(0,Math.round((ADVANCED-r.total)*100)/100)+' h to Advanced':Math.max(0,Math.round((BASICS-r.total)*100)/100)+' h to Basics')+'</b></div></div>'+
+    (r.credit?'<p class="small muted">Includes '+esc(csCreditNote(r.inf))+'. Basic counts as '+BASICS+' hours and Advanced as '+ADVANCED+', less any hours logged here up to the badge date.</p>':'')+
     (r.before?'<p class="small muted">Marked as already having Basics by '+esc(r.before.by||'')+(r.before.at?' on '+fmtStamp(r.before.at):'')+'.</p>':'')+
     '<h3 class="mr-sh">Services</h3>'+(r.svc.length?'<div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Service</th><th>In</th><th>Out</th><th class="n">Hours</th><th>Counts</th>'+(ed?'<th></th>':'')+'</tr></thead><tbody>'+r.svc.map(function(v){
         return '<tr><td class="num">'+fmtDate(v.s.date)+'</td><td style="white-space:normal">'+esc(v.s.name)+(v.s.place?'<br><span class="small muted">'+esc(v.s.place)+'</span>':'')+'</td><td class="num">'+fmtHM(v.a.in)+'</td><td class="num">'+fmtHM(v.a.out)+'</td><td class="n">'+(Number(v.a.h)||0)+'</td><td>'+(v.a.ok?'Yes':'<span class="muted">No</span>')+'</td>'+
@@ -4847,11 +4910,11 @@ function badgeItems(){
   }
   return b.list.map(function(p){
     var h=b.hrs[p.id], bd=badgeOf(p.id,h), before=!!(ST.cshours[p.id]||{}).basicsBefore, pct=Math.min(100,Math.round(h/ADVANCED*100));
-    var tag=bd==='advanced'?'<span class="pill c-E">Advanced</span>':bd==='basics'?'<span class="pill c-P">Basics'+(h<BASICS?' (before)':'')+'</span>':'<span class="small muted">'+(Math.round((BASICS-h)*100)/100)+' h to Basics</span>';
-    return '<li class="bd-row" data-badge="'+esc(p.id)+'"><div class="bd-top"><span class="grow"><span class="nm">'+esc(dispName(p))+'</span><br><span class="sub">'+GROUP_LABEL[groupOf(p)]+' · '+h+' hours</span></span>'+tag+'</div>'+
+    var inf=csInfo(p.id), tag=bd==='advanced'?'<span class="pill c-E">Advanced</span>':bd==='basics'?'<span class="pill c-P">Basics</span>':'<span class="small muted">'+(Math.round((BASICS-h)*100)/100)+' h to Basics</span>';
+    return '<li class="bd-row" data-badge="'+esc(p.id)+'"><div class="bd-top"><span class="grow"><span class="nm">'+esc(dispName(p))+'</span><br><span class="sub">'+GROUP_LABEL[groupOf(p)]+' · '+h+' hours'+(inf.credit?' (incl. '+inf.credit+' h from '+(inf.fromGiven?'the badge':'Basics earned before')+')':'')+'</span></span>'+tag+'</div>'+
       '<div class="bd-bar" role="img" aria-label="'+h+' of '+ADVANCED+' hours"><span style="width:'+pct+'%"></span><i style="left:'+(BASICS/ADVANCED*100)+'%" title="Basics"></i></div>'+
       '<div class="bd-acts"><button class="btn sm" data-act="csMember" data-p="'+esc(p.id)+'">'+ICON.report+'Report</button>'+
-      (canCS()?(h<BASICS?'<button class="btn sm'+(before?' primary':'')+'" data-act="csBefore" data-p="'+esc(p.id)+'" aria-pressed="'+before+'">'+(before?ICON.check:'')+'Already has Basics</button>':'')+
+      (canCS()?(before||(h<BASICS&&!inf.fromGiven)?'<button class="btn sm'+(before?' primary':'')+'" data-act="csBefore" data-p="'+esc(p.id)+'" aria-pressed="'+before+'">'+(before?ICON.check:'')+'Already has Basics</button>':'')+
         '<span class="bd-add"><input class="input" type="number" min="0.25" max="100" step="0.25" data-f="h" placeholder="Hours" aria-label="Hours to add for '+esc(stripRank(p.name))+'"><input class="input" data-f="note" maxlength="100" placeholder="What for (optional)" aria-label="What the hours were for"><button class="btn sm" data-act="csAddH" data-p="'+esc(p.id)+'">Add hours</button></span>':'')+
       '</div>'+bdEntries(p)+'</li>';
   }).join('');
