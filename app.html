@@ -1631,6 +1631,11 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .pf-strip li b{font-size:.95rem}
 .pf-strip li span{font-size:.7rem;opacity:.85;white-space:nowrap}
 .pf-strip li.m-U{background:var(--surface-2);color:var(--muted)}
+.pf-md{margin-bottom:16px}
+.pf-mdgs{display:grid;gap:18px 28px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.pf-mdg h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
+.pf-mdg .mdv-dl{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.pf-mdg .mdv-wide{grid-column:1/-1}
 .pf-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pf-ul li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .pf-ul li:first-child{border-top:0;padding-top:0}
@@ -2915,7 +2920,7 @@ VIEWS.person=function(){
       '<div class="chips"><span class="pill c-brand">'+esc(GROUP_LABEL[g])+'</span>'+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+(p.rank?'<span class="tag grey">'+esc(p.rank)+(p.rankSince?' since '+esc(fmtDate(p.rankSince)):'')+'</span>':'')+
       (p.squadLeader?'<span class="tag grey">Squad Leader</span>':'')+(age!==''&&age!=null?'<span class="tag grey">Age '+esc(age)+'</span>':'')+(p.active===false?'<span class="pill c-U">Not active</span>':'')+'</div></div></div>'+
     '<div class="row-btns">'+(canEdit('roster')?'<button class="btn sm" data-act="pfEdit" data-p="'+esc(p.id)+'">'+ICON.edit+'Edit on roster</button>':'')+
-      (rid&&can('roster')?'<button class="btn sm" data-act="pfMd" data-r="'+esc(rid)+'">All member details</button>':'')+
+
       (can('reports')&&sees(g)?'<button class="btn sm" data-act="pfYr" data-p="'+esc(p.id)+'">'+ICON.year+'Year Record</button>':'')+
       '<a class="btn sm ghost" href="#person">'+ICON.left+'All profiles</a></div></section>';
   /* attendance */
@@ -2958,14 +2963,28 @@ VIEWS.person=function(){
     cards.push(pfCard('Uniform orders',ICON.orders,os.length?'<ul class="pf-ul">'+os.slice(0,8).map(function(o){var st=o.status||'new';return '<li><a class="grow" href="#orders/'+esc(o.id)+'"><b>'+esc(o.ref||'Order')+'</b><small>'+esc(fmtStamp(tsISO(o.createdAt)))+(o.total!=null?' · '+esc(rm(o.total)):'')+'</small></a><span class="pill '+(OR_CLS[st]||'c-U')+'">'+esc(OR_LABEL[st]||st)+'</span></li>';}).join('')+'</ul>'
       :'<p class="empty">No uniform orders under this name.</p>'));
   }
-  /* member details: private, only for logins that may see Members Data */
-  if(can('roster')&&r){
-    var ph=r.parentPhone?'<a href="'+esc(waLink(r.parentPhone))+'" target="_blank" rel="noopener">'+esc(r.parentPhone)+'</a>':'';
-    cards.push(pfCard('Contact',ICON.data,'<dl class="mdv-dl">'+pfRow('Parent / guardian phone',ph)+pfRow('Emergency contact',esc(r.emergencyContact?r.emergencyContact+(r.relationship?' ('+r.relationship+')':''):(r.relationship||'')))+
-      pfRow('Date of birth',r.dob?esc(fmtDate(r.dob)):'')+pfRow('School',esc(r.school||''))+'</dl>',
-      r.parentPhone?'<a class="btn sm ghost" href="'+esc(waLink(r.parentPhone))+'" target="_blank" rel="noopener">'+ICON.share+'WhatsApp parent</a>':''));
+  /* Members Data, on the page: private, only for logins that may see Members Data */
+  var md='';
+  if(can('roster')){
+    var v=function(x){return x==null||x===''?'':esc(x);};
+    if(r){
+      var wa=function(x){return x?'<a href="'+esc(waLink(x))+'" target="_blank" rel="noopener">'+esc(x)+'</a>':'';};
+      var grp=function(t,rows){return '<div class="pf-mdg"><h3>'+t+'</h3><dl class="mdv-dl">'+rows.join('')+'</dl></div>';};
+      md='<section class="card pf-card pf-md"><div class="pf-ch"><h2><span class="pf-ic" aria-hidden="true">'+ICON.data+'</span>Members Data</h2><div class="row-btns">'+
+          (r.parentPhone?'<a class="btn sm ghost" href="'+esc(waLink(r.parentPhone))+'" target="_blank" rel="noopener">'+ICON.share+'WhatsApp parent</a>':'')+
+          (canEdit('roster')?'<button class="btn sm" data-act="pfMdEdit" data-r="'+esc(rid)+'">'+ICON.edit+'Edit details</button>':'')+'</div></div>'+
+        '<div class="pf-mdgs">'+
+          grp('Personal',[pfRow('English name',v(r.englishName)),pfRow('Chinese name',v(r.chineseName)),pfRow('Date of birth',r.dob?esc(fmtDate(r.dob)):''),pfRow('Age',v(r.dob?ageFrom(r.dob):r.age)),pfRow('Gender',v(r.gender)),pfRow('Race',v(r.race)),pfRow('Religion',v(r.religion)),pfRow('School',v(r.school)),pfRow('Section in Members Data',v(r.section))])+
+          grp('Contact',[pfRow('Parent / guardian phone',wa(r.parentPhone)),pfRow('Personal phone',wa(r.phone)),pfRow('Personal email',r.email?'<a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':''),'<div class="mdv-wide"><dt>Home address</dt><dd>'+(v(r.address)||'<span class="muted">—</span>')+'</dd></div>'])+
+          grp('Emergency contact',[pfRow('Name',v(r.emergencyContact)),pfRow('Relationship',v(r.relationship)),pfRow('Email',r.emergencyEmail?'<a href="mailto:'+esc(r.emergencyEmail)+'">'+esc(r.emergencyEmail)+'</a>':'')])+
+        '</div>'+(r.updatedBy||r.createdBy?'<p class="small muted">'+(r.updatedBy?'Last changed by '+esc(r.updatedBy)+(r.updatedAt?' on '+esc(fmtStamp(r.updatedAt)):''):'Added by '+esc(r.createdBy)+(r.createdAt?' on '+esc(fmtStamp(r.createdAt)):''))+'</p>':'')+'</section>';
+    }else{
+      md='<section class="card pf-card pf-md"><div class="pf-ch"><h2><span class="pf-ic" aria-hidden="true">'+ICON.data+'</span>Members Data</h2>'+
+          (canEdit('roster')?'<button class="btn sm primary" data-act="pfMdAdd" data-p="'+esc(p.id)+'">'+ICON.plus+'Add to Members Data</button>':'')+'</div>'+
+        '<p class="empty">No Members Data record has this name. If they are in Members Data under a different spelling, make the names the same so the record shows here.</p></section>';
+    }
   }
-  view.innerHTML=head(dispName(p),'Member profile · '+sub)+top+'<div class="pf-grid">'+cards.join('')+'</div>';
+  view.innerHTML=head(dispName(p),'Member profile · '+sub)+top+md+'<div class="pf-grid">'+cards.join('')+'</div>';
 };
 ACT.pfPick=function(b){pfGo(b.dataset.p);};
 ACT.pfF=function(b){PF.f=b.dataset.v;render();};
@@ -2973,6 +2992,9 @@ ON.pfQ=function(t){PF.q=t.value;$('#pfList').innerHTML=pickerItems(pfFiltered(),
 ACT.pfYear=function(b){var y=+PF.year+ +b.dataset.v;if(y>+today().slice(0,4))return;PF.year=String(y);render();};
 ACT.pfEdit=function(b){personModal(b.dataset.p);};
 ACT.pfMd=function(b){mdView(b.dataset.r);};
+ACT.pfMdEdit=function(b){regModal(b.dataset.r);};
+ACT.pfMdAdd=function(b){var p=ST.people[b.dataset.p];if(!p)return;var secs={pj:'Pre-Junior',jr:'Junior',sr:'Senior'};
+  regModal(null,{englishName:stripRank(p.name),rank:p.rank||'',section:p.section==='officers'?'Officer':p.section==='primers'?'Primer':(secs[p.division]||'Junior')});};
 ACT.pfYr=function(b){YR.pid=b.dataset.p;YR.year=PF.year||today().slice(0,4);location.hash='#year';};
 ACT.pfCs=function(b){ACT.csMember(b);};
 ACT.pfBadges=function(b){bgMemberModal(b.dataset.r);};
@@ -3985,8 +4007,8 @@ VIEWS.data=function(){
 };
 ACT.mdF=function(b){MD.f=b.dataset.v;render();};
 ON.mdQ=function(t){MD.q=t.value;$('#mdList').innerHTML=regItems(regList());};
-function regModal(id){
-  var r=id?clone(ST.register[id]):{section:MD.f==='all'?'Junior':MD.f,awards:{},customAwards:[]};
+function regModal(id,pre){
+  var r=id?clone(ST.register[id]):Object.assign({section:MD.f==='all'?'Junior':MD.f,awards:{},customAwards:[]},pre||{});
   function fieldHTML(f){var v=r[f[0]]==null?'':r[f[0]], t=f[2];
     if(t==='textarea') return '<label class="field" style="grid-column:1/-1"><span>'+f[1]+'</span><textarea class="input" id="rf_'+f[0]+'" rows="2">'+esc(v)+'</textarea></label>';
     if(t.indexOf('select:')===0) return '<label class="field"><span>'+f[1]+'</span><select class="input" id="rf_'+f[0]+'">'+opt('','—',v)+t.slice(7).split('|').map(function(o){return opt(o,o,v);}).join('')+'</select></label>';
