@@ -2268,6 +2268,10 @@ var ME=null, D=today(), ready=false, got={}, unsubs=[], pendingRender=false, VIE
    database rules can only read that one record. Before roles are set up, the old duty decides (the same table is in the rules). */
 var GKEYS=['officers','primers','helper','sq1','sq2','sq3','sq4'];
 var AREAS=[
+  {id:'command',label:'Home (Command)',page:1,help:'The Command page: the parade at a glance for the attendance groups this role can see, the to-do list and the next duty roster.',levels:['see']},
+  {id:'dates',label:'Calendar',page:1,help:'Every parade day on a calendar, with the marks of the attendance groups this role can see.',levels:['see']},
+  {id:'duty',label:'Duty roster',page:1,help:'Who is on duty each Saturday, with WhatsApp sharing. Change: fill in and edit the roster and the duty list.',levels:['see','change']},
+  {id:'person',label:'Member profiles',page:1,help:'One page per member, and the search box at the top. It only shows members and details this role can already see: its attendance groups, or everyone with Roster or Community Services; Members Data, badges, service hours, leave and orders only with those permissions.',levels:['see']},
   {id:'run',label:'Run parades',help:'Open, dismiss and reopen parades, parade-off days, Set Marks, and correct marks after dismissal. Includes marking every group.',levels:['change']},
   {id:'leave',label:'Leave requests',help:'Leave that parents apply for on the website. Change: approve (marks the child as on Leave), decline, and the leave form settings.',levels:['see','change']},
   {id:'reports',label:'Reports & year record',help:'Report and Year Record pages, Excel and print. Includes seeing every group.',levels:['see']},
@@ -2281,16 +2285,16 @@ var AREAS=[
   {id:'enquiries',label:'Enquiries',help:'Recruitment enquiries from the website.',levels:['see','change']},
   {id:'orders',label:'Uniform orders',help:'Orders, payment proof, the collection checklist and photos.',levels:['see','change']},
   {id:'unisetup',label:'Uniform setup',help:'Uniform items and prices, opening and closing ordering, the Uniform page header and payment methods.',levels:['change']},
-  {id:'drive',label:'Photo storage settings',help:'Connect, change or disconnect Google Drive for order photos.',levels:['change']},
+  {id:'drive',label:'Photo storage settings',help:'Connect, change or disconnect Google Drive for order photos. This is a setting on the Uniform orders page, so the role also needs Uniform orders.',levels:['change']},
   {id:'inv',label:'Inventory',help:'The stock list. Import adds CSV import; Manage also sets up the Google Sheet.',levels:['see','change','import','manage']},
   {id:'staff',label:'Staff board',help:'See the Staff page and who holds which role (read-only).',levels:['see']},
   {id:'activity',label:'Activity log',help:'Every change made in Parade HQ: who made it, when, and what changed.',levels:['see']}
 ];
 var LEVEL_LABEL={see:'See',change:'Change',import:'Change + import',manage:'Manage',mark:'Mark'};
-var ALL_AREAS=['run','leave','reports','roster','promo','badges','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity'];
+var ALL_AREAS=['command','dates','duty','person','run','leave','reports','roster','promo','badges','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity'];
 var ROLE_COLORS=['blue','green','amber','red','purple','teal','pink','grey'];
 function uniqSort(a){return a.filter(function(x,i){return a.indexOf(x)===i;}).sort();}
-var SEE_ONLY=['reports','changes','staff','activity'];
+var SEE_ONLY=['command','dates','person','reports','changes','staff','activity'];
 function mkAccess(read,write,see,mark){
   read=read.concat(write.filter(function(x){return SEE_ONLY.indexOf(x)>=0;})); write=write.filter(function(x){return SEE_ONLY.indexOf(x)<0;});
   if(write.indexOf('run')>=0){see=see.concat(GKEYS);mark=mark.concat(GKEYS);}
@@ -2300,7 +2304,7 @@ function mkAccess(read,write,see,mark){
 }
 /* Today's duties, written as access. firestore.rules has the same table (dutyAcc). */
 function dutyAccess(duty,squad){
-  var t={admin:[ALL_AREAS,GKEYS],commander:[['inv'],['officers','primers','helper']],leader:[['inv'],['sq'+squad]],cs:[['cs'],[]],web:[['web','notices','enquiries','orders','unisetup'],[]],uni:[['orders','unisetup','inv','invImport'],[]]}[duty]||[[],[]];
+  var t={admin:[ALL_AREAS,GKEYS],commander:[['command','dates','duty','person','inv'],['officers','primers','helper']],leader:[['command','dates','duty','person','inv'],['sq'+squad]],cs:[['cs'],[]],web:[['web','notices','enquiries','orders','unisetup'],[]],uni:[['orders','unisetup','inv','invImport'],[]]}[duty]||[[],[]];
   return mkAccess([],t[0].slice(),t[1].slice(),t[1].slice());
 }
 /* One role's settings -> the areas and groups it gives. perms: {area: level}; groups: {group: 'see'|'mark'}. */
@@ -2334,16 +2338,29 @@ function sees(g){return myAccess().see.indexOf(g)>=0;}
 function marks(g){return myAccess().mark.indexOf(g)>=0;}
 function seesAny(){return myAccess().see.length>0;}
 function isOwner(){return ME&&ME.duty==='owner';}
-/* Which pages a login can open. */
+/* The attendance groups this login was given on purpose: its roles' Attendance section (with the Everyone role), or every group
+   with Run parades. Members and Staff Attendance follow these. Reports also lets a login read every group's marks, but only for
+   the Report and Year Record pages, so on its own it does not open Members or Staff Attendance. */
+function pageGroups(){
+  if(!ME) return [];
+  var a=myAccess();
+  if(isOwner()||a.write.indexOf('run')>=0) return GKEYS.slice();
+  if(!rolesOn()) return a.see.slice();
+  var out=[];
+  (ME.roles||[]).concat(['everyone']).forEach(function(id){var r=ST.roles[id];if(!r)return;var g=r.groups||{};Object.keys(g).forEach(function(k){if(g[k]&&a.see.indexOf(k)>=0&&out.indexOf(k)<0)out.push(k);});});
+  return out;
+}
+function pageSees(g){return pageGroups().indexOf(g)>=0;}
+/* Which pages a login can open. Every page needs a permission of its own. */
 var PAGE_OK={
-  command:seesAny, dates:seesAny,
-  desk:function(){return ['officers','primers','helper'].some(sees);},
-  members:function(){return ['sq1','sq2','sq3','sq4'].some(sees);},
+  command:function(){return can('command');}, dates:function(){return can('dates');},
+  desk:function(){return ['officers','primers','helper'].some(pageSees);},
+  members:function(){return ['sq1','sq2','sq3','sq4'].some(pageSees);},
   set:function(){return canEdit('run');},
   leave:function(){return can('leave');},
-  duty:function(){return seesAny()||canEdit('run');},
+  duty:function(){return can('duty');},
   report:function(){return can('reports');}, year:function(){return can('reports');},
-  person:function(){return seesAny()||can('roster')||can('cs');},
+  person:function(){return can('person');},
   changes:function(){return can('changes');},
   activity:function(){return can('activity');},
   roster:function(){return can('roster');}, promo:function(){return can('promo');}, badges:function(){return can('badges');},
@@ -2360,7 +2377,7 @@ function canSee(id){var f=PAGE_OK[id];return !!(ME&&f&&f());}
 function fullView(){return GKEYS.every(sees);}
 function startPage(){
   if(fullView()) return 'command';
-  var pref=['desk','members','command','leave','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','person','badges','duty','report','year','changes','activity','inventory','staff'];
+  var pref=['desk','members','command','dates','leave','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','person','badges','duty','report','year','changes','activity','inventory','staff'];
   for(var i=0;i<pref.length;i++) if(canSee(pref[i])) return pref[i];
   return 'none';
 }
@@ -2409,7 +2426,7 @@ function startSubs(){
   else if(mine&&ME.uid!=='demo-owner'&&ME.duty!=='owner'){var ch2=accKey(mine.access)!==accKey(ME.access)||(mine.roles||[]).join()!==(ME.roles||[]).join();ME.access=mine.access||null;ME.roles=mine.roles||null;if(ch2&&ready){buildNav();route();}}onData('staff');}));
   if(can('roster')||can('promo')||can('badges')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
   if(can('roster')||can('badges')) unsubs.push(Store.subDoc('config/badges',function(v){ST.badgeCfg=v||{};onData('badgeCfg');}));
-  if(seesAny()||canEdit('run')) unsubs.push(Store.sub('duties',function(m){ST.duties=m;onData('duties');}));
+  if(can('duty')) unsubs.push(Store.sub('duties',function(m){ST.duties=m;onData('duties');}));
   if(can('web')){
     unsubs.push(Store.sub('posts',function(m){ST.posts=m;onData('posts');}));
     unsubs.push(Store.sub('team',function(m){ST.team=m;onData('team');}));
@@ -2807,7 +2824,7 @@ function buildNav(){
   BNAV=allowed.length<=5?allowed:pri.slice(0,4);
   $('#bnav').innerHTML=BNAV.map(function(id){return '<a href="#'+id+'" data-page="'+id+'">'+ICON[id]+esc(pageOf(id).short)+'</a>';}).join('')+(allowed.length>5?'<button type="button" data-act="more" data-page="__more">'+ICON.more+'More</button>':'');
   $('#sideUser').innerHTML=avatar(ME.name)+'<div class="grow"><b>'+esc(ME.name)+'</b><span>'+esc(dutyLine())+'</span></div>'+(MODE==='firebase'?'<button class="ibtn sm" type="button" data-act="signOut" aria-label="Sign out">'+ICON.out+'</button>':'<button class="ibtn sm" type="button" data-act="settings" aria-label="Settings">'+ICON.more+'</button>');
-  var gs=$('.gsearch'); if(gs) gs.hidden=!(seesAny()||can('roster')||can('cs'));
+  var gs=$('.gsearch'); if(gs) gs.hidden=!canSee('person');
   $('#topAvatar').textContent=initials(ME.name); $('#mAvatar').textContent=initials(ME.name);
 }
 /* Top bar on computers: the menu group, then the page (a link back to it when a record inside it is open). */
@@ -3007,7 +3024,7 @@ function regOf(p){var n=nameKey(p.name),hit=null;if(!n)return null;Object.keys(S
 function personOfReg(r){var n=nameKey(r&&r.englishName),hit=null;if(!n)return null;roll(true).forEach(function(p){if(nameKey(p.name)===n)hit=p;});return hit;}
 function yearRate(pid){var y=D.slice(0,4),n=0,pts=0;paradeDates().forEach(function(d){if(d.slice(0,4)!==y||d>today())return;var s=markOf(d,pid);if(s==='U')return;n++;pts+=POINTS[s]||0;});return n?Math.round(pts/n*1000)/10+'% attendance ('+(Math.round(pts*10)/10)+' points from '+n+' parades in '+y+')':'No marks yet in '+y;}
 ACT.gpick=function(b){
-  var pid=b.dataset.p; $('#gsearch').value=''; $('#gres').hidden=true; if(!ST.people[pid]) return;
+  var pid=b.dataset.p; $('#gsearch').value=''; $('#gres').hidden=true; if(!ST.people[pid]||!canSee('person')) return;
   pfGo(pid);
 };
 document.addEventListener('click',function(e){if(!e.target.closest('.gsearch')){var g=$('#gres');if(g)g.hidden=true;}});
@@ -3235,22 +3252,22 @@ function dutyText(d){
 }
 /* One date's duties as a card; empty dates get a "Fill in duties" button. */
 function dutyCard(d){
-  var ed=canEdit('run'), x=dutyOf(d), s=(x&&x.slots)||{}, pd=ST.parades[d], off=pd&&pd.status==='off', mine=myDuties(d), tag=whenTag(d);
+  var ed=canEdit('duty'), x=dutyOf(d), s=(x&&x.slots)||{}, pd=ST.parades[d], off=pd&&pd.status==='off', mine=myDuties(d), tag=whenTag(d);
   var rows=dutyTypes().map(function(t){var w=s[t.k]||[];return '<div class="dy-r"><dt>'+esc(t.label)+'</dt><dd>'+(w.length?w.map(function(n){return '<span class="dy-n'+(isMe(n)?' me':'')+'">'+esc(n)+'</span>';}).join(''):'<span class="muted">—</span>')+'</dd></div>';}).join('');
   return '<section class="card dy-card"><div class="card-h"><div><h2>'+esc(fmtLong(d))+'</h2><p class="card-s">'+(tag?'<span class="pill c-brand">'+tag+'</span> ':'')+(d<today()?'<span class="pill c-U">Past</span> ':'')+(off?'<span class="pill c-U">Parade off'+(pd.reason?': '+esc(pd.reason):'')+'</span>':'')+(mine.length?' <span class="pill c-P">You: '+esc(mine.join(', '))+'</span>':'')+'</p></div>'+
     (ed&&dutyFilled(x)?'<button class="btn sm" data-act="dyEdit" data-d="'+d+'">'+ICON.edit+'Edit</button>':'')+'</div>'+
     (dutyFilled(x)?'<dl class="dy-dl">'+rows+'</dl>'+(x.note?'<p class="dy-note">'+esc(x.note)+'</p>':'')+
       '<div class="row-btns"><button class="btn sm wa" data-act="dyWa" data-d="'+d+'">'+ICON.link+'Send on WhatsApp</button><button class="btn sm" data-act="dyCopy" data-d="'+d+'">'+ICON.copy+'Copy text</button></div>'
-     :'<div class="dy-empty"><p>No one is on duty for this day yet.</p>'+(ed?'<button class="btn primary" data-act="dyEdit" data-d="'+d+'">'+ICON.plus+'Fill in duties</button>':'<p class="small muted">Logins that run parades fill this in.</p>')+'</div>')+'</section>';
+     :'<div class="dy-empty"><p>No one is on duty for this day yet.</p>'+(ed?'<button class="btn primary" data-act="dyEdit" data-d="'+d+'">'+ICON.plus+'Fill in duties</button>':'<p class="small muted">Logins with Duty roster (Change) fill this in.</p>')+'</div>')+'</section>';
 }
 function dutySummary(d){var s=(dutyOf(d)||{}).slots||{};return dutyTypes().filter(function(t){return (s[t.k]||[]).length;}).map(function(t){return t.label+': '+s[t.k].join(', ');}).join(' · ');}
 function dutyItem(d,cur){return '<li><button type="button" class="dy-li'+(d===cur?' on':'')+'" data-act="dyPick" data-d="'+d+'"'+(d===cur?' aria-current="date"':'')+'><span class="dy-li-d"><b>'+esc(fmtLong(d))+'</b>'+(whenTag(d)?'<em>'+whenTag(d)+'</em>':'')+'</span><span class="dy-li-s">'+esc(dutySummary(d)||'Note only')+'</span></button></li>';}
 VIEWS.duty=function(){
-  var ed=canEdit('run'), d=DY.d||nextSat();
+  var ed=canEdit('duty'), d=DY.d||nextSat();
   var filled=Object.keys(ST.duties||{}).filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)&&dutyFilled(ST.duties[k]);});
   var up=filled.filter(function(k){return k>=today();}).sort(), past=filled.filter(function(k){return k<today();}).sort().reverse();
   var html=head('Duty roster','Pick a date to see or fill in who is on duty.',ed?'<button class="btn" data-act="dyTypes">'+ICON.edit+'Duty list</button>':'');
-  if(!ed) html+='<div class="notice">'+ICON.alert+'<div><b>View only</b>Logins that run parades fill in the duty roster. You can still send it on WhatsApp.</div></div>';
+  if(!ed) html+='<div class="notice">'+ICON.alert+'<div><b>View only</b>Logins with Duty roster (Change) fill in the duty roster. You can still send it on WhatsApp.</div></div>';
   html+='<div class="dy-pick"><div class="datebar"><button class="ibtn" type="button" data-act="dyStep" data-v="-1" aria-label="Previous Saturday">'+ICON.left+'</button><input type="date" id="dyDate" data-on="dyDate" value="'+d+'" aria-label="Duty date"><button class="ibtn" type="button" data-act="dyStep" data-v="1" aria-label="Next Saturday">'+ICON.right+'</button>'+
     '<button class="btn sm ghost" type="button" data-act="dyThis">This Saturday</button></div>'+(dowOf(d)!==6?'<span class="pill c-E">'+DAYS_FULL[dowOf(d)]+', not a Saturday</span>':'')+'</div>';
   html+='<div class="dy-layout"><div class="dy-main">'+dutyCard(d)+'</div><aside class="dy-side">'+
@@ -3306,7 +3323,7 @@ function dutyFill(w,x){
   });
 }
 ACT.dyEdit=function(b){
-  if(!canEdit('run')) return;
+  if(!canEdit('duty')) return;
   var d=b.dataset.d, x=dutyOf(d);
   openModal({title:'Duties · '+fmtDate(d),html:dutyForm(d,x),
     onOpen:function(w){dutyFill(w,x);},
@@ -3340,11 +3357,13 @@ ACT.dyTypes=function(){
 function dutyStrip(){
   if(!canSee('duty')) return '';
   var d=nextSat(), x=dutyOf(d), mine=myDuties(d);
-  if(!dutyFilled(x)) return canEdit('run')?'<a class="dy-strip" href="#duty">'+ICON.members+'<span>No duty roster yet for '+esc(fmtDate(d))+'.</span><em>Fill it in</em></a>':'';
+  if(!canSee('duty')) return '';
+  if(!dutyFilled(x)) return canEdit('duty')?'<a class="dy-strip" href="#duty">'+ICON.members+'<span>No duty roster yet for '+esc(fmtDate(d))+'.</span><em>Fill it in</em></a>':'';
   var s=x.slots||{}, parts=dutyTypes().filter(function(t){return (s[t.k]||[]).length;}).map(function(t){return '<b>'+esc(t.label)+'</b> '+esc(s[t.k].join(', '));});
   return '<a class="dy-strip" href="#duty">'+ICON.members+'<span>'+(mine.length?'<b class="dy-you">You are on '+esc(mine.join(' and '))+'.</b> ':'')+'On duty '+esc(fmtDate(d))+': '+parts.join(' · ')+'</span><em>Open</em></a>';
 }
 VIEWS.command=function(){
+  if(!seesAny()){view.innerHTML=head('Command','')+'<section class="card"><p class="empty">This login does not see any attendance group yet. The Owner can add groups to its role under Staff › Roles › Attendance.</p></section>'+dutyStrip();return;}
   var st=paradeStatus(D), pd=ST.parades[D]||{}, all=seen(), c=countsOn(D,all), on=onP(c), posted=all.length, live=D===today();
   var bySec={}; SECTIONS.forEach(function(s){bySec[s]=all.filter(function(p){return p.section===s;}).length;});
   var stLabel=st==='off'?'Parade off':st==='dismissed'?'Dismissed':live?'Live':'Open', stCls=st==='off'?'c-U':st==='dismissed'?'c-E':'c-P';
@@ -3425,11 +3444,11 @@ function board(groups){
   }).join('');
 }
 VIEWS.desk=function(){
-  view.innerHTML=head('Staff Attendance','Officers, primers and helpers for '+fmtLong(D)+'. Member squads are marked under Members.',datebar())+lockNote()+board(['officers','primers','helper'].filter(sees));
+  view.innerHTML=head('Staff Attendance','Officers, primers and helpers for '+fmtLong(D)+'. Member squads are marked under Members.',datebar())+lockNote()+board(['officers','primers','helper'].filter(pageSees));
 };
 var MSQ='all';
 VIEWS.members=function(){
-  var sqs=['sq1','sq2','sq3','sq4'].filter(sees), mine=sqs.length===1; if(sqs.indexOf(MSQ)<0) MSQ='all';
+  var sqs=['sq1','sq2','sq3','sq4'].filter(pageSees), mine=sqs.length===1; if(sqs.indexOf(MSQ)<0) MSQ='all';
   var groups=mine?sqs:(MSQ==='all'?sqs:[MSQ]);
   var mem=[].concat.apply([],groups.map(inGroup)), c=countsOn(D,mem);
   view.innerHTML=head(mine?GROUP_LABEL[sqs[0]]:'Members',onP(c)+'/'+mem.length+' on parade · '+c.U+' unmarked on '+fmtLong(D)+'. All Present and All Absent only fill people still unmarked.',datebar())+
@@ -3642,7 +3661,7 @@ VIEWS.year=function(){
   dates.forEach(function(d){var off=ST.parades[d].status==='off', s=off?null:markOf(d,p.id); if(s) c[s]++; (byMonth[d.slice(5,7)]=byMonth[d.slice(5,7)]||[]).push({d:d,s:s,reason:ST.parades[d].reason});});
   var rate=rateOf(c);
   view.innerHTML=head(p.name,'Year Record · '+(p.rank?p.rank+' · ':'')+GROUP_LABEL[groupOf(p)],'<div class="datebar"><button class="icon-btn" data-act="yrYear" data-v="-1" aria-label="Previous year">'+ICON.left+'</button><b style="padding:0 8px" class="num">'+YR.year+'</b><button class="icon-btn" data-act="yrYear" data-v="1" aria-label="Next year">'+ICON.right+'</button></div>')+
-    '<div class="row-btns"><button class="btn sm ghost" data-act="yrBack">'+ICON.left+'Choose another name</button><a class="btn sm ghost" href="#person/'+esc(p.id)+'">'+ICON.person+'Profile</a></div>'+
+    '<div class="row-btns"><button class="btn sm ghost" data-act="yrBack">'+ICON.left+'Choose another name</button>'+(canSee('person')?'<a class="btn sm ghost" href="#person/'+esc(p.id)+'">'+ICON.person+'Profile</a>':'')+'</div>'+
     '<div class="tiles"><div class="tile"><span class="k">Attendance</span><div class="v">'+(rate==null?'—':fmtPct(rate))+'</div></div>'+['P','L','H','E','A','U'].map(function(k){return '<div class="tile s-'+k+'"><span class="k">'+(k==='U'?'':MCODE[k]+' · ')+MSHORT[k]+'</span><div class="v">'+c[k]+'</div></div>';}).join('')+'</div>'+
     '<p class="small muted">Attendance = points ÷ parades marked × 100, with '+RULES_TXT+'. Unmarked parades are not counted.</p>'+
     (dates.length?Object.keys(byMonth).sort().map(function(m){return '<section class="card"><h3>'+MONTHS[+m-1]+'</h3><ul class="list">'+byMonth[m].map(function(x){return '<li class="li"><span class="grow">'+fmtLong(x.d)+'</span>'+(x.s?pill(x.s):'<span class="pill c-U">Off · '+esc(x.reason||'')+'</span>')+'</li>';}).join('')+'</ul></section>';}).join(''):'<p class="empty">No parades recorded in '+YR.year+'.</p>');
@@ -3655,6 +3674,7 @@ ON.yrQ=function(t){YR.q=t.value;$('#yrList').innerHTML=pickerItems(yrFiltered(),
 
 /* ---------- Calendar ---------- */
 VIEWS.dates=function(){
+  if(!seesAny()){view.innerHTML=head('Calendar','')+'<section class="card"><p class="empty">This login does not see any attendance group yet, so there are no marks to show. The Owner can add groups to its role under Staff › Roles › Attendance.</p></section>';return;}
   var ym=D.slice(0,7), y=+ym.slice(0,4), m=+ym.slice(5,7), lead=(dowOf(ym+'-01')+6)%7, days=new Date(Date.UTC(y,m,0)).getUTCDate(), all=seen();
   var cells=''; for(var i=0;i<lead;i++) cells+='<span aria-hidden="true"></span>';
   for(var d=1;d<=days;d++){
@@ -3666,7 +3686,7 @@ VIEWS.dates=function(){
   var st=emptyParade(D)?null:paradeStatus(D), pd=ST.parades[D]||{}, detail, rec=!!ST.parades[D];
   if(st==='off') detail='<p>Parade off: '+esc(pd.reason||'')+'</p>';
   else if(st){var c2=countsOn(D,all);detail='<div class="chips">'+['P','L','H','E','A','U'].map(function(k){return '<span class="pill m-'+k+'">'+MSHORT[k]+' '+c2[k]+'</span>';}).join('')+'</div><p class="small muted">'+statusLabel(st,pd)+' · strength '+fmtPct(pct(ptsOf(c2),all.length))+'</p><div class="row-btns"><a class="btn sm" href="#command">Open in Command</a><a class="btn sm ghost" href="#report">View report</a></div>';}
-  else detail='<p class="muted">Nothing recorded.'+(rec?' (An empty record is left from earlier; Clear this day removes it.)':'')+'</p><div class="row-btns"><a class="btn sm" href="#command">Open in Command</a></div>';
+  else detail='<p class="muted">Nothing recorded.'+(rec?' (An empty record is left from earlier; Clear this day removes it.)':'')+'</p>'+(canSee('command')?'<div class="row-btns"><a class="btn sm" href="#command">Open in Command</a></div>':'')+'';
   if(rec&&canEdit('run')) detail+='<div class="cal-clear"><button type="button" class="btn sm danger" data-act="calClear">'+ICON.x+'Clear this day</button><p class="small muted">Removes every mark and setting for this date.</p></div>';
   view.innerHTML=head('Calendar','Every parade and parade-off day, month by month.','<div class="datebar"><button class="icon-btn" data-act="calMonth" data-v="-1" aria-label="Previous month">'+ICON.left+'</button><b style="padding:0 8px">'+MONTHS[m-1]+' '+y+'</b><button class="icon-btn" data-act="calMonth" data-v="1" aria-label="Next month">'+ICON.right+'</button></div>')+
     '<section class="card"><div class="cal">'+['MON','TUE','WED','THU','FRI','SAT','SUN'].map(function(x){return '<span class="dow">'+x+'</span>';}).join('')+cells+'</div><p class="small muted">Green days had a parade, with the strength shown. Grey days were set as parade off.</p></section>'+
@@ -4716,7 +4736,7 @@ function mdView(id){
     '<section><h3>Emergency contact</h3><dl class="mdv-dl">'+row('Name',v(r.emergencyContact))+row('Relationship',v(r.relationship))+row('Email',v(r.emergencyEmail))+'</dl></section>'+
     '<section><h3>Badges</h3>'+bgViewHTML(r)+(canSee('badges')?'<p><button type="button" class="btn sm" data-m="badges">'+ICON.badges+(canEdit('badges')?'Give or change badges':'See badges')+'</button></p>':'')+'</section>'+
     (r.updatedBy||r.createdBy?'<p class="small muted">'+(r.updatedBy?'Last changed by '+esc(r.updatedBy)+(r.updatedAt?' on '+esc(fmtStamp(r.updatedAt)):''):'Added by '+esc(r.createdBy)+(r.createdAt?' on '+esc(fmtStamp(r.createdAt)):''))+'</p>':'')+'</div>';
-  var who=personOfReg(r);
+  var who=canSee('person')?personOfReg(r):null;
   openModal({title:'Member details',html:html,keepActions:true,
     actions:(who?[{label:'Profile',value:'profile'}]:[]).concat(canEdit('roster')?[{label:'Edit',value:'edit'}]:[]).concat([{label:'Close',value:'close',kind:'primary'}])})
     .then(function(x){if(x==='profile'&&who)pfGo(who.id);if(x==='edit')setTimeout(function(){regModal(id);},0);if(x==='badges')setTimeout(function(){bgMemberModal(id);},0);});
@@ -6616,7 +6636,7 @@ var ROLE_COLOR_NAME={blue:'Blue',green:'Green',amber:'Amber',red:'Red',purple:'P
 /* The roles made by "Set up roles": one for each old duty, so nobody's access changes. */
 function startRoles(){
   var r={
-    admin:{name:'Admin',color:'red',order:1,perms:{run:'change',leave:'change',reports:'see',roster:'change',promo:'change',badges:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
+    admin:{name:'Admin',color:'red',order:1,perms:{command:'see',dates:'see',duty:'change',person:'see',run:'change',leave:'change',reports:'see',roster:'change',promo:'change',badges:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
     commander:{name:'Parade Commander',color:'blue',order:2,perms:{inv:'change'},groups:{officers:'mark',primers:'mark',helper:'mark'}},
     cs:{name:'Community Services',color:'green',order:7,perms:{cs:'change'},groups:{}},
     web:{name:'Website',color:'purple',order:8,perms:{web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change'},groups:{}},
@@ -6661,11 +6681,12 @@ function roleForm(r,id){
     (everyone?'<p class="small muted">Every login gets what this role gives, on top of its own roles. Leave it at None unless everyone should have something.</p>':
     '<label class="field"><span>Role name</span><input class="input" id="rfName" maxlength="40" value="'+esc(r.name||'')+'" placeholder="Uniform Team" autocomplete="off"></label>'+
     '<fieldset class="field rf-colors"><legend>Colour</legend><div class="rf-sw">'+ROLE_COLORS.map(function(c){return '<label class="rf-c" style="--rc:'+ROLE_HEX[c]+'"><input type="radio" name="rfColor" value="'+c+'"'+((r.color||'blue')===c?' checked':'')+'><span aria-hidden="true"></span><b class="sr">'+ROLE_COLOR_NAME[c]+'</b></label>';}).join('')+'</div></fieldset>')+
-    '<div class="rf-sec"><h3>Attendance</h3><p class="small muted"><b>See</b> shows the group on Home, Members, Staff Attendance and Calendar. <b>Mark</b> also lets them take attendance on open parades.</p>'+
+'<div class="rf-sec"><h3>Pages</h3><p class="small muted">Every page needs its own permission: a login only sees the pages its roles allow. What a page shows still depends on the groups and areas below.</p>'+AREAS.filter(function(a){return a.page;}).map(function(a){return '<div class="perm-row"><div class="pr-t"><b>'+esc(a.label)+'</b><small>'+esc(a.help)+'</small></div>'+levelPills('p_'+a.id,[''].concat(a.levels),(r.perms||{})[a.id],a.label)+'</div>';}).join('')+'</div>'+
+    '<div class="rf-sec"><h3>Attendance</h3><p class="small muted"><b>See</b> shows the group’s attendance on Members or Staff Attendance (and on Home and Calendar, if the role has those pages below). <b>Mark</b> also lets them take attendance on open parades.</p>'+
       '<p class="notice rf-runnote"'+((r.perms||{}).run==='change'?'':' hidden')+'>'+ICON.check+'<span><b>Run parades</b> is on (under Areas), so this role already sees and marks every group.</span></p>'+
       GKEYS.map(function(g){return '<div class="perm-row"><div class="pr-t"><b>'+GROUP_LABEL[g]+'</b></div>'+levelPills('g_'+g,['','see','mark'],(r.groups||{})[g],GROUP_LABEL[g])+'</div>';}).join('')+'</div>'+
     '<div class="rf-sec"><h3>Areas</h3><p class="small muted"><b>Change</b> always includes See.</p>'+
-      AREAS.map(function(a){return '<div class="perm-row"><div class="pr-t"><b>'+esc(a.label)+'</b><small>'+esc(a.help)+'</small></div>'+levelPills('p_'+a.id,[''].concat(a.levels),(r.perms||{})[a.id],a.label)+'</div>';}).join('')+'</div>'+
+      AREAS.filter(function(a){return !a.page;}).map(function(a){return '<div class="perm-row"><div class="pr-t"><b>'+esc(a.label)+'</b><small>'+esc(a.help)+'</small></div>'+levelPills('p_'+a.id,[''].concat(a.levels),(r.perms||{})[a.id],a.label)+'</div>';}).join('')+'</div>'+
     (everyone?'':'<div class="rf-sec"><h3>Members</h3>'+(people.length?'<div class="rf-mem">'+people.map(function(s){return '<label class="check"><input type="checkbox" name="rfMem" value="'+esc(s.uid)+'"'+(held.indexOf(s.uid)>=0?' checked':'')+'><span>'+esc(s.name)+(s.active===false?' <span class="tag grey">Revoked</span>':'')+'</span></label>';}).join('')+'</div>':'<p class="small muted">No logins yet. Issue one under Logins.</p>')+'<p class="small muted">The Owner always has everything, so it is not listed.</p></div>')+
   '</form>';
 }
@@ -6747,7 +6768,8 @@ ACT.stRoleRm=function(b){
 };
 function rolesPanel(own){
   var list=roleList(), ranked=list.filter(function(r){return r.id!=='everyone';});
-  return '<section class="card"><div class="card-h"><div><h2>Roles</h2><p class="card-s">Ranked like Discord: the highest role is at the top and the lowest at the bottom.'+(own?' Use the arrows to move a role up or down.':'')+' A role\u2019s place sets the order roles are listed in everywhere; what a login can do is everything its roles give together.</p></div>'+(own?'<button class="btn primary" data-act="rlNew">'+ICON.plus+'New role</button>':'')+'</div>'+
+  var pg=AREAS.filter(function(a){return a.page;}), noPg=own&&!list.some(function(r){return pg.some(function(a){return (r.perms||{})[a.id];});});
+  return (noPg?'<div class="notice warn">'+ICON.alert+'<div><b>Home, Calendar, Duty roster and Member profiles now need their own permission</b>No role has them yet, so only you can open those pages. Open each role that should have them and set them under <b>Pages</b>. Editing the duty roster is now Duty roster › Change, not Run parades.</div></div>':'')+'<section class="card"><div class="card-h"><div><h2>Roles</h2><p class="card-s">Ranked like Discord: the highest role is at the top and the lowest at the bottom.'+(own?' Use the arrows to move a role up or down.':'')+' A role\u2019s place sets the order roles are listed in everywhere; what a login can do is everything its roles give together.</p></div>'+(own?'<button class="btn primary" data-act="rlNew">'+ICON.plus+'New role</button>':'')+'</div>'+
     '<ul class="role-list"'+(own?' data-draglist="roles"':'')+'><li class="role-row rr-owner" style="--rc:var(--accent)"><span class="rr-pos" aria-hidden="true">'+ICON.star+'</span><span class="rr-dot" aria-hidden="true"></span><div class="rr-main"><b>Owner</b><span class="small muted">Always the highest. Has everything, including logins and the recovery key. Not a role, so it can\u2019t be moved.</span></div></li>'+list.map(function(r){
       var at=ranked.indexOf(r);
       var only=mkAccess([],[],[],[]); var acc={read:[],write:[],see:[],mark:[]}; roleParts(r,acc); only=mkAccess(acc.read,acc.write,acc.see,acc.mark);
@@ -6976,12 +6998,12 @@ var TS={__ts:1};
 function isTS(v){return v&&typeof v==='object'&&v.__ts===1;}
 function logOn(){return MODE!=='firebase'||!!(ST.actCfg&&ST.actCfg.on);}
 var ACT_COLL={leaveRequests:'leave',posts:'web',team:'web',postImages:'web',notices:'notices',forms:'notices',formResponses:'notices',enquiries:'enquiries',orders:'orders',
-  uniformItems:'unisetup',uniformRounds:'unisetup',people:'roster',register:'roster',services:'cs',csgroups:'cs',cshours:'cs',parades:'run',duties:'run',
+  uniformItems:'unisetup',uniformRounds:'unisetup',people:'roster',register:'roster',services:'cs',csgroups:'cs',cshours:'cs',parades:'run',duties:'duty',
   staff:'staff',logins:'staff',roles:'staff',inventoryItems:'inv'};
 var ACT_DOC={'config/leave':['leave','Leave form settings','leaveCfg'],'config/site':['web','Site details','site'],'config/uniform':['unisetup','Uniform ordering','uniCfg'],'config/drive':['drive','Photo storage','drive'],
   'config/org':['staff','Organisation details','org'],'config/recovery':['staff','Owner recovery key',''],'config/activity':['staff','Activity log','actCfg']};
 var ACT_AREA_LABEL={leave:'Leave requests',web:'Website',notices:'Notices & forms',enquiries:'Enquiries',orders:'Uniform orders',unisetup:'Uniform setup',roster:'Roster',cs:'Community Services',
-  run:'Parades',staff:'Staff & roles',drive:'Photo storage',inv:'Inventory'};
+  run:'Parades',duty:'Duty roster',staff:'Staff & roles',drive:'Photo storage',inv:'Inventory'};
 var ACT_ST={leaveRequests:'leave',people:'people',staff:'staff',orders:'orders',posts:'posts',team:'team',notices:'notices',forms:'forms',formResponses:'recentResp',enquiries:'enquiries',
   uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades',duties:'duties'};
 /* Fields that are bookkeeping, not content. */

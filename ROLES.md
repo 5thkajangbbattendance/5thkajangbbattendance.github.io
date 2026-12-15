@@ -26,10 +26,14 @@ Parade HQ then:
 
 | Area | Choices | What it opens |
 |---|---|---|
-| **Attendance**, per group: Officers, Primers, Helper, Squad 1–4 | None · See · Mark | **See**: the group on Home, Members (squads), Staff Attendance (officers, primers, helper) and Calendar. **Mark**: also take attendance for it on open parades. |
+| **Home (Command)** | See | The Command page: the parade at a glance for the attendance groups the role can see, the to-do list and the next duty roster. |
+| **Calendar** | See | Every parade day on a calendar, with the marks of the attendance groups the role can see. |
+| **Duty roster** | See · Change | Who is on duty each Saturday, with WhatsApp sharing. Change: fill in and edit the roster and the list of duties. |
+| **Member profiles** | See | One page per member, and the search box at the top. It shows only the members and details the login can already see: its attendance groups (or everyone, with Roster or Community Services), and Members Data, badges, service hours, leave and orders only with those permissions. |
+| **Attendance**, per group: Officers, Primers, Helper, Squad 1–4 | None · See · Mark | **See**: the group on Members (squads) and Staff Attendance (officers, primers, helper), and on Home and Calendar if the role has those pages. **Mark**: also take attendance for it on open parades. |
 | **Run parades** | Change | Open, dismiss and reopen parades, parade-off days, Set Marks, and correcting marks after dismissal. Includes marking every group. |
 | **Leave requests** | See · Change | Leave that parents apply for on the website (`/leave/`). Change: approve (marks the boy as Leave), decline, and the leave form settings. Approving also needs Mark for the boy's group (Run parades covers every group). Roles made before this was added do not have it: give it on the Staff › Roles page. |
-| **Reports & year record** | See | Report and Year Record pages, Excel and print. Includes seeing every group. |
+| **Reports & year record** | See | Report and Year Record pages, Excel and print, for every group. It does not open Members or Staff Attendance: give the groups for that. |
 | **Roster & members data** | See · Change | Roster, Members Data, register |
 | **Change record** | See | Who changed which mark, and when |
 | **Community Services** | See · Change | Services, hours, badges, groups |
@@ -38,10 +42,14 @@ Parade HQ then:
 | **Enquiries** | See · Change | Recruitment enquiries |
 | **Uniform orders** | See · Change | Orders, payment proof, collection checklist, photos |
 | **Uniform setup** | Change | Uniform items and prices, opening and closing ordering, Uniform page header, payment methods |
-| **Photo storage settings** | Change | Connect, change or disconnect Google Drive |
+| **Photo storage settings** | Change | Connect, change or disconnect Google Drive. The setting is on the Uniform orders page, so the role also needs Uniform orders. |
 | **Inventory** | See · Change · Change + import · Manage | The stock list. *Change + import* adds CSV import. *Manage* also sets up the Google Sheet. |
 | **Staff board** | See | The Staff page and who holds which role, read-only |
 | **Activity log** | See | Every change made in Parade HQ: who, when, and what changed |
+
+**Every page needs its own permission.** Nothing opens just because a role can see an attendance group: Home, Calendar, Duty roster and Member profiles each have their own tick in the **Pages** section at the top of the role editor. A login with a squad and nothing else opens only Members.
+
+**If you set up roles before the Pages section arrived:** your roles don't have these four pages yet, so those logins no longer see them. Open **Staff › Roles**, click **Edit** on each role that should have them, tick them under **Pages**, and save. Editing the duty roster is now **Duty roster › Change** (it used to come with Run parades). The Roles tab shows a reminder until at least one role has a page.
 
 **Change** always includes See. With See only, a page opens **view only**: the editing buttons are hidden, pop-ups offer only Close, and the page says "View only".
 
@@ -73,6 +81,8 @@ All of this is on the **Staff** page.
 | The Uniform officer to also post notices | A "Notice Editors" role (Notice board & forms: Change), added to them alongside Uniform |
 | A leader who marks two squads | Their squad's leader role plus another squad's leader role, or one role with both squads on Mark |
 | An officer who prints reports but marks no one | Reports & year record: See |
+| A squad leader who sees their squad on Home and Calendar, and their members' profiles | Squad: Mark, plus Pages: Home, Calendar, Member profiles |
+| The person who fills in the duty roster | Duty roster: Change |
 
 ## Good to know
 
