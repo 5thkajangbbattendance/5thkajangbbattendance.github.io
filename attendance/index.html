@@ -1616,11 +1616,63 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .lv-top{display:flex;gap:12px;align-items:flex-start}
 .lv-top h3{font-size:1.05rem;margin:0;overflow-wrap:anywhere}
 /* member profile */
-.pf-top{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
-.pf-id{display:flex;align-items:center;gap:16px;min-width:0}
-.pf-idt{display:flex;flex-direction:column;gap:6px;min-width:0}
-.pf-n{font-family:var(--fd);font-size:1.35rem;line-height:1.2;overflow-wrap:anywhere}
-.pf-cn{color:var(--muted);font-size:.95rem}
+/* Member profiles: directory */
+.pf-stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+.pf-st{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0;position:relative;overflow:hidden}
+.pf-st .k{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pf-st .v{font-family:var(--fd);font-size:1.6rem;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pf-st small{font-size:.8rem;color:var(--muted)}
+.pf-st.warn{border-color:var(--l-bd)} .pf-st.warn .v{color:var(--l)}
+.pf-st.r-hi .v{color:var(--p)} .pf-st.r-mid .v{color:var(--l)} .pf-st.r-lo .v{color:var(--a)}
+.pf-dirc{gap:18px}
+.pf-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.pf-tools .searchbox{flex:1 1 100%;margin:0}
+.pf-count{margin-left:auto}
+.pf-grp + .pf-grp{margin-top:20px}
+.pf-gh{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.pf-gn{font-size:.75rem;font-weight:700;letter-spacing:0;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+.pf-cards{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
+.pf-pc{width:100%;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:68px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.pf-pc:hover{border-color:var(--line-strong);box-shadow:var(--shadow)}
+.pf-pc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pf-pt{display:flex;flex-direction:column;min-width:0;flex:1}
+.pf-pt .nm{font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.pf-pt .sub{font-size:.82rem;color:var(--muted)}
+.pf-cn{color:var(--muted);font-size:.88rem;line-height:1.3}
+.pf-flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pf-flag{font-size:.7rem;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text)}
+.pf-flag.off{background:var(--u-bg);color:var(--u)} .pf-flag.warn{background:transparent;color:var(--muted);font-weight:600;padding:0;display:inline-flex;align-items:center;gap:5px}.pf-flag.warn::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--l)}
+.pf-rt{display:flex;flex-direction:column;align-items:flex-end;flex:none;font-variant-numeric:tabular-nums}
+.pf-rt b{font-size:.95rem} .pf-rt small{font-size:.68rem;color:var(--muted)}
+.pf-rt.hi b{color:var(--p)} .pf-rt.mid b{color:var(--l)} .pf-rt.lo b{color:var(--a)}
+.pf-go{flex:none;color:var(--muted);display:grid}
+.pf-go svg{width:16px;height:16px}
+/* Member profiles: one person */
+.pf-back{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.9rem;color:var(--accent-text);text-decoration:none;align-self:flex-start}
+.pf-back svg{width:16px;height:16px}
+.pf-back:hover{text-decoration:underline}
+.pf-top{gap:20px}
+.pf-hd{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px}
+.pf-id{display:flex;align-items:center;gap:18px;min-width:0;flex:1 1 320px}
+.pf-av{width:76px;height:76px;font-size:1.5rem;font-family:var(--fd);box-shadow:0 0 0 4px var(--surface),0 0 0 6px var(--line)}
+.pf-idt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.pf-n{font-family:var(--fd);font-size:clamp(1.3rem,1rem + 1.2vw,1.75rem);line-height:1.2;margin:0;overflow-wrap:anywhere}
+.pf-cnl{font-size:1.05rem;color:var(--ink-2)}
+.pf-meta{margin:2px 0 0;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px}
+.pf-kp{padding-top:16px;border-top:1px solid var(--line)}
+.pf-kp .pf-st{background:var(--surface-2);border-color:transparent}
+.pf-k{display:block;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pf-att{display:flex;flex-direction:column;gap:12px}
+.pf-att-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pf-att-rate{font-family:var(--fd);font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.pf-att-rate.hi{color:var(--p)} .pf-att-rate.mid{color:var(--l)} .pf-att-rate.lo{color:var(--a)}
+.pf-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;gap:2px;background:var(--surface-2)}
+.pf-bar span{background:var(--sc);min-width:6px}
+.pf-leg{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted)}
+.pf-leg li{display:flex;align-items:center;gap:6px}
+.pf-leg i{width:10px;height:10px;border-radius:3px;background:var(--sc)}
+.pf-leg b{color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:560px){.pf-av{width:60px;height:60px;font-size:1.2rem}.pf-hd .row-btns{width:100%}.pf-stats{grid-template-columns:1fr 1fr}.pf-st .v{font-size:1.3rem}.pf-count{margin-left:0}}
 .pf-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));align-items:start}
 .pf-card .pf-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pf-card h2{display:flex;align-items:center;gap:10px;font-size:1.05rem;margin:0}
@@ -1632,11 +1684,15 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .pf-strip li b{font-size:.95rem}
 .pf-strip li span{font-size:.7rem;opacity:.85;white-space:nowrap}
 .pf-strip li.m-U{background:var(--surface-2);color:var(--muted)}
-.pf-lh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.pf-cn{font-weight:500;color:var(--muted);margin-left:4px}
 .pf-md{margin-bottom:16px}
-.pf-mdgs{display:grid;gap:18px 28px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
-.pf-mdg h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
-.pf-mdg .mdv-dl{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.pf-mdgs{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.pf-mdgs > .pf-mdg:first-child{grid-column:1/-1}
+@media (max-width:760px){.pf-mdgs{grid-template-columns:1fr}}
+.pf-mdg dd{overflow-wrap:anywhere;min-width:0}
+@media (max-width:560px){.pf-mdg .mdv-dl{grid-template-columns:1fr 1fr;gap:10px 14px}.pf-mdg{padding:12px 14px}}
+.pf-mdg{background:var(--surface-2);border-radius:var(--r-sm);padding:14px 16px;min-width:0}
+.pf-mdg h3{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px}
+.pf-mdg .mdv-dl{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 20px}
 .pf-mdg .mdv-wide{grid-column:1/-1}
 .pf-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pf-ul li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -2897,7 +2953,24 @@ function pfFiltered(){var q=PF.q.toLowerCase().trim(), words=q?q.split(/\s+/):[]
   return pfPool().filter(function(p){if(PF.f!=='all'&&groupOf(p)!==PF.f)return false;var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')+' '+pfCn(p)).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});});}
 /* Chinese name from Members Data, for logins that may see it. */
 function pfCn(p){if(!can('roster'))return '';var k=regOf(p),r=k&&ST.register[k];return r&&r.chineseName||'';}
-function pfItems(list){return list.length?list.map(function(p){var cn=pfCn(p);return '<li><button type="button" class="li" data-act="pfPick" data-p="'+esc(p.id)+'"><span class="av" aria-hidden="true">'+esc(initials(p.name))+'</span><span class="grow"><span class="nm">'+esc(stripRank(p.name))+(cn?' <span class="pf-cn">'+esc(cn)+'</span>':'')+'</span><br><span class="sub">'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</span></span></button></li>';}).join(''):'<li class="li muted">No names match.</li>';}
+/* This year's attendance rate for the list (only for groups this login may see). */
+function pfRateCls(v){return v==null?'':v>=85?'hi':v>=70?'mid':'lo';}
+function pfItems(list){
+  if(!list.length) return '<p class="empty">No names match'+(PF.q?' “'+esc(PF.q)+'”':'')+'.</p>';
+  var y=today().slice(0,4), mdOn=can('roster'), order=[], by={};
+  list.forEach(function(p){var g=groupOf(p);if(!by[g]){by[g]=[];order.push(g);}by[g].push(p);});
+  return order.map(function(g){
+    return '<section class="pf-grp"><h3 class="pf-gh">'+esc(GROUP_LABEL[g])+'<span class="pf-gn">'+by[g].length+'</span></h3><ul class="pf-cards">'+by[g].map(function(p){
+      var cn=pfCn(p), rt=sees(g)?pfAtt(p.id,y).rate:null, nd=mdOn&&!regOf(p);
+      return '<li><button type="button" class="pf-pc" data-act="pfPick" data-p="'+esc(p.id)+'">'+avatar(p.name)+
+        '<span class="pf-pt"><span class="nm">'+esc(stripRank(p.name))+'</span>'+(cn?'<span class="pf-cn">'+esc(cn)+'</span>':'')+
+        '<span class="sub">'+esc(g.indexOf('sq')===0?[p.rank||'',GROUP_LABEL[g]].filter(Boolean).join(' · '):(p.rank||GROUP_LABEL[g]))+'</span>'+
+        (nd||p.active===false||p.squadLeader?'<span class="pf-flags">'+(p.squadLeader?'<span class="pf-flag">Squad Leader</span>':'')+(p.active===false?'<span class="pf-flag off">Not active</span>':'')+(nd?'<span class="pf-flag warn">No Members Data</span>':'')+'</span>':'')+'</span>'+
+        (sees(g)?'<span class="pf-rt '+pfRateCls(rt)+'" title="Attendance in '+y+'"><b>'+(rt==null?'—':Math.round(rt)+'%')+'</b><small>'+y+'</small></span>':'')+
+        '<span class="pf-go" aria-hidden="true">'+ICON.right+'</span></button></li>';}).join('')+'</ul></section>';
+  }).join('');
+}
+function pfStat(k,v,note,cls){return '<div class="pf-st'+(cls?' '+cls:'')+'"><span class="k">'+k+'</span><b class="v">'+v+'</b>'+(note?'<small>'+note+'</small>':'')+'</div>';}
 /* Members Data records with no matching name on the Roster: officers or primers not on the Roster, members who have left, or a different spelling. */
 function pfOff(){if(!can('roster'))return [];var q=PF.q.toLowerCase().trim();
   return Object.keys(ST.register||{}).map(function(id){return Object.assign({id:id},ST.register[id]);}).filter(function(r){return !personOfReg(r)&&(!q||(r.englishName||'').toLowerCase().indexOf(q)>=0||(r.chineseName||'').indexOf(PF.q.trim())>=0);})
@@ -2916,36 +2989,36 @@ VIEWS.person=function(){
   var pid=ROUTE_ARG, p=pid&&ST.people[pid]&&pfOk(pid)?Object.assign({id:pid},ST.people[pid]):null;
   if(!p){
     if(pid){ROUTE_ARG='';history.replaceState(null,'','#person');}
-    var gs=scopeGroups();
-    var mdOn=can('roster'), nReg=mdOn?Object.keys(ST.register||{}).length:0;
-    view.innerHTML=head('Member profiles','Choose a name to see everything about them on one page'+(mdOn?', including their Members Data':'')+'.',
+    var gs=scopeGroups(), pool=pfPool(), mdOn=can('roster'), shown=pfFiltered();
+    var stats='';
+    if(mdOn){
+      var nReg=Object.keys(ST.register||{}).length, noMd=pool.filter(function(x){return !regOf(x);}).length, off=Object.keys(ST.register||{}).filter(function(k){return !personOfReg(ST.register[k]);}).length;
+      stats='<div class="pf-stats">'+pfStat('On the Roster',pool.length,'people with a profile')+pfStat('Members Data records',nReg,'personal details on file')+
+        pfStat('Without Members Data',noMd,noMd?'open a profile to add them':'everyone has a record',noMd?'warn':'ok')+pfStat('Not on the Roster',off,off?'listed at the bottom':'every record matches',off?'warn':'ok')+'</div>';
+    }
+    view.innerHTML=head('Member profiles','Everything about each member on one page: attendance, rank, badges, service'+(mdOn?' and Members Data':'')+'.',
         canEdit('roster')?'<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>':'')+
-      (mdOn?regDriftNote():'')+'<section class="card">'+
-      (mdOn?'<div class="pf-lh"><span class="small muted">'+plural(pfPool().length,'person','people')+' on the Roster</span><span class="pill c-brand">'+plural(nReg,'Members Data record')+'</span></div>':'')+
-      (gs.length>1?segHTML('pfF',[['all','All']].concat(gs.map(function(g){return [g,GROUP_LABEL[g]];})),PF.f):'')+
-      '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="pfQ" data-input="pfQ" placeholder="'+(mdOn?'Search by English or Chinese name…':'Search a name…')+'" aria-label="Search a name" value="'+esc(PF.q)+'"></div><ul class="list" id="pfList">'+pfItems(pfFiltered())+'</ul></section>'+pfOffCard();
+      (mdOn?regDriftNote():'')+stats+
+      '<section class="card pf-dirc"><div class="pf-tools">'+
+        '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="pfQ" data-input="pfQ" placeholder="'+(mdOn?'Search by English or Chinese name…':'Search a name…')+'" aria-label="Search a name" value="'+esc(PF.q)+'"></div>'+
+        (gs.length>1?segHTML('pfF',[['all','All']].concat(gs.map(function(g){return [g,GROUP_LABEL[g]];})),PF.f):'')+
+        '<span class="pf-count small muted" id="pfCount">'+plural(shown.length,'person','people')+'</span></div>'+
+      '<div id="pfList">'+pfItems(shown)+'</div></section>'+pfOffCard();
     return;
   }
   if(!PF.year) PF.year=today().slice(0,4);
   var g=groupOf(p), rid=(can('roster')||can('badges')||can('promo'))?regOf(p):null, r=rid?ST.register[rid]:null, cards=[];
   var sub=[GROUP_LABEL[g],divOf(p)?DIV_LABEL[divOf(p)]:'',p.rank||''].filter(Boolean).join(' · ');
-  /* the top: who he is */
-  var age=r&&can('roster')?(r.dob?ageFrom(r.dob):r.age):'';
-  var top='<section class="card pf-top"><div class="pf-id">'+avatar(p.name,'lg')+'<div class="pf-idt">'+
-      (r&&r.chineseName&&can('roster')?'<b class="pf-n">'+esc(r.chineseName)+'</b>':'')+
-      '<div class="chips"><span class="pill c-brand">'+esc(GROUP_LABEL[g])+'</span>'+(divOf(p)?'<span class="tag grey">'+DIV_LABEL[divOf(p)]+'</span>':'')+(p.rank?'<span class="tag grey">'+esc(p.rank)+(p.rankSince?' since '+esc(fmtDate(p.rankSince)):'')+'</span>':'')+
-      (p.squadLeader?'<span class="tag grey">Squad Leader</span>':'')+(age!==''&&age!=null?'<span class="tag grey">Age '+esc(age)+'</span>':'')+(p.active===false?'<span class="pill c-U">Not active</span>':'')+'</div></div></div>'+
-    '<div class="row-btns">'+(canEdit('roster')?'<button class="btn sm" data-act="pfEdit" data-p="'+esc(p.id)+'">'+ICON.edit+'Edit on roster</button>':'')+
-
-      (can('reports')&&sees(g)?'<button class="btn sm" data-act="pfYr" data-p="'+esc(p.id)+'">'+ICON.year+'Year Record</button>':'')+
-      '<a class="btn sm ghost" href="#person">'+ICON.left+'All profiles</a></div></section>';
   /* attendance */
   if(sees(g)){
     var a=pfAtt(p.id,PF.year), miss=pfMissed(p.id), recent=paradeDates().filter(function(d){return d<=today();}).slice(-12);
     var yb='<div class="datebar"><button class="icon-btn" data-act="pfYear" data-v="-1" aria-label="Previous year">'+ICON.left+'</button><b class="num" style="padding:0 8px">'+PF.year+'</b><button class="icon-btn" data-act="pfYear" data-v="1" aria-label="Next year"'+(PF.year>=today().slice(0,4)?' disabled':'')+'>'+ICON.right+'</button></div>';
     cards.push(pfCard('Attendance',ICON.members,
       (miss>=2&&p.active!==false?'<div class="notice">'+ICON.alert+'<div><b>Absent at the last '+miss+' parades</b>Worth a call to the parents.</div></div>':'')+
-      '<div class="tiles"><div class="tile"><span class="k">'+PF.year+'</span><div class="v">'+(a.rate==null?'—':fmtPct(a.rate))+'</div></div>'+['P','L','H','E','A'].map(function(k){return '<div class="tile s-'+k+'"><span class="k">'+MCODE[k]+' · '+MSHORT[k]+'</span><div class="v">'+a.c[k]+'</div></div>';}).join('')+'</div>'+
+      (function(){var ks=['P','L','H','E','A'], tot=ks.reduce(function(n,k){return n+a.c[k];},0);
+        return '<div class="pf-att"><div class="pf-att-h"><div><span class="pf-k">Attendance rate · '+PF.year+'</span><b class="pf-att-rate '+pfRateCls(a.rate)+'">'+(a.rate==null?'—':fmtPct(a.rate))+'</b></div><span class="small muted">'+plural(tot,'parade')+' marked</span></div>'+
+          (tot?'<div class="pf-bar" role="img" aria-label="'+esc(ks.map(function(k){return MSHORT[k]+' '+a.c[k];}).join(', '))+'">'+ks.filter(function(k){return a.c[k];}).map(function(k){return '<span class="s-'+k+'" style="flex:'+a.c[k]+'"></span>';}).join('')+'</div>':'')+
+          '<ul class="pf-leg">'+ks.map(function(k){return '<li class="s-'+k+'"><i aria-hidden="true"></i>'+MSHORT[k]+'<b>'+a.c[k]+'</b></li>';}).join('')+'</ul></div>';})()+
       (recent.length?'<div><p class="pf-sh">Last '+recent.length+' parades</p><ol class="pf-strip">'+recent.map(function(d){var s=markOf(d,p.id);return '<li class="m-'+s+'" title="'+esc(fmtLong(d)+': '+MSHORT[s])+'"><b>'+(s==='U'?'–':MCODE[s])+'</b><span>'+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)+'</span></li>';}).join('')+'</ol></div>':'<p class="empty">No parades recorded yet.</p>'),yb));
   }
   /* rank and section history */
@@ -2990,7 +3063,7 @@ VIEWS.person=function(){
           (r.parentPhone?'<a class="btn sm ghost" href="'+esc(waLink(r.parentPhone))+'" target="_blank" rel="noopener">'+ICON.share+'WhatsApp parent</a>':'')+
           (canEdit('roster')?'<button class="btn sm" data-act="pfMdEdit" data-r="'+esc(rid)+'">'+ICON.edit+'Edit details</button>':'')+'</div></div>'+
         '<div class="pf-mdgs">'+
-          grp('Personal',[pfRow('English name',v(r.englishName)),pfRow('Chinese name',v(r.chineseName)),pfRow('Date of birth',r.dob?esc(fmtDate(r.dob)):''),pfRow('Age',v(r.dob?ageFrom(r.dob):r.age)),pfRow('Gender',v(r.gender)),pfRow('Race',v(r.race)),pfRow('Religion',v(r.religion)),pfRow('School',v(r.school)),pfRow('Section in Members Data',v(r.section))])+
+          grp('Personal',[pfRow('English name',v(r.englishName)),pfRow('Chinese name',v(r.chineseName)),pfRow('Date of birth',r.dob?esc(fmtDate(r.dob)):''),pfRow('Age',v(r.dob?ageFrom(r.dob):r.age)),pfRow('Gender',v(r.gender)),pfRow('Race',v(r.race)),pfRow('Religion',v(r.religion)),pfRow('School',v(r.school)),pfRow('Section',v(r.section))])+
           grp('Contact',[pfRow('Parent / guardian phone',wa(r.parentPhone)),pfRow('Personal phone',wa(r.phone)),pfRow('Personal email',r.email?'<a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':''),'<div class="mdv-wide"><dt>Home address</dt><dd>'+(v(r.address)||'<span class="muted">—</span>')+'</dd></div>'])+
           grp('Emergency contact',[pfRow('Name',v(r.emergencyContact)),pfRow('Relationship',v(r.relationship)),pfRow('Email',r.emergencyEmail?'<a href="mailto:'+esc(r.emergencyEmail)+'">'+esc(r.emergencyEmail)+'</a>':'')])+
         '</div>'+(r.updatedBy||r.createdBy?'<p class="small muted">'+(r.updatedBy?'Last changed by '+esc(r.updatedBy)+(r.updatedAt?' on '+esc(fmtStamp(r.updatedAt)):''):'Added by '+esc(r.createdBy)+(r.createdAt?' on '+esc(fmtStamp(r.createdAt)):''))+'</p>':'')+'</section>';
@@ -3000,11 +3073,27 @@ VIEWS.person=function(){
         '<p class="empty">No Members Data record has this name. If they are in Members Data under a different spelling, make the names the same so the record shows here.</p></section>';
     }
   }
-  view.innerHTML=head(dispName(p),'Member profile · '+sub)+top+md+'<div class="pf-grid">'+cards.join('')+'</div>';
+  /* the header: who they are, and the key figures this login may see */
+  var age=r&&can('roster')?(r.dob?ageFrom(r.dob):r.age):'', cn=r&&r.chineseName&&can('roster')?r.chineseName:'';
+  var meta=[GROUP_LABEL[g],divOf(p)?DIV_LABEL[divOf(p)]:'',p.rank?p.rank+(p.rankSince?' since '+fmtDate(p.rankSince):''):'',age!==''&&age!=null?'Age '+age:''].filter(Boolean);
+  var kp=[];
+  if(sees(g)){var a0=pfAtt(p.id,PF.year);kp.push(pfStat('Attendance '+PF.year,a0.rate==null?'—':fmtPct(a0.rate),plural(a0.c.P+a0.c.L+a0.c.H,'parade')+' attended','r-'+(pfRateCls(a0.rate)||'na')));}
+  if(r&&(can('badges')||can('roster'))){var nb=regBadges(r).length;kp.push(pfStat('Badges',nb,nb?'on record':'none yet'));}
+  if(can('cs')){kp.push(pfStat('Service hours',hoursOf(p.id)+' h',esc(badgeLine(p.id,hoursOf(p.id)))));}
+  if(can('leave')){var nl=pfLeave(p.id).length;kp.push(pfStat('Leave requests',nl,nl?'from the website':'none'));}
+  var top='<a class="pf-back" href="#person">'+ICON.left+'All profiles</a>'+
+    '<section class="card pf-top"><div class="pf-hd"><div class="pf-id">'+avatar(p.name,'pf-av')+'<div class="pf-idt">'+
+      '<h1 class="pf-n">'+esc(dispName(p))+'</h1>'+(cn?'<span class="pf-cnl">'+esc(cn)+'</span>':'')+
+      '<p class="pf-meta">'+meta.map(esc).join('<span aria-hidden="true">·</span>')+'</p>'+
+      (p.squadLeader||p.active===false?'<div class="chips">'+(p.squadLeader?'<span class="pill c-brand">Squad Leader</span>':'')+(p.active===false?'<span class="pill c-U">Not active</span>':'')+'</div>':'')+
+    '</div></div><div class="row-btns">'+(canEdit('roster')?'<button class="btn sm" data-act="pfEdit" data-p="'+esc(p.id)+'">'+ICON.edit+'Edit on roster</button>':'')+
+      (can('reports')&&sees(g)?'<button class="btn sm" data-act="pfYr" data-p="'+esc(p.id)+'">'+ICON.year+'Year Record</button>':'')+'</div></div>'+
+    (kp.length?'<div class="pf-stats pf-kp">'+kp.join('')+'</div>':'')+'</section>';
+  view.innerHTML=top+md+'<div class="pf-grid">'+cards.join('')+'</div>';
 };
 ACT.pfPick=function(b){pfGo(b.dataset.p);};
 ACT.pfF=function(b){PF.f=b.dataset.v;render();};
-ON.pfQ=function(t){PF.q=t.value;$('#pfList').innerHTML=pfItems(pfFiltered());var o=$('#pfOffList');if(o){var l=pfOff();o.innerHTML=l.length?regItems(l):'<tr><td colspan="7" class="muted">No names match.</td></tr>';}};
+ON.pfQ=function(t){PF.q=t.value;var l0=pfFiltered();$('#pfList').innerHTML=pfItems(l0);var c0=$('#pfCount');if(c0)c0.textContent=plural(l0.length,'person','people');var o=$('#pfOffList');if(o){var l=pfOff();o.innerHTML=l.length?regItems(l):'<tr><td colspan="7" class="muted">No names match.</td></tr>';}};
 ACT.pfYear=function(b){var y=+PF.year+ +b.dataset.v;if(y>+today().slice(0,4))return;PF.year=String(y);render();};
 ACT.pfEdit=function(b){personModal(b.dataset.p);};
 ACT.pfMd=function(b){mdView(b.dataset.r);};
