@@ -4432,6 +4432,7 @@ function bgRep(b){return !!b&&(b.rep===true||(b.rep!==false&&/one year service/i
 function bgTimes(e){if(!e)return [];var t=(e.times&&e.times.length?e.times:(e.on?[e.on]:[])).filter(Boolean);return t.filter(function(d,i){return t.indexOf(d)===i;}).sort();}
 /* How many badges a member's entry counts as. Only the One Year Service badges (Junior, Yellow and Senior, Silver) count every date as one badge:
    given in 2025 and 2026 = 2 badges. Every other badge counts once, whatever its dates. */
+function bgCount(e){return e?Math.max(1,bgTimes(e).length):0;}
 function bgOneYear(name){return /one year service/i.test(name||'');}
 function bgNum(x){return x?(bgOneYear(x.name)?Math.max(1,(x.times||[]).length):1):0;}
 function bgTotal(bs){return (bs||[]).reduce(function(n,x){return n+bgNum(x);},0);}
