@@ -2302,10 +2302,11 @@ function mkAccess(read,write,see,mark){
   var gk=function(g){return GKEYS.indexOf(g)>=0;};
   return {read:uniqSort(read.concat(write)),write:uniqSort(write),see:uniqSort(see.concat(mark).filter(gk)),mark:uniqSort(mark.filter(gk))};
 }
-/* Today's duties, written as access. firestore.rules has the same table (dutyAcc). */
+/* Today's duties, written as access: [change, groups, see only]. firestore.rules has the same table (dutyAcc). */
+var PG_SEE=['command','dates','duty','person'];
 function dutyAccess(duty,squad){
-  var t={admin:[ALL_AREAS,GKEYS],commander:[['command','dates','duty','person','inv'],['officers','primers','helper']],leader:[['command','dates','duty','person','inv'],['sq'+squad]],cs:[['cs'],[]],web:[['web','notices','enquiries','orders','unisetup'],[]],uni:[['orders','unisetup','inv','invImport'],[]]}[duty]||[[],[]];
-  return mkAccess([],t[0].slice(),t[1].slice(),t[1].slice());
+  var t={admin:[ALL_AREAS,GKEYS],commander:[['inv'],['officers','primers','helper'],PG_SEE],leader:[['inv'],['sq'+squad],PG_SEE],cs:[['cs'],[]],web:[['web','notices','enquiries','orders','unisetup'],[]],uni:[['orders','unisetup','inv','invImport'],[]]}[duty]||[[],[]];
+  return mkAccess((t[2]||[]).slice(),t[0].slice(),t[1].slice(),t[1].slice());
 }
 /* One role's settings -> the areas and groups it gives. perms: {area: level}; groups: {group: 'see'|'mark'}. */
 function roleParts(r,acc){
@@ -6641,13 +6642,13 @@ var ROLE_COLOR_NAME={blue:'Blue',green:'Green',amber:'Amber',red:'Red',purple:'P
 function startRoles(){
   var r={
     admin:{name:'Admin',color:'red',order:1,perms:{command:'see',dates:'see',duty:'change',person:'see',run:'change',leave:'change',reports:'see',roster:'change',promo:'change',badges:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
-    commander:{name:'Parade Commander',color:'blue',order:2,perms:{inv:'change'},groups:{officers:'mark',primers:'mark',helper:'mark'}},
+    commander:{name:'Parade Commander',color:'blue',order:2,perms:{command:'see',dates:'see',duty:'see',person:'see',inv:'change'},groups:{officers:'mark',primers:'mark',helper:'mark'}},
     cs:{name:'Community Services',color:'green',order:7,perms:{cs:'change'},groups:{}},
     web:{name:'Website',color:'purple',order:8,perms:{web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change'},groups:{}},
     uni:{name:'Uniform',color:'amber',order:9,perms:{orders:'change',unisetup:'change',inv:'import'},groups:{}},
     everyone:{name:'Everyone',color:'grey',order:99,perms:{},groups:{}}
   };
-  [1,2,3,4].forEach(function(n){var g={};g['sq'+n]='mark';r['sq'+n+'lead']={name:'Squad '+n+' Leader',color:'teal',order:2+n,perms:{inv:'change'},groups:g};});
+  [1,2,3,4].forEach(function(n){var g={};g['sq'+n]='mark';r['sq'+n+'lead']={name:'Squad '+n+' Leader',color:'teal',order:2+n,perms:{command:'see',dates:'see',duty:'see',person:'see',inv:'change'},groups:g};});
   return r;
 }
 function dutyRole(s){if(s.duty==='leader')return [1,2,3,4].indexOf(+s.squad)>=0?['sq'+s.squad+'lead']:[];return {admin:1,commander:1,cs:1,web:1,uni:1}[s.duty]?[s.duty]:[];}
