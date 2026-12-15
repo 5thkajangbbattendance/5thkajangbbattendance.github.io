@@ -64,7 +64,9 @@ fs.mkdirSync(path.join(__dirname, 'uniform'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'uniform', 'index.html'),
   shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png"><script>window.BB_ROOT="../"</script>' + sdk(['app', 'firestore'], '../'), uni, 'uniform.html', '#0b1736', { path: 'uniform/' }));
 for (const [src, dir, robots, share] of [['form.html', 'form', true, {}], ['notices.html', 'notices', false, { path: 'notices/' }], ['leave.html', 'leave', false, { path: 'leave/' }]]) {
-  const page = fs.readFileSync(path.join(__dirname, src), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
+  /* The shared calendar (bb-calendar.html) goes in where a page has the comment BB-CALENDAR. */
+  let page = fs.readFileSync(path.join(__dirname, src), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
+  page = page.replace('<!-- BB-CALENDAR -->', () => fs.readFileSync(path.join(__dirname, 'bb-calendar.html'), 'utf8'));
   fs.mkdirSync(path.join(__dirname, dir), { recursive: true });
   fs.writeFileSync(path.join(__dirname, dir, 'index.html'),
     shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + sdk(['app', 'firestore'], '../'), page, src, '#0b1736', share));

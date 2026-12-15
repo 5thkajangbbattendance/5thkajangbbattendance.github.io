@@ -2329,7 +2329,7 @@ function startSubs(){
   }
   if(uniAny) unsubs.push(Store.sub('uniformRounds',function(m){ST.rounds=m;onData('rounds');uniAutoClose();}));
   if(can('orders')) unsubs.push(Store.subDoc('config/drive',function(v){ST.drive=v||null;onData('drive');proofSync();}));
-  if(canEdit('drive')) unsubs.push(Store.subDoc('config/payproof',function(v){ST.payproof=v||null;got.payproof=true;proofSync();}));
+  if(canEdit('drive')||can('leave')) unsubs.push(Store.subDoc('config/payproof',function(v){ST.payproof=v||null;got.payproof=true;proofSync();if(currentPage==='leave')render();}));
   if(can('changes')){
     unsubs.push(Store.sub('changes',function(m){ST.changes=Object.keys(m).map(function(k){return Object.assign({id:k},m[k]);}).sort(function(a,b){return (b.at||'').localeCompare(a.at||'');}).slice(0,200);onData('changes');},{order:'at',limit:200}));
   }
@@ -5106,6 +5106,7 @@ VIEWS.leave=function(){
     (window.Notification&&Notification.permission!=='granted'&&Notification.permission!=='denied'?'<div class="notice">'+ICON.alert+'<div><b>Get an alert on this device</b>Show a pop-up when a new leave request arrives while Parade HQ is open. <button class="btn sm" data-act="eqAlerts" style="margin-top:8px">Turn on alerts</button></div></div>':'')+
     '<section class="card lv-share"><div class="grow"><h2>The leave form</h2><p class="card-s">'+(c.open===false?'Closed. ':'Open: members and parents can apply any time. ')+(c.show===false?'Not linked on the website.':'Linked on the website under Joining.')+'</p><p class="lv-url">'+esc(lvLink())+'</p></div>'+
       '<div class="row-btns"><button class="btn sm" data-act="lvCopy">'+ICON.copy+'Copy link</button><a class="btn sm" href="https://wa.me/?text='+encodeURIComponent('Can’t come for BB on Saturday? Parents can apply for leave here: '+lvLink())+'" target="_blank" rel="noopener">'+ICON.share+'Share on WhatsApp</a></div></section>'+
+    lvMailCard()+
     '<section class="card"><div class="card-h lv-bar">'+segHTML('lvF',[['new','New'+(n('new')?' ('+n('new')+')':'')],['approved','Approved'],['declined','Declined'],['all','All']],LV.f)+
       '<label class="searchbox lv-q">'+ICON.search+'<input class="input" type="search" data-input="lvQ" placeholder="Search child, parent or ref" aria-label="Search leave requests" value="'+esc(LV.q)+'"></label></div>'+
       '<div id="lvList" class="lv-list">'+lvItems(all)+'</div></section>';
@@ -5222,6 +5223,23 @@ function lvReply(id,over){
     onInput:function(e,w){if(e.target.id==='lvMsg')$('#lvWa',w).href=link(e.target.value);}});
 }
 ACT.lvReply=function(b){lvReply(b.dataset.id);};
+/* Email alerts: the leave page asks the company's Google script (the photo script, which also emails payment proofs) to email each request. */
+var LVMAIL_ERR='';
+function lvMailUrl(){return (ST.payproof&&ST.payproof.url)||(ST.drive&&ST.drive.url)||'';}
+function lvMailCard(){
+  if(!canEdit('leave')) return '';
+  var on=MODE==='demo'||!!lvMailUrl();
+  return '<section class="card eq-mail lv-mail"><div><h2>Email alerts '+(on?'<span class="pill c-P">On</span>':'<span class="pill c-U">Off</span>')+'</h2><p class="card-s">'+
+    (on?'Every new leave request is emailed to the company inbox straight away, by your Google script (the same one that emails payment proofs).':'Leave emails use your Google script. First connect Google Drive under Uniform orders → Photo storage (Owner or Admin).')+'</p>'+
+    (LVMAIL_ERR?'<div class="notice eq-err">'+ICON.alert+'<div><b>The test email did not go out</b>'+esc(LVMAIL_ERR)+'</div></div>':'')+'</div>'+
+    (on?'<div class="row-btns"><button class="btn" data-act="lvMailTest">Send a test email</button></div>':'')+'</section>';
+}
+ACT.lvMailTest=function(b){
+  if(MODE==='demo'){toast('In the real Parade HQ this sends a test email to the company inbox.');return;}
+  b.disabled=true;
+  driveCall({action:'leaveAlertTest',by:ME.name},lvMailUrl()).then(function(r){b.disabled=false;LVMAIL_ERR='';render();toast('Test email sent to '+r.to);},
+    function(e){b.disabled=false;var m=eqMailErr(e);if(/not allowed to see enquiries/.test(m))m='Your login cannot see leave requests, so it cannot send the test.';LVMAIL_ERR=m;render();toast('The test email did not go out. The reason is on the Email alerts card.');});
+};
 ACT.lvSettings=function(){
   var c=lvCfg();
   openModal({title:'Leave form settings',

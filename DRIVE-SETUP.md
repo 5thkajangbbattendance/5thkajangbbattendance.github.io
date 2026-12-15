@@ -107,6 +107,17 @@ After ordering on the **Uniform** page, parents can upload their payment proof (
 2. Publish the latest `firestore.rules` in the Firebase console (Firestore Database → Rules → paste → Publish).
 3. Open Parade HQ once as the Owner or Admin. It shares the script link with the Uniform page by itself.
 
+## Leave request emails
+
+When a member or parent applies for leave on the website (`/leave/`), the script emails the company inbox (`ALERT_TO`) straight away: the name, squad, days, reason and reference, with a link to **Parade HQ → Leave requests**. Approving still happens in Parade HQ.
+
+- It uses the same script link as payment proofs, so there is nothing to paste: once Google Drive is connected (Uniform orders → Photo storage), leave emails are on.
+- **Send a test email** is on the **Email alerts** card of Parade HQ → Leave requests.
+- At most 30 leave emails an hour, so nobody can flood your inbox. The request is saved in Parade HQ either way.
+- To stop these emails, set `LEAVE_EMAILS = false` at the top of the script, Save, and deploy a new version.
+
+**To switch it on** (once): paste the latest drive-photos.gs, **Save**, then **Deploy → Manage deployments → pencil (Edit) → Version: New version → Deploy**. Opening the web app link in a browser should then show `"leaveEmails": true`.
+
 ## Backups
 
 The Owner's **Back up to Google Drive** button (in Settings, and on the backup reminder) uses this script too.

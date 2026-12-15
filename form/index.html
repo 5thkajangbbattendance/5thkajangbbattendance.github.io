@@ -89,6 +89,9 @@ svg{flex:none}
 .input{width:100%;min-height:50px;padding:10px 14px;border-radius:4px;border:1px solid var(--line-strong);background:var(--surface);font-size:1rem;color:var(--ink)}
 .input:focus{border-color:var(--accent-text);outline:3px solid color-mix(in srgb,var(--accent-text) 18%,transparent);outline-offset:0}
 select.input{appearance:auto}
+.dt-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:561px){.dt-row:has(.dt-time){grid-template-columns:minmax(0,1fr) 180px;align-items:end}}
+.dt-time{display:flex;flex-direction:column;gap:4px;font-size:.84rem;font-weight:700;color:var(--muted)}
 textarea.input{min-height:110px;resize:vertical}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border:1px solid var(--line-strong);border-radius:8px;cursor:pointer;background:var(--surface);transition:border-color .12s,background .12s}
@@ -257,6 +260,192 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
 <a class="skip" href="#main">Skip to content</a>
 <main class="container wrap" id="main" tabindex="-1" aria-live="polite"><div class="skel" aria-label="Loading the form"></div></main>
 
+<!-- The calendar used on every public page that asks for a date (leave form, Parade HQ forms).
+     build.js puts this file into a page at the line that holds only the word BB-CALENDAR inside an HTML comment. Same look as Parade HQ's calendar:
+     weeks start on Monday, Saturdays (parade days) are shaded, today is ringed, the chosen day is filled in.
+     On phones it slides up from the bottom; on computers it pops up next to its button. Never the browser's own picker. -->
+<style>
+.pickbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:1rem;font-weight:700;text-align:left;cursor:pointer;transition:border-color .12s,background .12s}
+.pickbtn:hover{border-color:var(--accent-text);background:var(--surface-2)}
+.pickbtn:focus-visible{outline:3px solid color-mix(in srgb,var(--accent-text) 30%,transparent);outline-offset:1px;border-color:var(--accent-text)}
+.pickbtn .pk-ic{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-text);flex:none}
+.pickbtn .pk-ic svg{width:19px;height:19px}
+.pickbtn .pk-t{flex:1;min-width:0}
+.pickbtn .pk-t small{display:block;font-weight:600;font-size:.8rem;color:var(--muted);margin-top:1px}
+.pickbtn .pk-t.empty{color:var(--muted)}
+.pickbtn .pk-go{width:18px;height:18px;color:var(--muted);flex:none}
+.pickbtn .pk-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.q.bad .pickbtn{border-color:var(--danger)}
+.dp-pop{position:fixed;z-index:var(--z-modal,60);width:316px;padding:12px;border-radius:16px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 18px 48px rgba(8,15,30,.28),0 2px 6px rgba(8,15,30,.12)}
+.dp-bg{position:fixed;inset:0;z-index:calc(var(--z-modal,60) - 1);background:rgba(8,15,30,.45)}
+.dp-pop.sheet{left:0;right:0;bottom:0;top:auto;width:auto;border-radius:20px 20px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));border-bottom:0}
+.dp-pop.sheet{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px);overflow-y:auto;overscroll-behavior:contain}
+.dp-pop.sheet::before{content:'';display:block;width:40px;height:4px;border-radius:4px;background:var(--line-strong);margin:0 auto 10px}
+.dp-pop svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dp-title{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:1rem;padding:6px 8px;margin-left:-4px;border-radius:8px;cursor:pointer}
+.dp-title:hover{background:var(--surface-2)}
+.dp-title svg{width:16px;height:16px;color:var(--muted)}
+.dp-nav{display:inline-flex;gap:4px}
+.dp-ar{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);cursor:pointer}
+.dp-ar:hover:not([disabled]){background:var(--surface-2)}
+.dp-ar[disabled]{opacity:.3;cursor:not-allowed}
+.dp-ar svg{width:16px;height:16px}
+.dp-wk,.dp-row{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp-wk span{text-align:center;font-size:.72rem;font-weight:700;color:var(--muted);padding:4px 0;text-transform:uppercase;letter-spacing:.04em}
+.dp-wk span.sat{color:var(--accent-text)}
+.dp-row{margin-top:2px}
+.dp-d{position:relative;height:40px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:.92rem;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.dp-d.sat{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent-text)}
+.dp-d:hover:not([disabled]){background:var(--surface-2)}
+.dp-d.out{color:var(--muted);opacity:.55}
+.dp-d.today{box-shadow:inset 0 0 0 2px var(--accent-text)}
+.dp-d.sel,.dp-d.sel:hover{background:var(--accent);color:var(--accent-ink);opacity:1}
+.dp-pop.multi .dp-d.sel::after{content:'';position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:50%;background:var(--accent-ink)}
+.dp-d[disabled]{opacity:.28;cursor:not-allowed}
+.dp-d:focus-visible,.dp-m:focus-visible,.dp-ar:focus-visible,.dp-title:focus-visible,.dp-done:focus-visible,.dp-q:focus-visible{outline:2px solid var(--ring,var(--accent));outline-offset:1px}
+.dp-months{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 2px}
+.dp-m{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.dp-m:hover:not([disabled]){background:var(--surface-2)}
+.dp-m.now{border-color:var(--accent-text)}
+.dp-m.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dp-m[disabled]{opacity:.3;cursor:not-allowed}
+.dp-f{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.dp-f .grow{flex:1}
+.dp-count{flex:1;font-size:.86rem;font-weight:700;color:var(--muted)}
+.dp-count b{color:var(--ink)}
+.dp-q{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}
+.dp-q:hover{background:var(--surface-2)}
+.dp-q.ghost{border-color:transparent;color:var(--muted)}
+.dp-done{min-height:40px;padding:0 20px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font:inherit;font-size:.92rem;font-weight:800;cursor:pointer}
+.dp-pop.sheet .dp-d{height:46px;font-size:1rem}
+.dp-pop.sheet .dp-done{min-height:46px;padding:0 26px}
+.dp-pop.sheet .dp-q{height:40px}
+@media (prefers-reduced-motion:no-preference){.dp-pop{animation:dpIn .14s ease-out}.dp-pop.sheet{animation:dpUp .2s ease-out}}
+@keyframes dpIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes dpUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+</style>
+<script>
+/* BBCal.open(o) — o.anchor: the id of the button that opens it (it may be redrawn while open)
+     o.multi: true to pick several days (tap to choose, tap again to take off, Done to close)
+     o.isSel(iso): is this day chosen   o.pick(iso): a day was tapped ('' = Clear)
+     o.min / o.max: 'YYYY-MM-DD' limits (optional)   o.clear: offer Clear (single)   o.label: name read out to screen readers
+   BBCal.close(), BBCal.repaint(), BBCal.today() (Malaysia time), BBCal.long(iso), BBCal.btn(id, text, sub, empty) */
+window.BBCal=(function(){
+  'use strict';
+  var MON=['January','February','March','April','May','June','July','August','September','October','November','December'],
+      DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+      SV='<svg viewBox="0 0 24 24" aria-hidden="true">', L=SV+'<path d="m15 18-6-6 6-6"/></svg>', R=SV+'<path d="m9 18 6-6-6-6"/></svg>', DN=SV+'<path d="m6 9 6 6 6-6"/></svg>',
+      CAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
+  var S=null;
+  function q(s,r){return (r||document).querySelector(s);}
+  function qa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function today(){var o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).forEach(function(p){o[p.type]=p.value;});return o.year+'-'+o.month+'-'+o.day;}
+  function add(iso,n){var d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+  function dow(iso){return new Date(iso+'T00:00:00Z').getUTCDay();}
+  function monAdd(ym,n){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+String(m+1).padStart(2,'0');}
+  function long(iso){var d=new Date(iso+'T00:00:00Z');return DAYS[d.getUTCDay()]+' '+d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear();}
+  function ok(d){return !(S.min&&d<S.min)&&!(S.max&&d>S.max);}
+  function nextSat(){var t=today();return add(t,(6-dow(t)+7)%7);}
+  function btn(id,text,sub,empty){return '<button class="pickbtn" type="button" id="'+id+'" aria-haspopup="dialog"><span class="pk-ic">'+CAL+'</span><span class="pk-t'+(empty?' empty':'')+'">'+esc(text)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><span class="pk-go">'+R+'</span></button>';}
+  function paint(){
+    if(!S) return;
+    var ym=S.view, h, t=today(), lo=S.min?S.min.slice(0,7):'', hi=S.max?S.max.slice(0,7):'';
+    if(S.mode==='months'){
+      var y=+ym.slice(0,4);
+      h='<div class="dp-h"><button type="button" class="dp-title" data-dp="days" aria-label="Back to days">'+y+'</button><span class="dp-nav"><button type="button" class="dp-ar" data-dp="yprev" aria-label="Previous year"'+(lo&&y-1<+lo.slice(0,4)?' disabled':'')+'>'+L+'</button><button type="button" class="dp-ar" data-dp="ynext" aria-label="Next year"'+(hi&&y+1>+hi.slice(0,4)?' disabled':'')+'>'+R+'</button></span></div>'+
+        '<div class="dp-months">'+MON.map(function(n,i){var k=y+'-'+String(i+1).padStart(2,'0');return '<button type="button" class="dp-m'+(k===ym?' on':'')+(k===t.slice(0,7)?' now':'')+'" data-dp="month" data-v="'+k+'"'+((lo&&k<lo)||(hi&&k>hi)?' disabled':'')+'>'+n.slice(0,3)+'</button>';}).join('')+'</div>';
+    }else{
+      var first=ym+'-01', start=add(first,-((dow(first)+6)%7));
+      h='<div class="dp-h"><button type="button" class="dp-title" data-dp="months" aria-label="Choose month and year">'+MON[+ym.slice(5,7)-1]+' '+ym.slice(0,4)+DN+'</button>'+
+        '<span class="dp-nav"><button type="button" class="dp-ar" data-dp="prev" aria-label="Previous month"'+(lo&&ym<=lo?' disabled':'')+'>'+L+'</button><button type="button" class="dp-ar" data-dp="next" aria-label="Next month"'+(hi&&ym>=hi?' disabled':'')+'>'+R+'</button></span></div>'+
+        '<div class="dp-grid" role="grid"'+(S.multi?' aria-multiselectable="true"':'')+'><div class="dp-wk" role="row">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(w,i){return '<span role="columnheader" aria-label="'+w+'"'+(i===5?' class="sat"':'')+'>'+w.slice(0,2)+'</span>';}).join('')+'</div>';
+      for(var r=0;r<6;r++){
+        h+='<div class="dp-row" role="row">';
+        for(var c=0;c<7;c++){var d=add(start,r*7+c), on=!!S.isSel(d);
+          h+='<button type="button" role="gridcell" class="dp-d'+(d.slice(0,7)!==ym?' out':'')+(c===5?' sat':'')+(d===t?' today':'')+(on?' sel':'')+'" data-dp="day" data-v="'+d+'" tabindex="'+(d===S.focus?'0':'-1')+'" aria-label="'+esc(long(d))+'" aria-selected="'+on+'"'+(d===t?' aria-current="date"':'')+(ok(d)?'':' disabled')+'>'+(+d.slice(8))+'</button>';}
+        h+='</div>';
+      }
+      h+='</div>';
+    }
+    if(S.multi){var n=S.count?S.count():0;
+      h+='<div class="dp-f"><span class="dp-count" aria-live="polite">'+(n?'<b>'+n+'</b> '+(n===1?'day':'days')+' chosen':'Tap the days you need')+'</span><button type="button" class="dp-done" data-dp="done">Done</button></div>';}
+    else{var sat=nextSat();
+      h+='<div class="dp-f">'+(ok(t)?'<button type="button" class="dp-q" data-dp="day" data-v="'+t+'">Today</button>':'')+(ok(sat)&&sat!==t?'<button type="button" class="dp-q" data-dp="day" data-v="'+sat+'">This Saturday</button>':'')+
+        '<span class="grow"></span>'+(S.clear&&S.has&&S.has()?'<button type="button" class="dp-q ghost" data-dp="clear">Clear</button>':'')+'</div>';}
+    S.el.innerHTML=h;
+  }
+  function place(){
+    if(!S) return;
+    var k=document.getElementById(S.anchor); if(!k){close(true);return;}
+    var sheet=window.innerWidth<560||window.innerHeight<480; S.el.classList.toggle('sheet',sheet); S.bg.hidden=!sheet;
+    if(sheet){S.el.style.left=S.el.style.top='';return;}
+    var r=k.getBoundingClientRect(), w=S.el.offsetWidth, hh=S.el.offsetHeight, top=r.bottom+6;
+    if(top+hh>window.innerHeight-8&&r.top-hh-6>8) top=r.top-hh-6;
+    top=Math.min(top,window.innerHeight-hh-8);
+    S.el.style.top=Math.max(8,top)+'px'; S.el.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
+  }
+  function focus(){if(!S)return;var b=q('.dp-d[data-v="'+S.focus+'"]',S.el)||q('.dp-m.on',S.el)||q('.dp-title',S.el);if(b)b.focus({preventScroll:true});}
+  function open(o){
+    close(true);
+    var t=today(), base=o.start||t;
+    if(o.min&&base<o.min) base=o.min; if(o.max&&base>o.max) base=o.max;
+    S=Object.assign({},o,{view:base.slice(0,7),focus:base,mode:'days',el:document.createElement('div'),bg:document.createElement('div')});
+    S.el.className='dp-pop'+(o.multi?' multi':''); S.el.setAttribute('role','dialog'); S.el.setAttribute('aria-label',o.label||'Choose a date');
+    S.bg.className='dp-bg'; S.bg.hidden=true;
+    document.body.appendChild(S.bg); document.body.appendChild(S.el);
+    S.el.addEventListener('click',onClick); S.el.addEventListener('keydown',onKey);
+    S.bg.addEventListener('click',function(e){e.preventDefault();close();});
+    var k=document.getElementById(o.anchor); if(k) k.setAttribute('aria-expanded','true');
+    paint(); place(); focus();
+  }
+  function close(quiet){
+    if(!S) return; var a=S.anchor, after=S.closed;
+    S.el.remove(); S.bg.remove(); S=null;
+    var k=document.getElementById(a); if(k){k.removeAttribute('aria-expanded');if(!quiet)try{k.focus({preventScroll:true});}catch(e){}}
+    if(after) after();
+  }
+  function choose(d){
+    if(!S) return;
+    if(d&&!ok(d)) return;
+    if(S.multi){S.focus=d;S.pick(d);if(!S)return;paint();focus();var k=document.getElementById(S.anchor);if(k)k.setAttribute('aria-expanded','true');return;}
+    var p=S.pick; close(); p(d);
+  }
+  function onClick(e){
+    var b=e.target.closest('[data-dp]'); if(!b||b.disabled||!S) return; e.stopPropagation();
+    var a=b.dataset.dp, v=b.dataset.v;
+    if(a==='day'){choose(v);return;}
+    if(a==='clear'){var p=S.pick;close();p('');return;}
+    if(a==='done'){close();return;}
+    if(a==='prev'||a==='next'){S.view=monAdd(S.view,a==='prev'?-1:1);S.focus=S.view+'-01';}
+    else if(a==='yprev'||a==='ynext'){S.view=monAdd(S.view,a==='yprev'?-12:12);if(S.min&&S.view<S.min.slice(0,7))S.view=S.min.slice(0,7);if(S.max&&S.view>S.max.slice(0,7))S.view=S.max.slice(0,7);}
+    else if(a==='months'){S.mode='months';}
+    else if(a==='days'){S.mode='days';}
+    else if(a==='month'){S.view=v;S.mode='days';S.focus=v+'-01';}
+    paint(); place();
+    var keep=q('[data-dp="'+a+'"]:not([disabled])',S.el); if(keep&&a!=='month'&&a!=='days') keep.focus({preventScroll:true}); else focus();
+  }
+  function onKey(e){
+    if(!S) return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+    if(e.key==='Tab'){var f=qa('button:not([disabled])',S.el);if(!f.length)return;var i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}return;}
+    var t=e.target; if(!t.classList.contains('dp-d')) return;
+    var step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key], d=S.focus;
+    if(step) d=add(d,step);
+    else if(e.key==='PageUp'||e.key==='PageDown'){var ym=monAdd(d.slice(0,7),e.key==='PageUp'?-1:1),last=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7),0)).getUTCDate();d=ym+'-'+String(Math.min(+d.slice(8),last)).padStart(2,'0');}
+    else if(e.key==='Home') d=add(d,-((dow(d)+6)%7));
+    else if(e.key==='End') d=add(d,6-((dow(d)+6)%7));
+    else return;
+    e.preventDefault(); if(!ok(d)) return; S.focus=d; S.view=d.slice(0,7); paint(); place(); focus();
+  }
+  document.addEventListener('pointerdown',function(e){if(S&&!S.el.contains(e.target)&&e.target!==S.bg&&!e.target.closest('#'+CSS.escape(S.anchor)))close(true);},true);
+  window.addEventListener('resize',function(){place();});
+  window.addEventListener('scroll',function(e){if(S&&!S.el.contains(e.target))place();},true);
+  return {open:open,close:close,repaint:function(){paint();},isOpen:function(){return !!S;},anchor:function(){return S&&S.anchor;},today:today,long:long,btn:btn,add:add};
+})();
+</script>
+
 <script>
 (function(){
 'use strict';
@@ -331,6 +520,22 @@ function headCard(){
 /* Hints and section text: keeps line breaks (CSS), turns links into links and **words** into bold. */
 function rich(t){return linkify(t).replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>');}
 function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');}
+/* Date questions: a button that opens the shared calendar. The answer is kept in a hidden box (data-q), like every other question. */
+function calBtn(q,d){return BBCal.btn('q_'+q.id,d?BBCal.long(d):'Choose a date',d?'Tap to change':'Open the calendar',!d).replace('<button class="pickbtn"','<button class="pickbtn" data-dq="'+q.id+'"');}
+function dtSet(id,d,tm){
+  var q=qs().filter(function(x){return x.id===id;})[0], h=$('#qv_'+id); if(!q||!h) return;
+  var old=String(h.value||''), day=d==null?old.slice(0,10):d, time=tm==null?old.slice(11,16):tm;
+  h.value=q.type==='datetime'?(day+' '+time).trim():day;
+  var w=$('#cw_'+id), had=w&&w.contains(document.activeElement); if(w){w.innerHTML=calBtn(q,day);if(had){var nb=$('#q_'+id);if(nb)nb.focus({preventScroll:true});}}
+  h.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function openCal(id){
+  var q=qs().filter(function(x){return x.id===id;})[0], h=$('#qv_'+id); if(!q||!h) return;
+  var d=String(h.value||'').slice(0,10);
+  BBCal.open({anchor:'q_'+id,label:(q.label||'Date')+': choose a date',start:/^\d{4}-\d\d-\d\d$/.test(d)?d:'',clear:!q.required,
+    isSel:function(x){return x===String(($('#qv_'+id)||{}).value||'').slice(0,10);},has:function(){return !!String(($('#qv_'+id)||{}).value||'').slice(0,10).trim();},
+    pick:function(x){dtSet(id,x,null);if(x&&q.type==='datetime'){var t=$('[data-dtt="'+id+'"]');if(t&&!t.value)t.focus();}}});
+}
 function qHTML(q){
   var n='q_'+q.id, v=A[q.id], star=q.required?' <span class="req" aria-hidden="true">*</span>':'', help=q.help?'<p class="q-h" id="h_'+q.id+'">'+rich(q.help)+'</p>':'';
   var aria=' aria-describedby="'+(q.help?'h_'+q.id+' ':'')+'e_'+q.id+'"'+(q.required?' aria-required="true"':'');
@@ -357,10 +562,13 @@ function qHTML(q){
     body='<div class="fup">'+(fl.length?'<ul class="fup-list">'+fl.map(function(x,i){return '<li><span class="fup-n">📎 '+esc(fileName(x))+'</span><button type="button" class="fup-rm" data-fuprm="'+q.id+'" data-i="'+i+'" aria-label="Remove '+esc(fileName(x))+'">Remove</button></li>';}).join('')+'</ul>':'')+
       (fl.length<mx?'<label class="btn fup-add">Add file'+(mx>1?'s':'')+'<input type="file" data-fupin="'+q.id+'" data-q="'+q.id+'" accept="'+(FT_ACCEPT[q.accept||'images+pdf']||'')+'"'+(mx>1?' multiple':'')+' hidden></label>':'')+
       '<small class="fup-lim">'+FT_LABEL[q.accept||'images+pdf']+' · up to '+mx+' file'+(mx>1?'s':'')+', '+(q.maxMB||10)+' MB each</small><p class="fup-st" id="fs_'+q.id+'" aria-live="polite"></p></div>';}
+  else if(q.type==='date'||q.type==='datetime'){var dv=String(v||'');
+    body='<input type="hidden" id="qv_'+q.id+'" data-q="'+q.id+'" value="'+esc(dv)+'"><div class="dt-row"><span class="dt-cal" id="cw_'+q.id+'">'+calBtn(q,dv.slice(0,10))+'</span>'+
+      (q.type==='datetime'?'<label class="dt-time"><span>Time</span><input class="input" type="time" data-dtt="'+q.id+'" value="'+esc(dv.slice(11,16))+'"'+aria+'></label>':'')+'</div>';}
   else if(q.type==='agree') return '<div class="q" data-box="'+q.id+'"><label class="opt agree"><input type="checkbox" id="'+n+'" data-q="'+q.id+'"'+(v?' checked':'')+aria+'><span class="q-l" id="l_'+q.id+'">'+esc(q.label)+star+'</span></label>'+help+'<p class="q-e" id="e_'+q.id+'" hidden></p></div>';
-  else {var ty={date:'date',time:'time',datetime:'datetime-local',number:'number',phone:'tel',email:'email'}[q.type]||'text', extra=q.type==='phone'?' inputmode="tel" autocomplete="tel" placeholder="012-345 6789"':q.type==='email'?' autocomplete="email" placeholder="name@example.com"':q.type==='number'?' inputmode="decimal"':'';
+  else {var ty={time:'time',number:'number',phone:'tel',email:'email'}[q.type]||'text', extra=q.type==='phone'?' inputmode="tel" autocomplete="tel" placeholder="012-345 6789"':q.type==='email'?' autocomplete="email" placeholder="name@example.com"':q.type==='number'?' inputmode="decimal"':'';
     if(q.type==='short'&&/name/i.test(q.label)) extra+=' autocomplete="'+(/parent|guardian/i.test(q.label)?'name':'off')+'"';
-    body='<input class="input" type="'+ty+'" id="'+n+'" data-q="'+q.id+'" value="'+esc(q.type==='datetime'?String(v||'').replace(' ','T'):(v||''))+'" maxlength="300"'+extra+aria+'>';}
+    body='<input class="input" type="'+ty+'" id="'+n+'" data-q="'+q.id+'" value="'+esc(v||'')+'" maxlength="300"'+extra+aria+'>';}
   var grp=q.type==='file'||q.type==='choice'||q.type==='checks'||q.type==='scale'||q.type==='rating'||q.type==='mcgrid'||q.type==='checkgrid';
   var lab=grp?'<p class="q-l" id="l_'+q.id+'">'+esc(q.label)+star+(q.type==='checks'?' <span class="q-h" style="font-weight:500">(choose any)</span>':'')+'</p>':'<label class="q-l" id="l_'+q.id+'" for="'+n+'">'+esc(q.label)+star+'</label>';
   return '<div class="q" data-box="'+q.id+'">'+lab+help+(q.img?'<img class="q-img" src="'+esc(q.img)+'" alt="" loading="lazy">':'')+body+'<p class="q-e" id="e_'+q.id+'" hidden></p></div>';
@@ -382,6 +590,7 @@ function nextTarget(i){
 }
 function visitedQs(){var ps=pages(),seen=HIST.concat([PG]),out=[];seen.forEach(function(i){if(ps[i])out=out.concat(ps[i].qs.filter(function(q){return !isBlock(q.type);}));});return out;}
 function paintForm(){
+  if(window.BBCal) BBCal.close(true);
   var st=stateOf(F), ps=pages(); if(PG>=ps.length) PG=0;
   var p=ps[PG], multi=ps.length>1, nx=nextTarget(PG), isLast=nx==='submit';
   document.title=(F.title||'Form')+' · 5th Kajang BB';
@@ -411,6 +620,7 @@ function goNext(){
 var OTH='__other', OTK='__o_';
 function finalAns(q,v){var t=String(A[OTK+q.id]||'').trim(), o='Other: '+t;if(Array.isArray(v))return v.map(function(x){return x===OTH?o:x;});return v===OTH?o:v;}
 function onInput(e){var t=e.target;
+  if(t.dataset&&t.dataset.dtt){dtSet(t.dataset.dtt,null,t.value||'');return;}
   if(t.dataset&&t.dataset.fupin){if(e.type==='change')uploadFiles(t);return;}
   if(t.dataset&&t.dataset.othtext){var oid=t.dataset.othtext,box=$('[data-box="'+oid+'"]');A[OTK+oid]=t.value;
     if(t.value.trim()){var r=$('input[value="'+OTH+'"][data-q="'+oid+'"]',box);if(r&&!r.checked){r.checked=true;}var sel=$('select[data-q="'+oid+'"]',box);if(sel&&sel.value!==OTH)sel.value=OTH;}
@@ -420,7 +630,7 @@ function onInput(e){var t=e.target;
   else if(q.type==='agree') A[id]=t.checked?'Agreed':'';
   else if(q.type==='choice'||q.type==='scale'||q.type==='rating') A[id]=($('input[name="q_'+id+'"]:checked')||{}).value||'';
   else if(q.type==='mcgrid'||q.type==='checkgrid') A[id]=$$('input[data-q="'+id+'"][data-row]:checked').map(function(x){return x.value;});
-  else if(q.type==='datetime') A[id]=t.value?t.value.replace('T',' '):'';
+  else if(q.type==='datetime') A[id]=String(t.value||'').replace('T',' ').trim();
   else A[id]=t.value;
   if(q.other){var bx=$('[data-box="'+id+'"]'),oi=$('.oth-in',bx),picked=Array.isArray(A[id])?A[id].indexOf(OTH)>=0:A[id]===OTH;
     if(q.type==='dropdown'&&oi){oi.hidden=!picked;if(picked&&e.target.tagName==='SELECT')oi.focus();}
@@ -448,7 +658,8 @@ function problem(q){
     else if(vr.k==='atmost'&&cnt>a)bad='Tick at most '+a+'.';
     else if(vr.k==='exactly'&&cnt!==a)bad='Tick exactly '+a+'.';
     if(bad) return vr.msg||bad;}
-  if(empty) return q.required?(q.type==='agree'?'Please tick the box to continue.':'This question needs an answer.'):'';
+  if(empty) return q.required?(q.type==='agree'?'Please tick the box to continue.':q.type==='date'||q.type==='datetime'?'Please choose a date'+(q.type==='datetime'?' and a time.':'.'):'This question needs an answer.'):'';
+  if(q.type==='datetime'&&!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(String(v))) return /^\d{4}/.test(String(v))?'Please choose a time too.':'Please choose a date too.';
   if(q.other&&(Array.isArray(v)?v.indexOf(OTH)>=0:v===OTH)&&!String(A[OTK+q.id]||'').trim()) return 'Type your answer next to “Other”.';
   var s=String(v).trim();
   if(q.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return 'Enter a valid email address.';
@@ -527,7 +738,7 @@ function uploadFiles(input){
   files.forEach(function(file,k){chain=chain.then(function(){return one(file,k).then(function(v){have.push(v);A[id]=have.slice();},function(e){errs.push(e.message);});});});
   chain.then(function(){UPL--;if(FID) ls(DKEY,JSON.stringify(A));paintForm();var s2=$('#fs_'+id);if(errs.length&&s2){s2.textContent=errs.join(' ');s2.classList.add('bad');}if(tried)check(q);});
 }
-function onFormClick(e){var b=e.target.closest('[data-fuprm]');if(!b)return;var id=b.dataset.fuprm,arr=(A[id]||[]).slice();arr.splice(+b.dataset.i,1);A[id]=arr;if(FID)ls(DKEY,JSON.stringify(A));paintForm();}
+function onFormClick(e){var c=e.target.closest('[data-dq]');if(c){if(BBCal.isOpen()&&BBCal.anchor()===c.id)BBCal.close();else openCal(c.dataset.dq);return;}var b=e.target.closest('[data-fuprm]');if(!b)return;var id=b.dataset.fuprm,arr=(A[id]||[]).slice();arr.splice(+b.dataset.i,1);A[id]=arr;if(FID)ls(DKEY,JSON.stringify(A));paintForm();}
 function closedScreen(extra){screen('lock','This form is closed',(F&&F.title?F.title+' is no longer taking responses.':'This form is no longer taking responses.')+(extra?'\n\n'+extra:'')+'\n\nIf you still need to reply, message an officer on WhatsApp.',officers()+backRow());}
 function start(){
   if(!F) return screen('search','Form not found','This link may be wrong, or the form has been removed. Check the latest link on the notice board.',backRow());

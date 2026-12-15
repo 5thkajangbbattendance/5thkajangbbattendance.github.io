@@ -6,6 +6,9 @@
  * Also emails you the moment someone sends an enquiry on the website (turn it on under Parade HQ → Enquiries).
  * The email goes from this Google account to ALERT_TO below, or to this account itself if ALERT_TO is empty.
  *
+ * Also emails you the moment a member or parent applies for leave on the website (the /leave/ page). Turn it off with
+ * LEAVE_EMAILS below. Approving still happens in Parade HQ → Leave requests.
+ *
  * Also takes payment proofs parents upload on the Uniform page after ordering. The file goes into that order's
  * folder and shows on the order in Parade HQ, marked "from parent". The order's status never changes: an officer
  * still checks the proof and marks it Paid. The script saves the file first, then asks the database to add it to the
@@ -37,6 +40,8 @@
 var ALERT_TO = '5thkjbbm@gmail.com';
 // Email ALERT_TO when a parent uploads a payment proof. Change to false to stop these emails.
 var PROOF_EMAILS = true;
+// Email ALERT_TO when a member or parent applies for leave on the website. Change to false to stop these emails.
+var LEAVE_EMAILS = true;
 
 var CFG = {
   projectId: 'thkjbb-attendance',                       // from firebase-config.js
@@ -60,6 +65,7 @@ var FORM_TYPES = {
 FORM_TYPES['images+pdf'] = FORM_TYPES.images.concat(FORM_TYPES.pdf);
 var FORM_HOURLY = 300;                                  // most files one form takes in an hour
 var ALERT_HOURLY = 30;
+var LEAVE_HOURLY = 30;                                  // most leave emails in an hour (stops someone flooding your inbox)
 var PROOF_HOURLY = 60;                                  // most payment proofs parents can upload in an hour (all orders)
 var PROOF_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };                                  // most enquiry emails in an hour (stops someone flooding your inbox)
 
@@ -72,7 +78,7 @@ function setup() {
 
 /** Open the web app link in a browser to check it: shows whether it can send email, and where emails go. */
 function doGet() {
-  var r = { ok: true, app: '5th Kajang BB uniform photos', version: '2026-11-27', forms: true, enquiryEmails: true, backups: true, parentProofs: true, proofEmails: PROOF_EMAILS };
+  var r = { ok: true, app: '5th Kajang BB uniform photos', version: '2026-12-15', forms: true, enquiryEmails: true, backups: true, parentProofs: true, proofEmails: PROOF_EMAILS, leaveEmails: LEAVE_EMAILS };
   try { r.emailsLeftToday = MailApp.getRemainingDailyQuota(); r.emailsTo = alertTo_(); r.email = 'ready'; }
   catch (e) { r.email = 'NOT ALLOWED YET: in the script editor choose "setup", press Run and allow it, then Deploy > Manage deployments > Edit > New version.'; }
   return out_(r);
@@ -84,6 +90,7 @@ function doPost(e) {
     if (b.action === 'formUpload') return out_(formUpload_(b));   // from the public form: no sign-in, checked against the form itself
     if (b.action === 'enquiryAlert') return out_(enquiryAlert_(b)); // from the website's join form: no sign-in, limited per hour
     if (b.action === 'orderProof') return out_(orderProof_(b));     // from the Uniform page: no sign-in, the database checks the order
+    if (b.action === 'leaveAlert') return out_(leaveAlert_(b));     // from the leave page: no sign-in, limited per hour
     var token = String(b.token || '');
     if (!token) throw new Error('Sign in to Parade HQ again, then retry.');
     // only logins that may handle uniform orders can list them, so this checks the officer before answering
@@ -94,6 +101,7 @@ function doPost(e) {
     if (b.action === 'formFolder') return out_(formFolderLink_(b, token));
     if (b.action === 'backupSave') return out_(backupSave_(b, token));
     if (b.action === 'backupFolder') { owner_(token); var bf = backupRoot_(); return out_({ ok: true, folder: bf.getUrl() }); }
+    if (b.action === 'leaveAlertTest') { fsGet_('leaveRequests?pageSize=1', token, 'Your login is not allowed to see leave requests.'); return out_(leaveTest_(b)); }
     if (b.action === 'alertTest') { fsGet_('enquiries?pageSize=1', token, 'Your login is not allowed to see enquiries.'); return out_(alertTest_(b)); }
     throw new Error('Unknown request.');
   } catch (x) {
@@ -188,6 +196,31 @@ function alertTest_(b) {
   MailApp.sendEmail({ to: to, subject: 'Enquiry emails are on', name: '5th Kajang BB website',
     body: 'From now on, every enquiry sent on the 5th Kajang BB website is emailed to this address straight away.\n\nTurned on by ' + short_(b.by || 'an officer', 80) + ' in Parade HQ.\n\nTo change where these emails go, edit ALERT_TO at the top of the photo script (script.google.com), then deploy a new version.' });
   return { ok: true, to: alertTo_() };
+}
+
+/* ---------------- leave emails ---------------- */
+var LEAVE_SQ = { sq1: 'Squad 1', sq2: 'Squad 2', sq3: 'Squad 3', sq4: 'Squad 4' };
+function leaveDay_(iso) { return Utilities.formatDate(new Date(iso + 'T00:00:00Z'), 'UTC', 'EEE d MMM yyyy'); }
+function leaveAlert_(b) {
+  if (!LEAVE_EMAILS) return { ok: true, off: true };
+  var name = short_(b.childName, 80), reason = short_(b.reason, 300), ref = /^L-[A-Z0-9]{5}$/.test(String(b.ref || '')) ? String(b.ref) : '';
+  var dates = (Array.isArray(b.dates) ? b.dates : []).map(String).filter(function (d) { return /^20\d\d-[01]\d-[0-3]\d$/.test(d); }).slice(0, 8);
+  if (name.length < 2 || !reason || !dates.length || !ref) throw new Error('Missing details.');
+  var cache = CacheService.getScriptCache(), n = +(cache.get('la') || 0);
+  if (n >= LEAVE_HOURLY) throw new Error('Too many leave emails this hour.');
+  cache.put('la', String(n + 1), 3600);
+  var days = dates.map(leaveDay_), sq = LEAVE_SQ[b.squad] || 'Not sure';
+  var lines = ['A leave request came in from the website.', '', 'Name: ' + name, 'Squad: ' + sq, (days.length === 1 ? 'Day: ' : 'Days: ') + days.join(', '), '', 'Reason:', reason, '',
+    'Reference: ' + ref, '', 'Approve or decline it in Parade HQ → Leave requests. Approving marks the member as on Leave for those days.', CFG.hqUrl.replace(/#.*$/, '') + '#leave'];
+  MailApp.sendEmail({ to: alertTo_(), name: '5th Kajang BB website', subject: 'Leave request: ' + name + ' · ' + (days.length === 1 ? days[0] : days.length + ' days from ' + days[0]), body: lines.join('\n') });
+  return { ok: true };
+}
+function leaveTest_(b) {
+  if (!LEAVE_EMAILS) throw new Error('Leave emails are turned off in the script. Set LEAVE_EMAILS = true at the top, Save, then deploy a new version.');
+  var to = alertTo_(); if (!to) throw new Error('No email address: put yours in ALERT_TO at the top of the script, Save, then deploy a new version.');
+  MailApp.sendEmail({ to: to, subject: 'Leave request emails are on', name: '5th Kajang BB website',
+    body: 'From now on, every leave request sent on the 5th Kajang BB website is emailed to this address straight away.\n\nTested by ' + short_(b.by || 'an officer', 80) + ' in Parade HQ.\n\nTo stop these emails, set LEAVE_EMAILS = false at the top of the photo script (script.google.com), then deploy a new version.' });
+  return { ok: true, to: to };
 }
 
 /* ---------------- payment proofs from parents ---------------- */

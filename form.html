@@ -89,6 +89,9 @@ svg{flex:none}
 .input{width:100%;min-height:50px;padding:10px 14px;border-radius:4px;border:1px solid var(--line-strong);background:var(--surface);font-size:1rem;color:var(--ink)}
 .input:focus{border-color:var(--accent-text);outline:3px solid color-mix(in srgb,var(--accent-text) 18%,transparent);outline-offset:0}
 select.input{appearance:auto}
+.dt-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media (min-width:561px){.dt-row:has(.dt-time){grid-template-columns:minmax(0,1fr) 180px;align-items:end}}
+.dt-time{display:flex;flex-direction:column;gap:4px;font-size:.84rem;font-weight:700;color:var(--muted)}
 textarea.input{min-height:110px;resize:vertical}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opt{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 14px;border:1px solid var(--line-strong);border-radius:8px;cursor:pointer;background:var(--surface);transition:border-color .12s,background .12s}
@@ -257,6 +260,7 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
 <a class="skip" href="#main">Skip to content</a>
 <main class="container wrap" id="main" tabindex="-1" aria-live="polite"><div class="skel" aria-label="Loading the form"></div></main>
 
+<!-- BB-CALENDAR -->
 <script>
 (function(){
 'use strict';
@@ -331,6 +335,22 @@ function headCard(){
 /* Hints and section text: keeps line breaks (CSS), turns links into links and **words** into bold. */
 function rich(t){return linkify(t).replace(/\*\*([^*\n]+?)\*\*/g,'<b>$1</b>');}
 function linkify(t){return esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');}
+/* Date questions: a button that opens the shared calendar. The answer is kept in a hidden box (data-q), like every other question. */
+function calBtn(q,d){return BBCal.btn('q_'+q.id,d?BBCal.long(d):'Choose a date',d?'Tap to change':'Open the calendar',!d).replace('<button class="pickbtn"','<button class="pickbtn" data-dq="'+q.id+'"');}
+function dtSet(id,d,tm){
+  var q=qs().filter(function(x){return x.id===id;})[0], h=$('#qv_'+id); if(!q||!h) return;
+  var old=String(h.value||''), day=d==null?old.slice(0,10):d, time=tm==null?old.slice(11,16):tm;
+  h.value=q.type==='datetime'?(day+' '+time).trim():day;
+  var w=$('#cw_'+id), had=w&&w.contains(document.activeElement); if(w){w.innerHTML=calBtn(q,day);if(had){var nb=$('#q_'+id);if(nb)nb.focus({preventScroll:true});}}
+  h.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function openCal(id){
+  var q=qs().filter(function(x){return x.id===id;})[0], h=$('#qv_'+id); if(!q||!h) return;
+  var d=String(h.value||'').slice(0,10);
+  BBCal.open({anchor:'q_'+id,label:(q.label||'Date')+': choose a date',start:/^\d{4}-\d\d-\d\d$/.test(d)?d:'',clear:!q.required,
+    isSel:function(x){return x===String(($('#qv_'+id)||{}).value||'').slice(0,10);},has:function(){return !!String(($('#qv_'+id)||{}).value||'').slice(0,10).trim();},
+    pick:function(x){dtSet(id,x,null);if(x&&q.type==='datetime'){var t=$('[data-dtt="'+id+'"]');if(t&&!t.value)t.focus();}}});
+}
 function qHTML(q){
   var n='q_'+q.id, v=A[q.id], star=q.required?' <span class="req" aria-hidden="true">*</span>':'', help=q.help?'<p class="q-h" id="h_'+q.id+'">'+rich(q.help)+'</p>':'';
   var aria=' aria-describedby="'+(q.help?'h_'+q.id+' ':'')+'e_'+q.id+'"'+(q.required?' aria-required="true"':'');
@@ -357,10 +377,13 @@ function qHTML(q){
     body='<div class="fup">'+(fl.length?'<ul class="fup-list">'+fl.map(function(x,i){return '<li><span class="fup-n">📎 '+esc(fileName(x))+'</span><button type="button" class="fup-rm" data-fuprm="'+q.id+'" data-i="'+i+'" aria-label="Remove '+esc(fileName(x))+'">Remove</button></li>';}).join('')+'</ul>':'')+
       (fl.length<mx?'<label class="btn fup-add">Add file'+(mx>1?'s':'')+'<input type="file" data-fupin="'+q.id+'" data-q="'+q.id+'" accept="'+(FT_ACCEPT[q.accept||'images+pdf']||'')+'"'+(mx>1?' multiple':'')+' hidden></label>':'')+
       '<small class="fup-lim">'+FT_LABEL[q.accept||'images+pdf']+' · up to '+mx+' file'+(mx>1?'s':'')+', '+(q.maxMB||10)+' MB each</small><p class="fup-st" id="fs_'+q.id+'" aria-live="polite"></p></div>';}
+  else if(q.type==='date'||q.type==='datetime'){var dv=String(v||'');
+    body='<input type="hidden" id="qv_'+q.id+'" data-q="'+q.id+'" value="'+esc(dv)+'"><div class="dt-row"><span class="dt-cal" id="cw_'+q.id+'">'+calBtn(q,dv.slice(0,10))+'</span>'+
+      (q.type==='datetime'?'<label class="dt-time"><span>Time</span><input class="input" type="time" data-dtt="'+q.id+'" value="'+esc(dv.slice(11,16))+'"'+aria+'></label>':'')+'</div>';}
   else if(q.type==='agree') return '<div class="q" data-box="'+q.id+'"><label class="opt agree"><input type="checkbox" id="'+n+'" data-q="'+q.id+'"'+(v?' checked':'')+aria+'><span class="q-l" id="l_'+q.id+'">'+esc(q.label)+star+'</span></label>'+help+'<p class="q-e" id="e_'+q.id+'" hidden></p></div>';
-  else {var ty={date:'date',time:'time',datetime:'datetime-local',number:'number',phone:'tel',email:'email'}[q.type]||'text', extra=q.type==='phone'?' inputmode="tel" autocomplete="tel" placeholder="012-345 6789"':q.type==='email'?' autocomplete="email" placeholder="name@example.com"':q.type==='number'?' inputmode="decimal"':'';
+  else {var ty={time:'time',number:'number',phone:'tel',email:'email'}[q.type]||'text', extra=q.type==='phone'?' inputmode="tel" autocomplete="tel" placeholder="012-345 6789"':q.type==='email'?' autocomplete="email" placeholder="name@example.com"':q.type==='number'?' inputmode="decimal"':'';
     if(q.type==='short'&&/name/i.test(q.label)) extra+=' autocomplete="'+(/parent|guardian/i.test(q.label)?'name':'off')+'"';
-    body='<input class="input" type="'+ty+'" id="'+n+'" data-q="'+q.id+'" value="'+esc(q.type==='datetime'?String(v||'').replace(' ','T'):(v||''))+'" maxlength="300"'+extra+aria+'>';}
+    body='<input class="input" type="'+ty+'" id="'+n+'" data-q="'+q.id+'" value="'+esc(v||'')+'" maxlength="300"'+extra+aria+'>';}
   var grp=q.type==='file'||q.type==='choice'||q.type==='checks'||q.type==='scale'||q.type==='rating'||q.type==='mcgrid'||q.type==='checkgrid';
   var lab=grp?'<p class="q-l" id="l_'+q.id+'">'+esc(q.label)+star+(q.type==='checks'?' <span class="q-h" style="font-weight:500">(choose any)</span>':'')+'</p>':'<label class="q-l" id="l_'+q.id+'" for="'+n+'">'+esc(q.label)+star+'</label>';
   return '<div class="q" data-box="'+q.id+'">'+lab+help+(q.img?'<img class="q-img" src="'+esc(q.img)+'" alt="" loading="lazy">':'')+body+'<p class="q-e" id="e_'+q.id+'" hidden></p></div>';
@@ -382,6 +405,7 @@ function nextTarget(i){
 }
 function visitedQs(){var ps=pages(),seen=HIST.concat([PG]),out=[];seen.forEach(function(i){if(ps[i])out=out.concat(ps[i].qs.filter(function(q){return !isBlock(q.type);}));});return out;}
 function paintForm(){
+  if(window.BBCal) BBCal.close(true);
   var st=stateOf(F), ps=pages(); if(PG>=ps.length) PG=0;
   var p=ps[PG], multi=ps.length>1, nx=nextTarget(PG), isLast=nx==='submit';
   document.title=(F.title||'Form')+' · 5th Kajang BB';
@@ -411,6 +435,7 @@ function goNext(){
 var OTH='__other', OTK='__o_';
 function finalAns(q,v){var t=String(A[OTK+q.id]||'').trim(), o='Other: '+t;if(Array.isArray(v))return v.map(function(x){return x===OTH?o:x;});return v===OTH?o:v;}
 function onInput(e){var t=e.target;
+  if(t.dataset&&t.dataset.dtt){dtSet(t.dataset.dtt,null,t.value||'');return;}
   if(t.dataset&&t.dataset.fupin){if(e.type==='change')uploadFiles(t);return;}
   if(t.dataset&&t.dataset.othtext){var oid=t.dataset.othtext,box=$('[data-box="'+oid+'"]');A[OTK+oid]=t.value;
     if(t.value.trim()){var r=$('input[value="'+OTH+'"][data-q="'+oid+'"]',box);if(r&&!r.checked){r.checked=true;}var sel=$('select[data-q="'+oid+'"]',box);if(sel&&sel.value!==OTH)sel.value=OTH;}
@@ -420,7 +445,7 @@ function onInput(e){var t=e.target;
   else if(q.type==='agree') A[id]=t.checked?'Agreed':'';
   else if(q.type==='choice'||q.type==='scale'||q.type==='rating') A[id]=($('input[name="q_'+id+'"]:checked')||{}).value||'';
   else if(q.type==='mcgrid'||q.type==='checkgrid') A[id]=$$('input[data-q="'+id+'"][data-row]:checked').map(function(x){return x.value;});
-  else if(q.type==='datetime') A[id]=t.value?t.value.replace('T',' '):'';
+  else if(q.type==='datetime') A[id]=String(t.value||'').replace('T',' ').trim();
   else A[id]=t.value;
   if(q.other){var bx=$('[data-box="'+id+'"]'),oi=$('.oth-in',bx),picked=Array.isArray(A[id])?A[id].indexOf(OTH)>=0:A[id]===OTH;
     if(q.type==='dropdown'&&oi){oi.hidden=!picked;if(picked&&e.target.tagName==='SELECT')oi.focus();}
@@ -448,7 +473,8 @@ function problem(q){
     else if(vr.k==='atmost'&&cnt>a)bad='Tick at most '+a+'.';
     else if(vr.k==='exactly'&&cnt!==a)bad='Tick exactly '+a+'.';
     if(bad) return vr.msg||bad;}
-  if(empty) return q.required?(q.type==='agree'?'Please tick the box to continue.':'This question needs an answer.'):'';
+  if(empty) return q.required?(q.type==='agree'?'Please tick the box to continue.':q.type==='date'||q.type==='datetime'?'Please choose a date'+(q.type==='datetime'?' and a time.':'.'):'This question needs an answer.'):'';
+  if(q.type==='datetime'&&!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(String(v))) return /^\d{4}/.test(String(v))?'Please choose a time too.':'Please choose a date too.';
   if(q.other&&(Array.isArray(v)?v.indexOf(OTH)>=0:v===OTH)&&!String(A[OTK+q.id]||'').trim()) return 'Type your answer next to “Other”.';
   var s=String(v).trim();
   if(q.type==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return 'Enter a valid email address.';
@@ -527,7 +553,7 @@ function uploadFiles(input){
   files.forEach(function(file,k){chain=chain.then(function(){return one(file,k).then(function(v){have.push(v);A[id]=have.slice();},function(e){errs.push(e.message);});});});
   chain.then(function(){UPL--;if(FID) ls(DKEY,JSON.stringify(A));paintForm();var s2=$('#fs_'+id);if(errs.length&&s2){s2.textContent=errs.join(' ');s2.classList.add('bad');}if(tried)check(q);});
 }
-function onFormClick(e){var b=e.target.closest('[data-fuprm]');if(!b)return;var id=b.dataset.fuprm,arr=(A[id]||[]).slice();arr.splice(+b.dataset.i,1);A[id]=arr;if(FID)ls(DKEY,JSON.stringify(A));paintForm();}
+function onFormClick(e){var c=e.target.closest('[data-dq]');if(c){if(BBCal.isOpen()&&BBCal.anchor()===c.id)BBCal.close();else openCal(c.dataset.dq);return;}var b=e.target.closest('[data-fuprm]');if(!b)return;var id=b.dataset.fuprm,arr=(A[id]||[]).slice();arr.splice(+b.dataset.i,1);A[id]=arr;if(FID)ls(DKEY,JSON.stringify(A));paintForm();}
 function closedScreen(extra){screen('lock','This form is closed',(F&&F.title?F.title+' is no longer taking responses.':'This form is no longer taking responses.')+(extra?'\n\n'+extra:'')+'\n\nIf you still need to reply, message an officer on WhatsApp.',officers()+backRow());}
 function start(){
   if(!F) return screen('search','Form not found','This link may be wrong, or the form has been removed. Check the latest link on the notice board.',backRow());
