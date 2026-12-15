@@ -1623,6 +1623,11 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .pf-st .v{font-family:var(--fd);font-size:1.6rem;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--ink)}
 .pf-st small{font-size:.8rem;color:var(--muted)}
 .pf-st.warn{border-color:var(--l-bd)} .pf-st.warn .v{color:var(--l)}
+.pf-stb{font:inherit;text-align:left;color:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.pf-stb:hover{box-shadow:var(--shadow);border-color:var(--line-strong)}
+.pf-stb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pf-stb.on{border-color:var(--l);box-shadow:0 0 0 1px var(--l) inset}
+.pf-nomd{align-items:center}.pf-nomd > div{flex:1}
 .pf-st.r-hi .v{color:var(--p)} .pf-st.r-mid .v{color:var(--l)} .pf-st.r-lo .v{color:var(--a)}
 .pf-dirc{gap:18px}
 .pf-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
@@ -2786,7 +2791,7 @@ document.addEventListener('keydown',function(e){if(e.key!=='/'||e.ctrlKey||e.met
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
 var PAGE_AREA={leave:'leave',roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
 var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','bgPickBadge','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
-  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy','pfPick','pfYear','pfMd','pfYr','pfCs','pfWa']
+  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy','pfPick','pfNoMd','pfOffGo','pfYear','pfMd','pfYr','pfCs','pfWa']
   .forEach(function(k){RO_ACT[k]=1;});
 var RO_ON={pfQ:1,lvQ:1,bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
@@ -2945,12 +2950,12 @@ document.addEventListener('click',function(e){if(!e.target.closest('.gsearch')){
    leave requests, uniform orders and member details. Each part shows only if this login may see it, so a squad
    leader sees their squad's attendance and nothing private. Opened from the search box, Records → Member profiles,
    Members Data, Year Record and Leave requests. The address is #person/<id>, so a profile can be bookmarked. */
-var PF={q:'',f:'all',year:''};
+var PF={q:'',f:'all',year:'',md:''}; /* md:'nomd' shows only people with no Members Data */
 function pfPool(){return (can('roster')||can('cs'))?roll(true):seen();}
 function pfOk(pid){return pfPool().some(function(p){return p.id===pid;});}
 function pfGo(pid){var h='#person/'+encodeURIComponent(pid);PF.year='';if(location.hash===h)render();else location.hash=h;}
-function pfFiltered(){var q=PF.q.toLowerCase().trim(), words=q?q.split(/\s+/):[];
-  return pfPool().filter(function(p){if(PF.f!=='all'&&groupOf(p)!==PF.f)return false;var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')+' '+pfCn(p)).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});});}
+function pfFiltered(){var q=PF.q.toLowerCase().trim(), words=q?q.split(/\s+/):[], nomd=PF.md==='nomd'&&can('roster');
+  return pfPool().filter(function(p){if(PF.f!=='all'&&groupOf(p)!==PF.f)return false;if(nomd&&regOf(p))return false;var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')+' '+pfCn(p)).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});});}
 /* Chinese name from Members Data, for logins that may see it. */
 function pfCn(p){if(!can('roster'))return '';var k=regOf(p),r=k&&ST.register[k];return r&&r.chineseName||'';}
 /* This year's attendance rate for the list (only for groups this login may see). */
@@ -2970,7 +2975,7 @@ function pfItems(list){
         '<span class="pf-go" aria-hidden="true">'+ICON.right+'</span></button></li>';}).join('')+'</ul></section>';
   }).join('');
 }
-function pfStat(k,v,note,cls){return '<div class="pf-st'+(cls?' '+cls:'')+'"><span class="k">'+k+'</span><b class="v">'+v+'</b>'+(note?'<small>'+note+'</small>':'')+'</div>';}
+function pfStat(k,v,note,cls,act,on){var t=act?'button':'div';return '<'+t+(act?' type="button" data-act="'+act+'" aria-pressed="'+(on?'true':'false')+'"':'')+' class="pf-st'+(cls?' '+cls:'')+(act?' pf-stb':'')+(on?' on':'')+'"><span class="k">'+k+'</span><b class="v">'+v+'</b>'+(note?'<small>'+note+'</small>':'')+'</'+t+'>';}
 /* Members Data records with no matching name on the Roster: officers or primers not on the Roster, members who have left, or a different spelling. */
 function pfOff(){if(!can('roster'))return [];var q=PF.q.toLowerCase().trim();
   return Object.keys(ST.register||{}).map(function(id){return Object.assign({id:id},ST.register[id]);}).filter(function(r){return !personOfReg(r)&&(!q||(r.englishName||'').toLowerCase().indexOf(q)>=0||(r.chineseName||'').indexOf(PF.q.trim())>=0);})
@@ -2994,7 +2999,7 @@ VIEWS.person=function(){
     if(mdOn){
       var nReg=Object.keys(ST.register||{}).length, noMd=pool.filter(function(x){return !regOf(x);}).length, off=Object.keys(ST.register||{}).filter(function(k){return !personOfReg(ST.register[k]);}).length;
       stats='<div class="pf-stats">'+pfStat('On the Roster',pool.length,'people with a profile')+pfStat('Members Data records',nReg,'personal details on file')+
-        pfStat('Without Members Data',noMd,noMd?'open a profile to add them':'everyone has a record',noMd?'warn':'ok')+pfStat('Not on the Roster',off,off?'listed at the bottom':'every record matches',off?'warn':'ok')+'</div>';
+        pfStat('Without Members Data',noMd,noMd?(PF.md==='nomd'?'showing only them · tap to show everyone':'tap to see who'):'everyone has a record',noMd?'warn':'ok',noMd?'pfNoMd':'',PF.md==='nomd')+pfStat('Not on the Roster',off,off?'tap to see them':'every record matches',off?'warn':'ok',off?'pfOffGo':'')+'</div>';
     }
     view.innerHTML=head('Member profiles','Everything about each member on one page: attendance, rank, badges, service'+(mdOn?' and Members Data':'')+'.',
         canEdit('roster')?'<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>':'')+
@@ -3003,6 +3008,9 @@ VIEWS.person=function(){
         '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="pfQ" data-input="pfQ" placeholder="'+(mdOn?'Search by English or Chinese name…':'Search a name…')+'" aria-label="Search a name" value="'+esc(PF.q)+'"></div>'+
         (gs.length>1?segHTML('pfF',[['all','All']].concat(gs.map(function(g){return [g,GROUP_LABEL[g]];})),PF.f):'')+
         '<span class="pf-count small muted" id="pfCount">'+plural(shown.length,'person','people')+'</span></div>'+
+      (PF.md==='nomd'&&mdOn?'<div class="notice warn pf-nomd">'+ICON.alert+'<div><b>'+(noMd?plural(noMd,'person on the Roster has','people on the Roster have')+' no Members Data':'Everyone on the Roster has Members Data')+'</b>'+
+        (noMd?'Open a profile and tap <b>Add to Members Data</b>. If they are already in Members Data under a different spelling, make the two names the same and the record joins up by itself.'+(off?' '+plural(off,'record is','records are')+' under <b>Not on the Roster</b> below; some may be these same people.':''):'')+
+        '</div><button type="button" class="btn sm" data-act="pfNoMd">Show everyone</button></div>':'')+
       '<div id="pfList">'+pfItems(shown)+'</div></section>'+pfOffCard();
     return;
   }
@@ -3093,6 +3101,8 @@ VIEWS.person=function(){
 };
 ACT.pfPick=function(b){pfGo(b.dataset.p);};
 ACT.pfF=function(b){PF.f=b.dataset.v;render();};
+ACT.pfNoMd=function(){PF.md=PF.md==='nomd'?'':'nomd';if(PF.md)PF.f='all';render();var l=$('#pfList');if(l&&PF.md)l.scrollIntoView({block:'start',behavior:'smooth'});};
+ACT.pfOffGo=function(){var c=$('#pfOffCard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'});};
 ON.pfQ=function(t){PF.q=t.value;var l0=pfFiltered();$('#pfList').innerHTML=pfItems(l0);var c0=$('#pfCount');if(c0)c0.textContent=plural(l0.length,'person','people');var o=$('#pfOffList');if(o){var l=pfOff();o.innerHTML=l.length?regItems(l):'<tr><td colspan="7" class="muted">No names match.</td></tr>';}};
 ACT.pfYear=function(b){var y=+PF.year+ +b.dataset.v;if(y>+today().slice(0,4))return;PF.year=String(y);render();};
 ACT.pfEdit=function(b){personModal(b.dataset.p);};
