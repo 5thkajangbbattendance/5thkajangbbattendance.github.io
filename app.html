@@ -1631,6 +1631,7 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .pf-strip li b{font-size:.95rem}
 .pf-strip li span{font-size:.7rem;opacity:.85;white-space:nowrap}
 .pf-strip li.m-U{background:var(--surface-2);color:var(--muted)}
+.pf-lh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.pf-cn{font-weight:500;color:var(--muted);margin-left:4px}
 .pf-md{margin-bottom:16px}
 .pf-mdgs{display:grid;gap:18px 28px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
 .pf-mdg h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px}
@@ -1902,7 +1903,6 @@ var PAGES=[
   {id:'activity',label:'Activity',short:'Activity',who:['owner','admin']},
   {id:'roster',label:'Roster',short:'Roster',who:['owner','admin']},
   {id:'promo',label:'Promotion',short:'Promote',who:['owner','admin']},
-  {id:'data',label:'Members Data',short:'Data',who:['owner','admin']},
   {id:'badges',label:'Badges',short:'Badges',who:['owner','admin']},
   {id:'cs',label:'Community Services',short:'CS',who:['owner','admin','cs']},
   {id:'staff',label:'Staff',short:'Staff',who:['owner','admin']},
@@ -2275,7 +2275,7 @@ var PAGE_OK={
   person:function(){return seesAny()||can('roster')||can('cs');},
   changes:function(){return can('changes');},
   activity:function(){return can('activity');},
-  roster:function(){return can('roster');}, promo:function(){return can('promo');}, data:function(){return can('roster');}, badges:function(){return can('badges');},
+  roster:function(){return can('roster');}, promo:function(){return can('promo');}, badges:function(){return can('badges');},
   cs:function(){return can('cs');},
   staff:function(){return isOwner()||can('staff');},
   website:function(){return can('web');},
@@ -2289,7 +2289,7 @@ function canSee(id){var f=PAGE_OK[id];return !!(ME&&f&&f());}
 function fullView(){return GKEYS.every(sees);}
 function startPage(){
   if(fullView()) return 'command';
-  var pref=['desk','members','command','leave','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','data','badges','duty','report','year','changes','activity','inventory','staff'];
+  var pref=['desk','members','command','leave','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','person','badges','duty','report','year','changes','activity','inventory','staff'];
   for(var i=0;i<pref.length;i++) if(canSee(pref[i])) return pref[i];
   return 'none';
 }
@@ -2626,8 +2626,8 @@ function lastSaturday(){var b=(dowOf(today())+1)%7;return addDays(today(),-b);}
 
 /* ---------- navigation ---------- */
 var currentPage='', BNAV=[];
-var NAV_GROUPS=[['Parade',['command','desk','members','set','leave','duty']],['Records',['person','report','year','dates','changes','activity']],['Company',['roster','promo','data','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
-var BNAV_PRIORITY=['command','members','desk','person','report','year','dates','cs','set','leave','duty','changes','activity','roster','promo','data','badges','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
+var NAV_GROUPS=[['Parade',['command','desk','members','set','leave','duty']],['Records',['person','report','year','dates','changes','activity']],['Company',['roster','promo','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
+var BNAV_PRIORITY=['command','members','desk','person','report','year','dates','cs','set','leave','duty','changes','activity','roster','promo','badges','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
 function pageOf(id){return PAGES.filter(function(p){return p.id===id;})[0];}
 function dutyLine(){return roleLine(ME);}
 var seenEnq=null;
@@ -2688,6 +2688,7 @@ var ROUTE_ARG='';
 function route(){
   var full=decodeURIComponent((location.hash||'').slice(1)), cut=full.indexOf('/'), h=cut<0?full:full.slice(0,cut);
   ROUTE_ARG=cut<0?'':full.slice(cut+1);
+  if(h==='data'){h='person';ROUTE_ARG='';history.replaceState(null,'','#person');} /* Members Data now lives in Member profiles */
   if(!canSee(h)){h=startPage();ROUTE_ARG='';history.replaceState(null,'','#'+(h==='none'?'':h));}
   currentPage=h; document.body.classList.toggle('pg-inventory',h==='inventory');
   $$('#sideNav a,#bnav [data-page]').forEach(function(a){var on=a.dataset.page===h||(a.dataset.page==='__more'&&BNAV.indexOf(h)<0);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
@@ -2728,9 +2729,9 @@ document.addEventListener('keydown',function(e){if(e.key!=='/'||e.ctrlKey||e.met
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
 var PAGE_AREA={leave:'leave',roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
 var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','bgPickBadge','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
-  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdF','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy','pfPick','pfYear','pfMd','pfYr','pfCs','pfWa']
+  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy','pfPick','pfYear','pfMd','pfYr','pfCs','pfWa']
   .forEach(function(k){RO_ACT[k]=1;});
-var RO_ON={pfQ:1,lvQ:1,bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,mdQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
+var RO_ON={pfQ:1,lvQ:1,bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
 function viewOnly(){var a=pageArea();return !!(ME&&a&&!canEdit(a));}
 /* Controls on a view-only page that belong to another area this login can change (Orders: opening rounds, photo storage). */
@@ -2892,7 +2893,17 @@ function pfPool(){return (can('roster')||can('cs'))?roll(true):seen();}
 function pfOk(pid){return pfPool().some(function(p){return p.id===pid;});}
 function pfGo(pid){var h='#person/'+encodeURIComponent(pid);PF.year='';if(location.hash===h)render();else location.hash=h;}
 function pfFiltered(){var q=PF.q.toLowerCase().trim(), words=q?q.split(/\s+/):[];
-  return pfPool().filter(function(p){if(PF.f!=='all'&&groupOf(p)!==PF.f)return false;var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});});}
+  return pfPool().filter(function(p){if(PF.f!=='all'&&groupOf(p)!==PF.f)return false;var hay=(p.name+' '+dispName(p)+' '+(p.rank||'')+' '+pfCn(p)).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});});}
+/* Chinese name from Members Data, for logins that may see it. */
+function pfCn(p){if(!can('roster'))return '';var k=regOf(p),r=k&&ST.register[k];return r&&r.chineseName||'';}
+function pfItems(list){return list.length?list.map(function(p){var cn=pfCn(p);return '<li><button type="button" class="li" data-act="pfPick" data-p="'+esc(p.id)+'"><span class="av" aria-hidden="true">'+esc(initials(p.name))+'</span><span class="grow"><span class="nm">'+esc(stripRank(p.name))+(cn?' <span class="pf-cn">'+esc(cn)+'</span>':'')+'</span><br><span class="sub">'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</span></span></button></li>';}).join(''):'<li class="li muted">No names match.</li>';}
+/* Members Data records with no matching name on the Roster: officers or primers not on the Roster, members who have left, or a different spelling. */
+function pfOff(){if(!can('roster'))return [];var q=PF.q.toLowerCase().trim();
+  return Object.keys(ST.register||{}).map(function(id){return Object.assign({id:id},ST.register[id]);}).filter(function(r){return !personOfReg(r)&&(!q||(r.englishName||'').toLowerCase().indexOf(q)>=0||(r.chineseName||'').indexOf(PF.q.trim())>=0);})
+    .sort(function(a,b){return REG_SECTIONS.indexOf(a.section)-REG_SECTIONS.indexOf(b.section)||(a.englishName||'').localeCompare(b.englishName||'');});}
+function pfOffCard(){if(!can('roster'))return '';var all=Object.keys(ST.register||{}).filter(function(k){return !personOfReg(ST.register[k]);}).length;if(!all)return '';var list=pfOff();
+  return '<section class="card" id="pfOffCard"><div class="card-h"><div><h2>Not on the Roster</h2><p class="card-s">Members Data records with no matching name on the Roster, such as people who have left, or a name spelt differently. They have no profile page, so see or edit them here.</p></div><span class="pill c-brand" id="pfOffN">'+plural(all,'record')+'</span></div>'+
+    '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Name</th><th>Section</th><th class="hide-sm">Rank</th><th class="hide-sm">School</th><th class="hide-sm n">Badges</th><th></th></tr></thead><tbody id="pfOffList">'+(list.length?regItems(list):'<tr><td colspan="7" class="muted">No names match.</td></tr>')+'</tbody></table></div></section>';}
 function pfAtt(pid,y){var c=zero(),list=[];paradeDates().forEach(function(d){if(d.slice(0,4)!==y||d>today())return;var s=markOf(d,pid);c[s]++;list.push({d:d,s:s});});return {c:c,list:list,rate:rateOf(c)};}
 /* Absent at the latest parades in a row (parades where he was not marked are skipped). */
 function pfMissed(pid){var ds=paradeDates().filter(function(d){return d<=today();}),n=0;for(var i=ds.length-1;i>=0;i--){var s=markOf(ds[i],pid);if(s==='U')continue;if(s==='A')n++;else break;}return n;}
@@ -2905,9 +2916,13 @@ VIEWS.person=function(){
   if(!p){
     if(pid){ROUTE_ARG='';history.replaceState(null,'','#person');}
     var gs=scopeGroups();
-    view.innerHTML=head('Member profiles','Choose a name to see everything about them on one page.')+'<section class="card">'+
+    var mdOn=can('roster'), nReg=mdOn?Object.keys(ST.register||{}).length:0;
+    view.innerHTML=head('Member profiles','Choose a name to see everything about them on one page'+(mdOn?', including their Members Data':'')+'.',
+        canEdit('roster')?'<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>':'')+
+      (mdOn?regDriftNote():'')+'<section class="card">'+
+      (mdOn?'<div class="pf-lh"><span class="small muted">'+plural(pfPool().length,'person','people')+' on the Roster</span><span class="pill c-brand">'+plural(nReg,'Members Data record')+'</span></div>':'')+
       (gs.length>1?segHTML('pfF',[['all','All']].concat(gs.map(function(g){return [g,GROUP_LABEL[g]];})),PF.f):'')+
-      '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="pfQ" data-input="pfQ" placeholder="Search a name…" aria-label="Search a name" value="'+esc(PF.q)+'"></div><ul class="list" id="pfList">'+pickerItems(pfFiltered(),'pfPick')+'</ul></section>';
+      '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="pfQ" data-input="pfQ" placeholder="'+(mdOn?'Search by English or Chinese name…':'Search a name…')+'" aria-label="Search a name" value="'+esc(PF.q)+'"></div><ul class="list" id="pfList">'+pfItems(pfFiltered())+'</ul></section>'+pfOffCard();
     return;
   }
   if(!PF.year) PF.year=today().slice(0,4);
@@ -2942,7 +2957,7 @@ VIEWS.person=function(){
   }
   /* badges */
   if(can('badges')||can('roster')){
-    cards.push(pfCard('Badges',ICON.badges,r?bgViewHTML(r):'<p class="empty">Not in Members Data yet'+(can('roster')?' (add them there to record badges)':'')+'.</p>',
+    cards.push(pfCard('Badges',ICON.badges,r?bgViewHTML(r):'<p class="empty">Not in Members Data yet'+(can('roster')?' (use Add to Members Data above to record badges)':'')+'.</p>',
       r&&canSee('badges')?'<button class="btn sm ghost" data-act="pfBadges" data-r="'+esc(rid)+'">'+(canEdit('badges')?'Give badges':'Open')+'</button>':''));
   }
   /* Community Services */
@@ -2988,7 +3003,7 @@ VIEWS.person=function(){
 };
 ACT.pfPick=function(b){pfGo(b.dataset.p);};
 ACT.pfF=function(b){PF.f=b.dataset.v;render();};
-ON.pfQ=function(t){PF.q=t.value;$('#pfList').innerHTML=pickerItems(pfFiltered(),'pfPick');};
+ON.pfQ=function(t){PF.q=t.value;$('#pfList').innerHTML=pfItems(pfFiltered());var o=$('#pfOffList');if(o){var l=pfOff();o.innerHTML=l.length?regItems(l):'<tr><td colspan="7" class="muted">No names match.</td></tr>';}};
 ACT.pfYear=function(b){var y=+PF.year+ +b.dataset.v;if(y>+today().slice(0,4))return;PF.year=String(y);render();};
 ACT.pfEdit=function(b){personModal(b.dataset.p);};
 ACT.pfMd=function(b){mdView(b.dataset.r);};
@@ -3972,14 +3987,9 @@ ACT.rsImport=function(){
 };
 
 /* ---------- Members Data (register) ---------- */
-var MD={f:'all',q:''};
+var MD={f:'all'}; /* the section a new record starts in */
 var REG_FIELDS=[['englishName','English name','text'],['chineseName','Chinese name','text'],['rank','Rank','text'],['dob','Date of birth','date'],['age','Age','number'],['gender','Gender','select:Male|Female'],['race','Race','text'],['religion','Religion','text'],['phone','Personal phone','tel'],['email','Personal email','email'],['parentPhone','Parent / guardian phone','tel'],['school','School','text'],['address','Home address','textarea'],['emergencyContact','Emergency contact','text'],['emergencyEmail','Emergency email','email'],['relationship','Relationship','text']];
 function ageFrom(dob){if(!dob)return'';var t=today(),a=+t.slice(0,4)-+dob.slice(0,4);if(t.slice(5)<dob.slice(5))a--;return a>=0&&a<120?a:'';}
-function regList(){
-  var q=MD.q.toLowerCase();
-  return Object.keys(ST.register).map(function(id){return Object.assign({id:id},ST.register[id]);}).filter(function(r){return (MD.f==='all'||r.section===MD.f)&&(!q||(r.englishName||'').toLowerCase().indexOf(q)>=0||(r.chineseName||'').indexOf(MD.q)>=0);})
-    .sort(function(a,b){return REG_SECTIONS.indexOf(a.section)-REG_SECTIONS.indexOf(b.section)||(a.englishName||'').localeCompare(b.englishName||'');});
-}
 function regItems(list){return list.length?list.map(function(r,i){var aw=regBadges(r).length;return '<tr><td class="muted num">'+(i<9?'0':'')+(i+1)+'</td><td><div class="cell-person">'+avatar(r.englishName||'?')+'<div><b>'+esc(r.englishName||'(no name)')+'</b><span>'+esc(r.chineseName||'')+'</span></div></div></td><td><span class="pill c-brand">'+esc(r.section||'')+'</span></td><td class="hide-sm">'+esc(r.rank||'')+'</td><td class="hide-sm">'+esc(r.school||'')+'</td><td class="hide-sm n">'+aw+'</td><td><div class="acts"><button class="ibtn sm" data-act="mdOpen" data-r="'+esc(r.id)+'" aria-label="View '+esc(r.englishName||'record')+'" title="View">'+ICON.eye+'</button>'+(canEdit('roster')?'<button class="ibtn sm" data-act="mdEdit" data-r="'+esc(r.id)+'" aria-label="Edit '+esc(r.englishName||'record')+'" title="Edit">'+ICON.edit+'</button>':'')+'</div></td></tr>';}).join(''):'<tr><td colspan="7" class="muted">No records match.</td></tr>';}
 /* Members Data records whose rank or section no longer matches the Roster (the Roster and Promotion are the source). */
 function regDrift(){
@@ -3998,15 +4008,6 @@ ACT.mdSync=function(){
   var dr=regDrift(); if(!dr.length) return; var now=new Date().toISOString();
   Store.commit(dr.map(function(x){return {path:'register/'+x.id,merge:true,data:Object.assign({},x.ch,{updatedAt:now,updatedBy:ME.name})};})).then(function(){toast('Updated '+plural(dr.length,'record'));},function(e){toast(e.message);});
 };
-VIEWS.data=function(){
-  var list=regList();
-  view.innerHTML=head('Members Data','Personal details for each member. Only the Owner and Admin can see this page.','<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>')+
-    regDriftNote()+'<section class="card"><div class="row-btns" style="justify-content:space-between">'+segHTML('mdF',[['all','All']].concat(REG_SECTIONS.map(function(s){return [s,s];})),MD.f)+'<span class="pill c-brand">'+list.length+' records</span></div>'+
-    '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="mdQ" data-input="mdQ" placeholder="Search by English or Chinese name…" aria-label="Search the register" value="'+esc(MD.q)+'"></div>'+
-    '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Name</th><th>Section</th><th class="hide-sm">Rank</th><th class="hide-sm">School</th><th class="hide-sm n">Badges</th><th></th></tr></thead><tbody id="mdList">'+regItems(list)+'</tbody></table></div></section>';
-};
-ACT.mdF=function(b){MD.f=b.dataset.v;render();};
-ON.mdQ=function(t){MD.q=t.value;$('#mdList').innerHTML=regItems(regList());};
 function regModal(id,pre){
   var r=id?clone(ST.register[id]):Object.assign({section:MD.f==='all'?'Junior':MD.f,awards:{},customAwards:[]},pre||{});
   function fieldHTML(f){var v=r[f[0]]==null?'':r[f[0]], t=f[2];
@@ -6967,7 +6968,7 @@ function actOpen(it){
   else if(coll==='forms'){if(!(ST.forms||{})[id])return '';page='forms';hash='forms/'+id;}
   else if(coll==='formResponses') page='forms'; else if(coll==='notices') page='notices'; else if(coll==='posts'||coll==='team'||coll==='postImages') page='website';
   else if(coll==='enquiries') page='enquiries'; else if(coll==='uniformItems'||coll==='uniformRounds') page=canSee('unisetup')?'unisetup':'website';
-  else if(coll==='people') page='roster'; else if(coll==='register') page='data'; else if(coll==='services'||coll==='csgroups'||coll==='cshours') page='cs';
+  else if(coll==='people') page='roster'; else if(coll==='register') page='person'; else if(coll==='services'||coll==='csgroups'||coll==='cshours') page='cs';
   else if(coll==='staff'||coll==='logins'||coll==='roles') page='staff'; else if(coll==='inventoryItems') page='inventory'; else if(coll==='parades'){page='desk';}
   if(!page||!canSee(page)) return '';
   return '<a class="act-open" href="#'+esc(hash||page)+'">Open'+ICON.right+'</a>';
