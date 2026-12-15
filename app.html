@@ -954,9 +954,17 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-sec h4{margin:8px 0 2px;font-size:var(--text-xs,.75rem);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .bg-er{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px dashed var(--line)}
 .bg-ed li:first-child{border-top:0}
-.bg-er .check{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.bg-er{flex-wrap:wrap}
+.bg-er .check{flex:1 1 240px;min-width:0;display:flex;align-items:center;gap:8px}
+.bg-er .bg-st{margin-left:auto}
 .bg-er .input{width:150px;flex:none}
 .bg-er .bg-st{width:120px}
+.bg-dts{display:flex;gap:8px;flex:none}
+.bg-dl{display:flex;flex-direction:column;gap:2px;margin:0}
+.bg-dl[hidden]{display:none}
+.bg-dl > span{font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.bg-er:not(.on) .bg-dl > span{opacity:.4}
+.bg-er .bg-dl .input{width:145px}
 .bg-er .input:disabled{opacity:.4}
 .bg-er.on .grow{font-weight:600}
 .bg-split{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);border:1px solid var(--line);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow);min-height:540px}
@@ -1031,6 +1039,7 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-chip{display:inline-flex;flex-direction:column;gap:1px;padding:5px 10px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;font-size:var(--text-sm,.85rem);line-height:1.25}
 .bg-chip small{font-weight:500;font-size:.72rem;opacity:.8}
 .bg-chip.old{background:var(--surface-2);color:var(--ink-2,var(--ink))}
+@media (max-width:560px){.bg-er .bg-dts{grid-column:1/-1;padding-left:34px}.bg-er .bg-dl{flex:1;min-width:0}.bg-er .bg-dl .input{width:100%}.bg-er .bg-st{grid-column:2/-1!important}}
 @media (max-width:560px){.bg-er{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1.3fr);gap:6px 8px}.bg-er .check{grid-column:1/-1}.bg-er .bg-st{grid-column:2;width:auto}.bg-er .input[type=date]{grid-column:3;width:auto}.bg-er:not(:has(.bg-st)) .input[type=date]{grid-column:2/-1}.bg-er.rep .bg-times{grid-column:1/-1;padding-left:0}.bg-er.rep .bg-times .input[type=date]{width:150px}.bg-ml{grid-template-columns:1fr}}
 .pf-rh summary{cursor:pointer;font-weight:600;padding:6px 0}
 .pr-rv li{flex-direction:column;align-items:stretch;gap:6px}
@@ -4464,6 +4473,11 @@ ACT.bgGive=function(){
   var b=bgItem(BG.badge), on=BG.on||today(), st=BG.st||'Basic'; if(!b) return;
   var ids=Object.keys(BG.pick).filter(function(k){return ST.register[k]&&!bgHolds(ST.register[k],b,st,on);}); if(!ids.length) return;
   var now=new Date().toISOString(), rp=bgRep(b);
+  /* Basic and Advanced come in different years: Advanced is not given to anyone whose Basic is from the same year or later. */
+  var late=rp||st!=='Advanced'?[]:ids.filter(function(k){var o=(ST.register[k].badges||{})[b.id];return o&&o.st==='Basic'&&o.on&&o.on.slice(0,4)>=on.slice(0,4);});
+  if(late.length){ids=ids.filter(function(k){return late.indexOf(k)<0;});
+    toast('Not given to '+late.map(function(k){return ST.register[k].englishName||'a member';}).join(', ')+': Advanced must be in a later year than their Basic.');
+    if(!ids.length) return;}
   Store.commit(ids.map(function(k){var old=(ST.register[k].badges||{})[b.id], e={on:on,st:st,n:b.name,by:ME.name,at:now};
       if(rp){var t=bgTimes(old).concat([on]).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();e.times=t;e.on=t[t.length-1];if(old&&bgStageRank(old.st)>bgStageRank(st))e.st=old.st;}
       else if(old&&old.st==='Basic'&&st==='Advanced') e.bOn=old.on||'';
@@ -4496,10 +4510,12 @@ function bgMemberModal(rid){
     '<div class="bg-times" data-bgtimes="'+esc(b.id)+'">'+bgTimes(e).map(function(d){return timeHTML(b.id,d);}).join('')+'<button type="button" class="btn sm ghost" data-tadd="'+esc(b.id)+'">'+ICON.plus+'Add a year</button></div></li>';
     return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
     ('<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>')+
-    '<input class="input sm" type="date" data-bgon="'+esc(b.id)+'" value="'+esc(e&&e.on||'')+'" max="'+today()+'" aria-label="Date received for '+esc(b.name)+'"'+(e?'':' disabled')+'></li>';}
+    (function(){var adv=e&&e.st==='Advanced', bd=adv?(e.bOn||''):(e&&e.on||''), ad=adv?(e.on||''):'';
+      return '<span class="bg-dts"><label class="bg-dl"><span>Basic</span><input class="input sm" type="date" data-bgon="'+esc(b.id)+'" value="'+esc(bd)+'" max="'+today()+'" aria-label="Date Basic was received for '+esc(b.name)+'"'+(e?'':' disabled')+'></label>'+
+        '<label class="bg-dl bg-adv"'+(adv?'':' hidden')+'><span>Advanced</span><input class="input sm" type="date" data-bga="'+esc(b.id)+'" value="'+esc(ad)+'" max="'+today()+'" aria-label="Date Advanced was received for '+esc(b.name)+'"'+(e?'':' disabled')+'></label></span>';})()+'</li>';}
   function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return cur[b.id];}).length, gg=bgGroupsOf(list);
     return '<details class="bg-sec"'+(open?' open':'')+'><summary>'+esc(bgSecLabel(k))+' badges <span class="pill">'+n+' / '+list.length+'</span></summary>'+gg.order.map(function(g){return (g?'<h4>'+esc(g)+'</h4>':'')+'<ul class="bg-ed">'+gg.g[g].map(rowHTML).join('')+'</ul>';}).join('')+'</details>';}
-  var html='<form class="form"><p class="small muted">'+esc(r.section||'')+(r.rank?' · '+esc(r.rank):'')+'. Tick a badge, choose Basic or Advanced and set the date it was received. Badges from other sections (for example ones earned in an earlier section) are further down.</p>'+
+  var html='<form class="form"><p class="small muted">'+esc(r.section||'')+(r.rank?' · '+esc(r.rank):'')+'. Tick a badge, choose Basic or Advanced and set the date of each level. Basic and Advanced are received in different years, so an Advanced badge has two dates. Badges from other sections (for example ones earned in an earlier section) are further down.</p>'+
     '<div class="searchbox bg-msq">'+ICON.search+'<input class="input" type="search" id="bgMq" placeholder="Search badges" aria-label="Search badges" autocomplete="off"></div><p class="bg-none" id="bgMqNone" hidden>No badge matches.</p>'+
     secs.map(function(k,i){return secHTML(k,i===0);}).join('')+
     '</form>';
@@ -4513,19 +4529,28 @@ function bgMemberModal(rid){
     onOpen:function(w){w.addEventListener('click',function(e){
       var a=e.target.closest('[data-tadd]');if(a){var id=a.dataset.tadd,box=a.parentNode,t=document.createElement('span');t.innerHTML=timeHTML(id,today());box.insertBefore(t.firstChild,a);var c=$('[data-bg="'+id+'"]',w);if(!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}return;}
       var x=e.target.closest('[data-tdel]');if(x){x.parentNode.remove();}});},
-    onChange:function(e,w){var id=e.target.dataset.bg;if(!id)return;var on=e.target.checked,d=$('[data-bgon="'+id+'"]',w),s=$('[data-bgst="'+id+'"]',w);
-      if(!d){var box=$('[data-bgtimes="'+id+'"]',w);if(on&&!box.querySelector('[data-bgt]'))box.insertAdjacentHTML('afterbegin',timeHTML(id,today()));}else{d.disabled=!on;if(on&&!d.value)d.value=today();}if(s){s.disabled=!on;if(on&&!s.value)s.value='Basic';}e.target.closest('li').classList.toggle('on',on);},
+    onChange:function(e,w){
+      var t=e.target;
+      if(t.dataset.bgon){delete t.dataset.auto;return;}
+      if(t.dataset.bgst){var sid=t.dataset.bgst,adv=t.value==='Advanced',al=$('[data-bga="'+sid+'"]',w),bi=$('[data-bgon="'+sid+'"]',w);if(!al)return;
+        al.closest('.bg-dl').hidden=!adv;
+        if(adv){if(!al.value)al.value=today();if(bi&&bi.dataset.auto&&bi.value&&bi.value.slice(0,4)>=al.value.slice(0,4)){bi.value='';delete bi.dataset.auto;}}
+        return;}
+      var id=t.dataset.bg;if(!id)return;var on=t.checked,d=$('[data-bgon="'+id+'"]',w),a=$('[data-bga="'+id+'"]',w),s=$('[data-bgst="'+id+'"]',w);
+      if(!d){var box=$('[data-bgtimes="'+id+'"]',w);if(on&&!box.querySelector('[data-bgt]'))box.insertAdjacentHTML('afterbegin',timeHTML(id,today()));}else{d.disabled=!on;if(on&&!d.value){d.value=today();d.dataset.auto='1';}if(a)a.disabled=!on;}if(s){s.disabled=!on;if(on&&!s.value)s.value='Basic';}t.closest('li').classList.toggle('on',on);},
     onAction:function(v,w){
       if(v!=='save') return;
-      var now=new Date().toISOString(), nb={};
+      var now=new Date().toISOString(), nb={}, clash=[];
       [].forEach.call(w.querySelectorAll('[data-bg]'),function(c){if(!c.checked)return;var id=c.dataset.bg,b=bgItem(id),s=$('[data-bgst="'+id+'"]',w),st=s?s.value:'',was=cur[id];
         if(!$('[data-bgon="'+id+'"]',w)){var t=[].map.call(w.querySelectorAll('[data-bgt="'+id+'"]'),function(i){return i.value;}).filter(Boolean);t=t.filter(function(d,i){return t.indexOf(d)===i;}).sort();
           if(was&&bgTimes(was).join()===t.join()&&(was.st||'')===st){nb[id]=was;return;}
           nb[id]={on:t.length?t[t.length-1]:'',times:t,st:st,n:b?b.name:(was&&was.n)||'',by:ME.name,at:now};return;}
-        var on=$('[data-bgon="'+id+'"]',w).value||'';
-        if(was&&(was.on||'')===on&&(was.st||'')===st){nb[id]=was;return;}
-        var e={on:on,st:st,n:b?b.name:(was&&was.n)||'',by:ME.name,at:now}; if(was&&was.bOn&&st==='Advanced') e.bOn=was.bOn; else if(was&&was.st==='Basic'&&st==='Advanced') e.bOn=was.on||'';
+        var bon=$('[data-bgon="'+id+'"]',w).value||'', ai=$('[data-bga="'+id+'"]',w), adv=st==='Advanced', on=adv?(ai&&ai.value||''):bon, bO=adv?bon:'';
+        if(was&&(was.on||'')===on&&(was.st||'')===st&&(!adv||(was.bOn||'')===bO)){nb[id]=was;return;}
+        if(adv&&bO&&on&&bO.slice(0,4)>=on.slice(0,4)) clash.push((b?b.name:'A badge')+' (Basic '+bO.slice(0,4)+', Advanced '+on.slice(0,4)+')');
+        var e={on:on,st:st,n:b?b.name:(was&&was.n)||'',by:ME.name,at:now}; if(adv&&bO) e.bOn=bO;
         nb[id]=e;});
+      if(clash.length) throw new Error('Advanced must be in a later year than Basic: '+clash.join('; ')+'.');
       Object.keys(cur).forEach(function(id){if(!bgItem(id))nb[id]=cur[id];}); /* keep badges whose list entry was deleted */
       var d=Object.assign({},ST.register[rid],{badges:nb,updatedAt:now,updatedBy:ME.name}); delete d.id;
       return Store.commit([{path:'register/'+rid,data:d}]).then(function(){toast('Badges saved for '+(r.englishName||''));});
