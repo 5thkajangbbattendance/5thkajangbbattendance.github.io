@@ -319,7 +319,7 @@ function paintForm(){
     q('childName','Full name','<input class="input" id="f_childName" data-k="childName" maxlength="80" autocomplete="off" value="'+esc(A.childName)+'" aria-describedby="e_childName" aria-required="true">','',true)+
     q('squad','Squad','<div class="opts cols" role="radiogroup" aria-labelledby="l_squad" aria-describedby="e_squad">'+SQUADS.map(function(s){return '<label class="opt"><input type="radio" name="squad" value="'+s[0]+'"'+(A.squad===s[0]?' checked':'')+'><span>'+esc(s[1])+'</span></label>';}).join('')+'</div>','',true,true)+
     '<div class="sec"><h2>Leave</h2></div>'+
-    q('dates','Which days?','<div id="dateBox">'+datesHTML()+'</div>','Pick a date, then tap Add day. Up to '+MAXD+' days.',true,true)+
+    q('dates','Which days?','<div id="dateBox">'+datesHTML()+'</div>','Pick a date. To add more days, pick another. Up to '+MAXD+' days.',true,true)+
     q('reason','Reason','<textarea class="input" id="f_reason" data-k="reason" maxlength="300" rows="3" placeholder="For example: school exam, not feeling well, family trip" aria-describedby="e_reason" aria-required="true">'+esc(A.reason)+'</textarea>','',true)+
     '<div class="hp" aria-hidden="true"><label>Leave this empty <input id="fWebsite" tabindex="-1" autocomplete="off"></label></div>'+
     '<div class="send"><p class="err" id="err" hidden></p><div class="send-row"><button class="btn primary" type="submit" id="sendBtn">'+ICON.send+'Send leave request</button></div>'+
@@ -338,11 +338,12 @@ function onInput(e){
   else if(t.name==='day'&&e.type==='change'){
     if(!t.checked){delete SEL[t.value];paintDates();}
   }
+  else if(t.id==='f_other'&&e.type==='change'&&allowed(t.value)&&!SEL[t.value]&&chosen().length<MAXD) addDay();
   if(tried) checkAll();
 }
 function addDay(){
   var inp=$('#f_other'), d=inp&&inp.value;
-  if(!isoOK(d)){toast('Choose a date first.');if(inp)inp.focus();return;}
+  if(!isoOK(d)){toast(chosen().length?'Pick another date to add one more day.':'Choose a date first.');if(inp)inp.focus();return;}
   var t=klToday();
   if(d<addDays(t,-30)){toast('Choose a day in the last 30 days or later.');return;}
   if(d>addDays(t,365)){toast('Choose a day within the next year.');return;}
@@ -376,6 +377,7 @@ function checkAll(){
 /* ---------- send ---------- */
 function summaryText(r){return ['Leave request '+r.ref,'Name: '+r.childName+(r.squad?' ('+label(SQUADS,r.squad)+')':''),'Dates: '+r.dates.map(shortDay).join(', '),'Reason: '+r.reason].join('\n');}
 function submit(){
+  var pend=$('#f_other'); if(pend&&allowed(pend.value)&&!SEL[pend.value]&&chosen().length<MAXD){SEL[pend.value]=true;paintDates();}
   tried=true; var p=checkAll(), keys=Object.keys(p);
   if(keys.length){var b=$('[data-box="'+keys[0]+'"]');b.scrollIntoView({behavior:'smooth',block:'center'});var inp=$('input:not([type=hidden]),select,textarea',b);if(inp)setTimeout(function(){inp.focus({preventScroll:true});},350);toast(keys.length===1?'One question needs your attention.':keys.length+' questions need your attention.');return;}
   var r={childName:A.childName.trim().replace(/\s+/g,' ').slice(0,80),squad:A.squad||'',dates:chosen(),reason:A.reason.trim().slice(0,300),
@@ -389,7 +391,8 @@ function submit(){
     if(ok===true) return done();
     btn.disabled=false; btn.innerHTML=ICON.send+'Send leave request';
     if(ok==='permission-denied') fs.doc('config/leave').get().then(function(d){if(d.exists&&d.data().open===false){CFG=Object.assign(CFG,d.data());closedScreen();}}).catch(function(){});
-    var e=$('#err'); e.innerHTML='Your request could not be sent from this page. Check your internet and try again, or <a href="'+wa(SITE.phone)+'?text='+encodeURIComponent(summaryText(r))+'" target="_blank" rel="noopener">send it on WhatsApp</a>.'; e.hidden=false; e.scrollIntoView({block:'center'});
+    var e=$('#err'), waA='<a href="'+wa(SITE.phone)+'?text='+encodeURIComponent(summaryText(r))+'" target="_blank" rel="noopener">send it on WhatsApp</a>';
+    e.innerHTML=ok==='permission-denied'?'The leave form cannot take requests right now (the officers are still setting it up). Please '+waA+' instead.':'Your request could not be sent from this page. Check your internet and try again, or '+waA+'.'; e.hidden=false; e.scrollIntoView({block:'center'});
   });
 }
 function paintDone(){
