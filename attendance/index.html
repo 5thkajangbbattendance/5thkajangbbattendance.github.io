@@ -3171,7 +3171,7 @@ VIEWS.person=function(){
   var meta=[GROUP_LABEL[g],divOf(p)?DIV_LABEL[divOf(p)]:'',p.rank?p.rank+(p.rankSince?' since '+fmtDate(p.rankSince):''):'',age!==''&&age!=null?'Age '+age:''].filter(Boolean);
   var kp=[];
   if(sees(g)){var a0=pfAtt(p.id,PF.year);kp.push(pfStat('Attendance '+PF.year,a0.rate==null?'—':fmtPct(a0.rate),plural(a0.c.P+a0.c.L+a0.c.H,'parade')+' attended','r-'+(pfRateCls(a0.rate)||'na')));}
-  if(r&&(can('badges')||can('roster'))){var nb=regBadges(r).length;kp.push(pfStat('Badges',nb,nb?'on record':'none yet'));}
+  if(r&&(can('badges')||can('roster'))){var nb=bgTotal(regBadges(r));kp.push(pfStat('Badges',nb,nb?'on record':'none yet'));}
   if(can('cs')){kp.push(pfStat('Service hours',hoursOf(p.id)+' h',esc(badgeLine(p.id,hoursOf(p.id)))));}
   if(can('leave')){var nl=pfLeave(p.id).length;kp.push(pfStat('Leave requests',nl,nl?'from the website':'none'));}
   var top='<a class="pf-back" href="#person">'+ICON.left+'All profiles</a>'+
@@ -3357,7 +3357,6 @@ ACT.dyTypes=function(){
 function dutyStrip(){
   if(!canSee('duty')) return '';
   var d=nextSat(), x=dutyOf(d), mine=myDuties(d);
-  if(!canSee('duty')) return '';
   if(!dutyFilled(x)) return canEdit('duty')?'<a class="dy-strip" href="#duty">'+ICON.members+'<span>No duty roster yet for '+esc(fmtDate(d))+'.</span><em>Fill it in</em></a>':'';
   var s=x.slots||{}, parts=dutyTypes().filter(function(t){return (s[t.k]||[]).length;}).map(function(t){return '<b>'+esc(t.label)+'</b> '+esc(s[t.k].join(', '));});
   return '<a class="dy-strip" href="#duty">'+ICON.members+'<span>'+(mine.length?'<b class="dy-you">You are on '+esc(mine.join(' and '))+'.</b> ':'')+'On duty '+esc(fmtDate(d))+': '+parts.join(' · ')+'</span><em>Open</em></a>';
@@ -4178,7 +4177,7 @@ ACT.rsImport=function(){
 var MD={f:'all'}; /* the section a new record starts in */
 var REG_FIELDS=[['englishName','English name','text'],['chineseName','Chinese name','text'],['rank','Rank','text'],['dob','Date of birth','date'],['age','Age','number'],['gender','Gender','select:Male|Female'],['race','Race','text'],['religion','Religion','text'],['phone','Personal phone','tel'],['email','Personal email','email'],['parentPhone','Parent / guardian phone','tel'],['school','School','text'],['address','Home address','textarea'],['emergencyContact','Emergency contact','text'],['emergencyEmail','Emergency email','email'],['relationship','Relationship','text']];
 function ageFrom(dob){if(!dob)return'';var t=today(),a=+t.slice(0,4)-+dob.slice(0,4);if(t.slice(5)<dob.slice(5))a--;return a>=0&&a<120?a:'';}
-function regItems(list){return list.length?list.map(function(r,i){var aw=regBadges(r).length;return '<tr><td class="muted num">'+(i<9?'0':'')+(i+1)+'</td><td><div class="cell-person">'+avatar(r.englishName||'?')+'<div><b>'+esc(r.englishName||'(no name)')+'</b><span>'+esc(r.chineseName||'')+'</span></div></div></td><td><span class="pill c-brand">'+esc(r.section||'')+'</span></td><td class="hide-sm">'+esc(r.rank||'')+'</td><td class="hide-sm">'+esc(r.school||'')+'</td><td class="hide-sm n">'+aw+'</td><td><div class="acts"><button class="ibtn sm" data-act="mdOpen" data-r="'+esc(r.id)+'" aria-label="View '+esc(r.englishName||'record')+'" title="View">'+ICON.eye+'</button>'+(canEdit('roster')?'<button class="ibtn sm" data-act="mdEdit" data-r="'+esc(r.id)+'" aria-label="Edit '+esc(r.englishName||'record')+'" title="Edit">'+ICON.edit+'</button>':'')+'</div></td></tr>';}).join(''):'<tr><td colspan="7" class="muted">No records match.</td></tr>';}
+function regItems(list){return list.length?list.map(function(r,i){var aw=bgTotal(regBadges(r));return '<tr><td class="muted num">'+(i<9?'0':'')+(i+1)+'</td><td><div class="cell-person">'+avatar(r.englishName||'?')+'<div><b>'+esc(r.englishName||'(no name)')+'</b><span>'+esc(r.chineseName||'')+'</span></div></div></td><td><span class="pill c-brand">'+esc(r.section||'')+'</span></td><td class="hide-sm">'+esc(r.rank||'')+'</td><td class="hide-sm">'+esc(r.school||'')+'</td><td class="hide-sm n">'+aw+'</td><td><div class="acts"><button class="ibtn sm" data-act="mdOpen" data-r="'+esc(r.id)+'" aria-label="View '+esc(r.englishName||'record')+'" title="View">'+ICON.eye+'</button>'+(canEdit('roster')?'<button class="ibtn sm" data-act="mdEdit" data-r="'+esc(r.id)+'" aria-label="Edit '+esc(r.englishName||'record')+'" title="Edit">'+ICON.edit+'</button>':'')+'</div></td></tr>';}).join(''):'<tr><td colspan="7" class="muted">No records match.</td></tr>';}
 /* Members Data records whose rank or section no longer matches the Roster (the Roster and Promotion are the source). */
 function regDrift(){
   var out=[];
@@ -4400,8 +4399,9 @@ function bgViewHTML(r){
   var adv=bs.filter(function(x){return x.st==='Advanced';}).length, dates=[];bs.forEach(function(x){(x.times&&x.times.length?x.times:[x.on]).forEach(function(d){if(d)dates.push(d);});});dates.sort();
   var groups={},keys=[];bs.slice().sort(function(a,b){return order.indexOf(a.sec)-order.indexOf(b.sec)||bgSort(a,b);}).forEach(function(x){
     var k=(x.sec!==mine&&x.sec?bgSecLabel(x.sec)+' · ':'')+(x.group||'Other');if(!groups[k]){groups[k]=[];keys.push(k);}groups[k].push(x);});
-  return '<div class="bgv"><div class="bgv-sum"><span><b>'+bs.length+'</b> '+(bs.length===1?'badge':'badges')+'</span>'+(adv?'<span><b>'+adv+'</b> Advanced</span>':'')+(dates.length?'<span>Latest <b>'+esc(fmtDate(dates[dates.length-1]))+'</b></span>':'')+'</div>'+
-    keys.map(function(k){return '<div class="bgv-g"><h4>'+esc(k)+' <span>'+groups[k].length+'</span></h4><ul class="bgv-l">'+groups[k].map(function(x){var t=x.times||[],many=t.length>1;
+  var tot=bgTotal(bs);
+  return '<div class="bgv"><div class="bgv-sum"><span><b>'+tot+'</b> '+(tot===1?'badge':'badges')+'</span>'+(adv?'<span><b>'+adv+'</b> Advanced</span>':'')+(dates.length?'<span>Latest <b>'+esc(fmtDate(dates[dates.length-1]))+'</b></span>':'')+'</div>'+
+    keys.map(function(k){return '<div class="bgv-g"><h4>'+esc(k)+' <span>'+bgTotal(groups[k])+'</span></h4><ul class="bgv-l">'+groups[k].map(function(x){var t=x.times||[],many=t.length>1;
       return '<li><span class="bgv-n">'+esc(x.name)+(many?' <em>×'+t.length+'</em>':'')+'</span>'+(x.st?'<span class="bgv-lv'+(x.st==='Advanced'?' adv':'')+'">'+esc(x.st)+'</span>':'<span></span>')+
         '<span class="bgv-d">'+(many?t.map(function(d){return esc(fmtDate(d));}).join('<br>'):x.on?esc(fmtDate(x.on)):'<i>No date</i>')+(x.bOn?'<small>Basic '+esc(fmtDate(x.bOn))+'</small>':'')+(x.auto?'<small class="bgv-auto">From service hours</small>':'')+'</span></li>';}).join('')+'</ul></div>';}).join('')+'</div>';
 }
@@ -4429,7 +4429,11 @@ ACT.bgSec=function(b){BG.sec=b.dataset.v;BG.badge='';BG.pick={};BG.bq='';render(
 /* Badges that can be given again (one a year, like the One Year Service badges): every date is kept in times[]. */
 function bgRep(b){return !!b&&(b.rep===true||(b.rep!==false&&/one year service/i.test(b.name||'')));}
 function bgTimes(e){if(!e)return [];var t=(e.times&&e.times.length?e.times:(e.on?[e.on]:[])).filter(Boolean);return t.filter(function(d,i){return t.indexOf(d)===i;}).sort();}
-function bgCount(e){return e?Math.max(1,bgTimes(e).length):0;}
+/* How many badges a member's entry counts as. Only the One Year Service badges (Junior, Yellow and Senior, Silver) count every date as one badge:
+   given in 2025 and 2026 = 2 badges. Every other badge counts once, whatever its dates. */
+function bgOneYear(name){return /one year service/i.test(name||'');}
+function bgNum(x){return x?(bgOneYear(x.name)?Math.max(1,(x.times||[]).length):1):0;}
+function bgTotal(bs){return (bs||[]).reduce(function(n,x){return n+bgNum(x);},0);}
 /* Does a member already hold this badge (at this level or higher)? Repeatable badges: given in the same year as the date. */
 function bgHolds(r,b,st,on){var e=(r.badges||{})[b.id];if(!e)return false;
   if(bgRep(b)){var y=String(on||BG.on||today()).slice(0,4);return bgTimes(e).some(function(d){return d.slice(0,4)===y;});}
@@ -4513,7 +4517,7 @@ function bgMemView(ed){
 }
 function bgMemRows(mem,ed){
   if(!mem.length) return '<li class="empty">No '+esc(bgSecLabel(BG.sec))+' members'+(BG.q?' match “'+esc(BG.q)+'”':' in Members Data yet')+'.</li>';
-  return mem.map(function(r){var bs=regBadges(r);return '<li><button type="button" class="bg-mrow" data-act="bgMem" data-r="'+esc(r.id)+'">'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+(bs.length?esc(bs.slice(0,3).map(function(x){return x.name;}).join(', '))+(bs.length>3?' and '+(bs.length-3)+' more':''):'No badges yet')+'</small></span><span class="pill c-brand">'+bs.length+'</span>'+(ed?ICON.edit:ICON.eye)+'</button></li>';}).join('');
+  return mem.map(function(r){var bs=regBadges(r);return '<li><button type="button" class="bg-mrow" data-act="bgMem" data-r="'+esc(r.id)+'">'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+(bs.length?esc(bs.slice(0,3).map(function(x){return x.name;}).join(', '))+(bs.length>3?' and '+(bs.length-3)+' more':''):'No badges yet')+'</small></span><span class="pill c-brand">'+bgTotal(bs)+'</span>'+(ed?ICON.edit:ICON.eye)+'</button></li>';}).join('');
 }
 ON.bgQ=function(t){BG.q=t.value;var el=$('#bgMemList');if(el)el.innerHTML=bgMemRows(bgMemShown(),canEdit('badges'));};
 ACT.bgMem=function(b){bgMemberModal(b.dataset.r);};
@@ -4728,7 +4732,7 @@ function mdView(id){
   var r=ST.register[id]; if(!r) return;
   var v=function(x){return x==null||x===''?'<span class="muted">—</span>':esc(x);};
   var row=function(label,val){return '<div><dt>'+label+'</dt><dd>'+val+'</dd></div>';};
-  var age=r.dob?ageFrom(r.dob):r.age, aw=regBadges(r);
+  var age=r.dob?ageFrom(r.dob):r.age;
   var html='<div class="mdv"><div class="mdv-h">'+avatar(r.englishName||'?','lg')+'<div><b class="mdv-n">'+esc(r.englishName||'(no name)')+'</b>'+(r.chineseName?'<span class="mdv-c">'+esc(r.chineseName)+'</span>':'')+
       '<div class="chips"><span class="pill c-brand">'+esc(r.section||'')+'</span>'+(r.rank?'<span class="tag grey">'+esc(r.rank)+'</span>':'')+'</div></div></div>'+
     '<section><h3>Personal</h3><dl class="mdv-dl">'+row('Date of birth',r.dob?esc(fmtDate(r.dob)):v(''))+row('Age',v(age))+row('Gender',v(r.gender))+row('Race',v(r.race))+row('Religion',v(r.religion))+row('School',v(r.school))+'</dl></section>'+
