@@ -194,6 +194,7 @@ For this kind of app, a church youth company with a staff roll book:
 8. **Stressful red.** Crest Red is for absent, errors and delete only, never for decoration or "urgency".
 9. **Decorative gradients, glassmorphism, glows, heavy shadows**, and icon tiles on every card.
 10. **Collecting children's data without saying why.** Forms say what the details are for, and children's names never appear in public or in a spreadsheet committed to the repository.
+11. **The browser's own date picker.** Every place that asks for a date (Parade HQ and every public page) uses our own calendar, never the browser's or phone's built-in one, and never a list of ready-made dates to pick from. Build it like the leave page and Parade HQ: a button or box that opens a calendar with weeks starting on Monday, Saturdays shaded, today ringed, the chosen day(s) filled in, ‹ › to change month and the month name to jump to any month, days that can't be chosen greyed out; a sheet from the bottom on phones and a pop-up next to the button on computers; it stays on screen and doesn't jump while days are tapped; keyboard works (arrows, Page Up/Down, Enter, Esc). The owner asked for this twice.
 
 ## 9. Pre-delivery checklist (from the skill)
 
