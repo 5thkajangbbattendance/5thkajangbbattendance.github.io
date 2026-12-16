@@ -15,7 +15,7 @@ export default function ReorderAlert({ items, scope }) {
       <div className="card-h">
         <div>
           <h2 id="alert-h">Reorder Alert</h2>
-          <p className="card-sub">Out of stock first, then low stock.</p>
+          <p className="card-sub g">Out of stock first, then low stock.</p>
         </div>
         <span className="count" aria-live="polite">
           {alerts.length ? alerts.length + (alerts.length === 1 ? ' item needs' : ' items need') + ' reordering' : 'Nothing to reorder'}
@@ -30,7 +30,7 @@ export default function ReorderAlert({ items, scope }) {
                 <span>{SECTION_LABEL[it.section]} · {it.category}</span>
               </div>
               <div className="al-n">
-                <b>{it.stock}</b> {uomWord(it.stock, uomOf(it))} in stock<span> · reorder at {it.threshold}</span>
+                <b>{it.stock}</b> {uomWord(it.stock, uomOf(it))} in stock<span className="al-at"> · reorder at {it.threshold}</span>
               </div>
               <StatusBadge status={status} />
             </li>

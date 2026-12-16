@@ -63,7 +63,7 @@ export default function AddItemForm({ items, categories, onAdd, sectionTab, sect
       <div className="card-h">
         <div>
           <h2 id="add-h">Add an item</h2>
-          <p className="card-sub">Status and total value fill in by themselves.</p>
+          <p className="card-sub g">Status and total value fill in by themselves.</p>
         </div>
         <button type="button" className="btn sm add-close" aria-expanded="true" aria-controls="add-card" onClick={hide}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>Close

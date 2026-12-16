@@ -26,6 +26,8 @@ export default function App({ store: given }) {
   // Roles decide: Change edits stock, Change + import adds Import CSV (everyone in a preview opened on its own)
   const canEdit = !store.me || can(store.me, 'inv');
   const canImport = !store.me || can(store.me, 'invImport');
+  // Guide sentences (class "g") show to the Owner only, as in the rest of Parade HQ.
+  const owner = !store.me || store.me.duty === 'owner';
   useEffect(() => store.subscribe(
     list => { setItems(list); setLoaded(true); setLoadError(''); },
     e => { setLoaded(true); setLoadError(friendlyError(e)); },
@@ -79,7 +81,7 @@ export default function App({ store: given }) {
   }
 
   return (
-    <div className="page">
+    <div className={'page' + (owner ? '' : ' not-owner')}>
       <main>
         <SectionTabs items={items} value={section} onChange={v => { setSection(v); if (v) setAddSection(v); setEditingId(null); }} />
 
@@ -112,7 +114,7 @@ export default function App({ store: given }) {
           <div className="card-h">
             <div>
               <h2 id="list-h">{scope ? scope + ' items' : 'Items'}</h2>
-              <p className="card-sub">Search by name, section or category, filter and sort.{canEdit ? ' Tap Edit to change an item.' : ''}</p>
+              <p className="card-sub g">Search by name, section or category, filter and sort.{canEdit ? ' Tap Edit to change an item.' : ''}</p>
             </div>
           </div>
           <TableTools items={scoped} view={view} onChange={setView} shown={shown.length} onExport={exportCSV} onImport={canImport && loaded && !loadError ? () => setImporting(true) : null} />
