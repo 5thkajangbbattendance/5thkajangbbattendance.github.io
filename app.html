@@ -1060,21 +1060,26 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .ml-switch h2{margin:0}
 .ml-switch .notice{margin:12px 0 0}
 .ml-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 12px}
-.ml-list{padding:4px 0}
-.ml-row{display:grid;grid-template-columns:auto minmax(0,1.4fr) auto minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:12px 18px;border-top:1px solid var(--line)}
+.ml-list{padding:4px 0;gap:0}
+.ml-row{display:grid;grid-template-columns:auto minmax(0,1.4fr) 9rem minmax(0,1fr) 14.5rem;align-items:center;gap:8px 14px;padding:12px 18px;border-top:1px solid var(--line)}
 .ml-row:first-child{border-top:0}
+.ml-row>.pill{justify-self:start}
 .ml-who{min-width:0}.ml-who b{display:block;overflow-wrap:anywhere}.ml-who span{display:block;font-size:var(--text-xs);color:var(--muted)}
 .ml-id{min-width:0;font-size:var(--text-sm)}.ml-id small{display:block;color:var(--muted);font-size:var(--text-xs)}
 .ml-user{overflow-wrap:anywhere}
 .ml-code{font-family:Lexend,system-ui,sans-serif;font-weight:700;letter-spacing:.18em}
 .ml-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .btn.danger-t{color:var(--a)}
+@media (max-width:360px){.bnav a,.bnav button{font-size:.64rem;letter-spacing:-.01em}}
 @media (max-width:760px){
-  .ml-row{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 14px}
-  .ml-id{grid-column:2/4}
-  .ml-id.empty{display:none}
-  .ml-acts{grid-column:1/4;justify-content:flex-start}
-  .ml-acts .btn{flex:1 1 auto;min-height:40px}
+  .ml-row{grid-template-columns:auto minmax(0,1fr);gap:6px 12px;padding:14px}
+  .ml-row>.av{grid-row:1/3;align-self:start}
+  .ml-row>.pill{grid-column:2;justify-self:start}
+  .ml-id{grid-column:2}
+  .ml-id.ml-none{display:none}
+  .ml-acts{grid-column:1/-1;justify-content:flex-start;margin-top:4px}
+  .ml-acts .btn{flex:1 1 0;min-height:40px}
+  .ml-acts .btn.ghost{border:1px solid var(--line)}
   .ml-bar .row-btns{width:100%}.ml-bar .row-btns .btn{flex:1 1 auto}
 }
 #mlPrint{display:none}
@@ -2732,7 +2737,7 @@ function markRec(date,pid){var pd=ST.parades[date];return (pd&&pd.marks&&pd.mark
 function markOf(date,pid){var m=markRec(date,pid);return (m&&m.s)||'U';}
 /* Auto-dismiss: a parade counts as dismissed from 6:00 pm (Malaysia time) on its date, unless it was reopened by hand (keepOpen).
    firestore.rules has the same lock for logins that don't run parades (with a few hours' grace for marks saved offline). */
-var AUTO_CUT='18:00', AUTO_CUT_LABEL='6:00 pm';
+var AUTO_CUT='18:00', AUTO_CUT_LABEL='6:00 pm', AUTO_CUT_SHORT='6 pm';
 function cutPassed(date){return nowMs()>=Date.parse(date+'T'+AUTO_CUT+':00+08:00');}
 function autoDismissed(date){var pd=ST.parades[date];if(pd&&(pd.status==='off'||pd.status==='dismissed'||pd.keepOpen))return false;return cutPassed(date);}
 function paradeStatus(date){var pd=ST.parades[date];if(!pd)return null;var st=pd.status||'open';return st==='open'&&autoDismissed(date)?'dismissed':st;}
@@ -3758,7 +3763,7 @@ VIEWS.command=function(){
   html+='<div class="'+(fullView()?'g-3':'g-2')+'">'+
     '<section class="card"><div class="card-h"><div><h2>Parade today</h2></div><span class="pill '+stCls+'">'+stLabel+(auto?G(' (auto)'):'')+'</span></div>'+
       (st==='off'?'<div class="empty">No parade: '+esc(pd.reason||'parade off')+'</div>':compBar(c,posted))+
-      '<div class="minis"><div class="mini"><span>Strength</span><b>'+fmtPct(pct(on,posted))+'</b></div><div class="mini"><span>Marked</span><b>'+(posted-c.U)+'/'+posted+'</b></div><div class="mini"><span>'+(st==='dismissed'?'Dismissed by':'Status')+'</span><b>'+esc(st==='dismissed'?(auto?'Auto, '+AUTO_CUT_LABEL:(pd.dismissedBy||'—')):stLabel)+'</b></div></div>'+
+      '<div class="minis"><div class="mini"><span>Strength</span><b>'+fmtPct(pct(on,posted))+'</b></div><div class="mini"><span>Marked</span><b>'+(posted-c.U)+'/'+posted+'</b></div><div class="mini"><span>'+(st==='dismissed'?(auto?'Dismissed':'Dismissed by'):'Status')+'</span><b>'+esc(st==='dismissed'?(auto?AUTO_CUT_SHORT:(pd.dismissedBy||'—')):stLabel)+'</b></div></div>'+
       '<div class="row-btns">'+acts+'</div></section>'+
     '<section class="card"><div class="card-h"><div><h2>Strength trend</h2><p class="card-s">Last '+plural(recent.length,'parade')+'</p></div>'+(canSee('report')?'<a class="ibtn sm" href="#report" aria-label="Open the report">'+ICON.arrowur+'</a>':'')+'</div>'+
       (last?'<p class="big num">'+fmtPct(pct(ptsOf(last),posted))+'<small>latest parade</small></p>':'')+trendChart(recent,all)+'</section>'+
@@ -4741,7 +4746,7 @@ function mlRow(p){
   var last=l&&l.lastIn?mlWhen(l.lastIn):'';
   return '<div class="ml-row" data-p="'+esc(p.id)+'">'+avatar(p.name)+'<div class="ml-who"><b>'+esc(dispName(p))+'</b><span>Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:'')+(p.active===false?' · Not active':'')+'</span></div>'+
     '<span class="pill '+ML_CLS[st==='gone'?'off':st]+'">'+ML_LABEL[st==='gone'?'off':st]+'</span>'+
-    '<div class="ml-id'+(st==='none'||st==='gone'?' empty':'')+'">'+who+(last?'<small>Last in: '+esc(last)+'</small>':'')+'</div><div class="ml-acts">'+acts+'</div></div>';
+    '<div class="ml-id'+(st==='none'||st==='gone'?' ml-none':'')+'">'+who+(last?'<small>Last in: '+esc(last)+'</small>':'')+'</div><div class="ml-acts">'+acts+'</div></div>';
 }
 ACT.mlSq=function(b){ML.sq=b.dataset.v;render();};
 function mlCodeOps(pid,code){var p=ST.people[pid];return [{path:'memberCodes/'+code,data:{pid:pid,name:stripRank(p.name),squad:p.squad||1,by:ME.name,at:new Date().toISOString(),expMs:nowMs()+ML_DAYS*864e5}}];}
