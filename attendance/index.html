@@ -334,6 +334,7 @@ textarea.input{min-height:84px}
 .row .nm{font-weight:600;font-size:.93rem}
 .row .sub{color:var(--muted);font-size:.8rem}
 .marks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 40px;gap:6px;align-items:center}
+.marks.n4{grid-template-columns:repeat(4,minmax(0,1fr)) 40px}
 /* Words beside the letters only when the list is wide enough for them (the list's own width, not the window's). */
 .mk-w{display:none}.mk-c{font-size:.95rem}
 .mk{white-space:nowrap}
@@ -350,7 +351,7 @@ textarea.input{min-height:84px}
 .mk.clr::before{display:none}
 .mk.clr svg{width:16px;height:16px}
 .mk:disabled{opacity:.4;cursor:not-allowed}
-@media (max-width:440px){.card{padding:16px}.roster{margin:0 -16px}.row{padding:12px 16px}.mk{font-size:.8rem;gap:4px}.mk::before{display:none}.marks{gap:5px;grid-template-columns:repeat(5,minmax(0,1fr)) 38px}.mk.clr{width:38px;height:38px;min-height:38px}}
+@media (max-width:440px){.card{padding:16px}.roster{margin:0 -16px}.row{padding:12px 16px}.mk{font-size:.8rem;gap:4px}.mk::before{display:none}.marks{gap:5px;grid-template-columns:repeat(5,minmax(0,1fr)) 38px}.marks.n4{grid-template-columns:repeat(4,minmax(0,1fr)) 38px}.mk.clr{width:38px;height:38px;min-height:38px}}
 .roster{container-type:inline-size}
 /* one line per person: name, status, buttons (letters only) */
 @container (min-width:780px){
@@ -361,6 +362,7 @@ textarea.input{min-height:84px}
 @container (min-width:980px){
   .row{grid-template-columns:40px minmax(160px,1fr) 110px auto}
   .marks{grid-template-columns:repeat(5,auto) 40px}
+  .marks.n4{grid-template-columns:repeat(4,auto) 40px}
   .mk{padding:0 10px;gap:6px}
   .mk-w{display:inline}.mk-c{font-size:.85rem}
 }
@@ -3427,11 +3429,14 @@ function lockNote(){
   if(st==='dismissed') return '<p class="notice">This parade has been dismissed. You can still correct marks because you run parades.</p>';
   return '';
 }
+/* Leave is given through Leave requests: only logins that run parades or handle leave requests can mark it, or change a Leave mark.
+   Squad leaders and other markers get Present, Late, Half-day and Absent. */
+function canLeave(){return canEdit('run')||canEdit('leave');}
 function rowHTML(p){
-  var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id);
+  var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id), lv=canLeave(), lock=ok&&s==='E'&&!lv; if(lock) ok=false;
   var sub=[p.rank||SECTION_LABEL[p.section]]; if(rec&&rec.s==='E'&&rec.why) sub.push(rec.why); if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
   return '<li class="row s-'+s+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub">'+esc(sub.join(' · '))+'</div></div>'+pill(s)+
-    '<div class="marks" role="group" aria-label="Mark '+esc(stripRank(p.name))+'">'+MARKS.map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
+    '<div class="marks'+(lv?'':' n4')+'" role="group" aria-label="Mark '+esc(stripRank(p.name))+'"'+(lock?' title="On leave. Only logins that handle leave requests can change it."':'')+'>'+MARKS.filter(function(k){return k!=='E'||lv;}).map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
     '<button type="button" class="mk clr" data-act="mark" data-p="'+esc(p.id)+'" data-s="U" aria-label="Clear mark for '+esc(stripRank(p.name))+'"'+(ok&&s!=='U'?'':' disabled')+'>'+ICON.x+'</button></div></li>';
 }
 function board(groups){
@@ -3457,6 +3462,7 @@ VIEWS.members=function(){
 ACT.msq=function(b){MSQ=b.dataset.v;render();};
 ACT.mark=function(b){
   var pid=b.dataset.p, s=b.dataset.s, cur=markOf(D,pid), ns=(s===cur&&s!=='U')?'U':s;
+  if(!canLeave()&&(ns==='E'||cur==='E')){toast('Leave is given through Leave requests. Ask an officer who handles leave.');return;}
   writeMarks([{date:D,pid:pid,s:ns}]).catch(function(e){toast(e.message);});
 };
 ACT.bulk=function(b){
@@ -3465,7 +3471,7 @@ ACT.bulk=function(b){
   writeMarks(list.map(function(p){return {date:D,pid:p.id,s:s};})).then(function(n){toast('Marked '+n+' as '+STATUS[s]);},function(e){toast(e.message);});
 };
 ACT.revoke=function(b){
-  var g=b.dataset.g, list=inGroup(g).filter(function(p){return canMark(p,D)&&markOf(D,p.id)!=='U';});
+  var g=b.dataset.g, lv=canLeave(), list=inGroup(g).filter(function(p){var m=markOf(D,p.id);return canMark(p,D)&&m!=='U'&&(lv||m!=='E');});
   if(!list.length){toast('No marks to revoke in '+GROUP_LABEL[g]+'.');return;}
   confirmBox('Revoke all marks?','<p>This clears <b>'+list.length+'</b> marks in '+GROUP_LABEL[g]+' on '+fmtDate(D)+'. Everyone goes back to Unmarked. The Changes page keeps a record.</p>','Revoke all','danger').then(function(ok){
     if(ok) writeMarks(list.map(function(p){return {date:D,pid:p.id,s:'U'};})).then(function(n){toast('Cleared '+n+' marks');},function(e){toast(e.message);});
