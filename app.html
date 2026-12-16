@@ -3200,11 +3200,10 @@ ACT.pfPick=function(b){pfGo(b.dataset.p);};
 function pfYearList(p){
   var dates=Object.keys(ST.parades).filter(function(d){return d.slice(0,4)===PF.year&&d<=today()&&!emptyParade(d);}).sort();
   if(!dates.length) return '';
-  var u=dates.filter(function(d){return ST.parades[d].status!=='off'&&markOf(d,p.id)==='U';}).length, off=dates.filter(function(d){return ST.parades[d].status==='off';}).length;
   var btn='<button type="button" class="btn sm ghost pf-all-b" data-act="pfAll" aria-expanded="'+PF.all+'">'+(PF.all?'Hide the parades':'Show every parade in '+PF.year)+'</button>';
   if(!PF.all) return '<div class="pf-all">'+btn+'</div>';
   var byM={};dates.forEach(function(d){(byM[d.slice(5,7)]=byM[d.slice(5,7)]||[]).push(d);});
-  return '<div class="pf-all">'+btn+'<p class="small muted">'+plural(dates.length,'parade day')+' in '+PF.year+(off?', '+off+' of them parade off':'')+(u?' · '+u+' not marked for this member':'')+'. Rate = points ÷ parades marked × 100, with '+RULES_TXT+'. Unmarked parades and parade-off days are not counted.</p>'+
+  return '<div class="pf-all">'+btn+
     Object.keys(byM).sort().map(function(m){return '<div class="pf-mo"><h4>'+MONTHS[+m-1]+'</h4><ul class="list">'+byM[m].map(function(d){var pd=ST.parades[d],o=pd.status==='off',x=o?null:markOf(d,p.id);
       return '<li class="li"><span class="grow">'+fmtLong(d)+'</span>'+(o?'<span class="pill c-U">Parade off'+(pd.reason?' · '+esc(pd.reason):'')+'</span>':pill(x))+'</li>';}).join('')+'</ul></div>';}).join('')+'</div>';
 }
