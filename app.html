@@ -1684,6 +1684,7 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .pf-k{display:block;font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .pf-att{display:flex;flex-direction:column;gap:12px}
 .pf-att-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pf-all{margin-top:14px;display:flex;flex-direction:column;gap:10px}.pf-all-b{align-self:flex-start}.pf-mo h4{margin:6px 0 4px;font-size:.85rem;color:var(--muted)}
 .pf-att-rate{font-family:var(--fd);font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .pf-att-rate.hi{color:var(--p)} .pf-att-rate.mid{color:var(--l)} .pf-att-rate.lo{color:var(--a)}
 .pf-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;gap:2px;background:var(--surface-2)}
@@ -1973,7 +1974,6 @@ var PAGES=[
   {id:'leave',label:'Leave requests',short:'Leave',who:['owner','admin']},
   {id:'duty',label:'Duty roster',short:'Duty',who:['owner','admin','commander','leader']},
   {id:'report',label:'Report',short:'Report',who:['owner','admin']},
-  {id:'year',label:'Year Record',short:'Year',who:['owner','admin']},
   {id:'person',label:'Member profiles',short:'Profiles',who:['owner','admin','commander','leader']},
   {id:'dates',label:'Calendar',short:'Dates',who:['owner','admin','commander','leader']},
   {id:'changes',label:'Changes',short:'Changes',who:['owner','admin']},
@@ -2280,7 +2280,7 @@ var AREAS=[
   {id:'person',label:'Member profiles',page:1,help:'One page per member, and the search box at the top: every member, with rank, squad and attendance. Members Data, badges, service hours, leave and orders show only with those permissions too.',levels:['see']},
   {id:'run',label:'Run parades',help:'Open, dismiss and reopen parades, parade-off days, Set Marks, and correct marks after dismissal. Includes marking every group.',levels:['change']},
   {id:'leave',label:'Leave requests',help:'Leave that parents apply for on the website. Change: approve (marks the child as on Leave), decline, and the leave form settings.',levels:['see','change']},
-  {id:'reports',label:'Reports & year record',help:'Report and Year Record pages, Excel and print. Includes seeing every group.',levels:['see']},
+  {id:'reports',label:'Reports',help:'The Report page, Excel and print, for every group. (Each member’s year is on Member profiles.)',levels:['see']},
   {id:'roster',label:'Roster & members data',help:'Roster, Members Data and the register.',levels:['see','change']},
   {id:'promo',label:'Promotion',help:'The Promotion page. See: ranks, sections by age and past promotions. Change: promote ranks and move members up a BB section.',levels:['see','change']},
   {id:'badges',label:'Badges',help:'The Badges page. See: which badges each member has and when they got them. Change: give or remove badges and edit the badge list.',levels:['see','change']},
@@ -2347,7 +2347,7 @@ function seesAny(){return myAccess().see.length>0;}
 function isOwner(){return ME&&ME.duty==='owner';}
 /* The attendance groups this login was given on purpose: its roles' Attendance section (with the Everyone role), or every group
    with Run parades. Members and Staff Attendance follow these. Reports also lets a login read every group's marks, but only for
-   the Report and Year Record pages, so on its own it does not open Members or Staff Attendance. */
+   the Report page, so on its own it does not open Members or Staff Attendance. */
 function pageGroups(){
   if(!ME) return [];
   var a=myAccess();
@@ -2366,7 +2366,7 @@ var PAGE_OK={
   set:function(){return canEdit('run');},
   leave:function(){return can('leave');},
   duty:function(){return can('duty');},
-  report:function(){return can('reports');}, year:function(){return can('reports');},
+  report:function(){return can('reports');},
   person:function(){return can('person');},
   changes:function(){return can('changes');},
   activity:function(){return can('activity');},
@@ -2384,7 +2384,7 @@ function canSee(id){var f=PAGE_OK[id];return !!(ME&&f&&f());}
 function fullView(){return GKEYS.every(sees);}
 function startPage(){
   if(fullView()) return 'command';
-  var pref=['desk','members','command','dates','leave','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','person','badges','duty','report','year','changes','activity','inventory','staff'];
+  var pref=['desk','members','command','dates','leave','cs','website','orders','unisetup','notices','forms','enquiries','roster','promo','person','badges','duty','report','changes','activity','inventory','staff'];
   for(var i=0;i<pref.length;i++) if(canSee(pref[i])) return pref[i];
   return 'none';
 }
@@ -2780,8 +2780,8 @@ function lastSaturday(){var b=(dowOf(today())+1)%7;return addDays(today(),-b);}
 
 /* ---------- navigation ---------- */
 var currentPage='', BNAV=[];
-var NAV_GROUPS=[['Parade',['command','desk','members','set','leave','duty']],['Records',['person','report','year','dates','changes','activity']],['Company',['roster','promo','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
-var BNAV_PRIORITY=['command','members','desk','person','report','year','dates','cs','set','leave','duty','changes','activity','roster','promo','badges','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
+var NAV_GROUPS=[['Parade',['command','desk','members','set','leave','duty']],['Records',['person','report','dates','changes','activity']],['Company',['roster','promo','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
+var BNAV_PRIORITY=['command','members','desk','person','report','dates','cs','set','leave','duty','changes','activity','roster','promo','badges','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
 function pageOf(id){return PAGES.filter(function(p){return p.id===id;})[0];}
 function dutyLine(){return roleLine(ME);}
 var seenEnq=null;
@@ -2843,6 +2843,7 @@ function route(){
   var full=decodeURIComponent((location.hash||'').slice(1)), cut=full.indexOf('/'), h=cut<0?full:full.slice(0,cut);
   ROUTE_ARG=cut<0?'':full.slice(cut+1);
   if(h==='data'){h='person';ROUTE_ARG='';history.replaceState(null,'','#person');} /* Members Data now lives in Member profiles */
+  if(h==='year'){h='person';ROUTE_ARG='';history.replaceState(null,'','#person');} /* Year Record now lives in Member profiles › Attendance */
   if(!canSee(h)){h=startPage();ROUTE_ARG='';history.replaceState(null,'','#'+(h==='none'?'':h));}
   currentPage=h; document.body.classList.toggle('pg-inventory',h==='inventory');
   $$('#sideNav a,#bnav [data-page]').forEach(function(a){var on=a.dataset.page===h||(a.dataset.page==='__more'&&BNAV.indexOf(h)<0);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
@@ -2882,10 +2883,10 @@ document.addEventListener('keydown',function(e){if(e.key!=='/'||e.ctrlKey||e.met
    A login with See but not Change on a page's area gets the page without its editing controls. Only buttons that look,
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
 var PAGE_AREA={leave:'leave',roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
-var RO_ACT={};['bgLsec','bgTab','bgSec','bgMem','bgBadge','bgPickBadge','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','yrPick','yrBack','yrF','yrYear','calPick','calMonth',
+var RO_ACT={};['pfAll','bgLsec','bgTab','bgSec','bgMem','bgBadge','bgPickBadge','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','calPick','calMonth',
   'rsF','rsSort','prTab','prGrp','prRk','prHk','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy','pfPick','pfNoMd','pfOffGo','pfYear','pfMd','pfYr','pfCs','pfWa']
   .forEach(function(k){RO_ACT[k]=1;});
-var RO_ON={pfQ:1,lvQ:1,bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,yrQ:1,chG:1,chQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
+var RO_ON={pfQ:1,lvQ:1,bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,chG:1,chQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
 function viewOnly(){var a=pageArea();return !!(ME&&a&&!canEdit(a));}
 /* Controls on a view-only page that belong to another area this login can change (Orders: opening rounds, photo storage). */
@@ -3041,8 +3042,8 @@ document.addEventListener('click',function(e){if(!e.target.closest('.gsearch')){
    Everything Parade HQ knows about one person, on one page: attendance, rank history, badges, Community Services,
    leave requests, uniform orders and member details. Each part shows only if this login may see it, so a squad
    leader sees their squad's attendance and nothing private. Opened from the search box, Records → Member profiles,
-   Members Data, Year Record and Leave requests. The address is #person/<id>, so a profile can be bookmarked. */
-var PF={q:'',f:'all',year:'',md:''}; /* md:'nomd' shows only people with no Members Data */
+   Members Data and Leave requests. The address is #person/<id>, so a profile can be bookmarked. */
+var PF={q:'',f:'all',year:'',md:'',all:false}; /* md:'nomd' shows only people with no Members Data */
 /* Member profiles shows every member: the permission is enough on its own. Private parts (Members Data, badges, service hours,
    leave, orders) still need their own permissions. */
 function pfPool(){return roll(true);}
@@ -3122,7 +3123,7 @@ VIEWS.person=function(){
         return '<div class="pf-att"><div class="pf-att-h"><div><span class="pf-k">Attendance rate · '+PF.year+'</span><b class="pf-att-rate '+pfRateCls(a.rate)+'">'+(a.rate==null?'—':fmtPct(a.rate))+'</b></div><span class="small muted">'+plural(tot,'parade')+' marked</span></div>'+
           (tot?'<div class="pf-bar" role="img" aria-label="'+esc(ks.map(function(k){return MSHORT[k]+' '+a.c[k];}).join(', '))+'">'+ks.filter(function(k){return a.c[k];}).map(function(k){return '<span class="s-'+k+'" style="flex:'+a.c[k]+'"></span>';}).join('')+'</div>':'')+
           '<ul class="pf-leg">'+ks.map(function(k){return '<li class="s-'+k+'"><i aria-hidden="true"></i>'+MSHORT[k]+'<b>'+a.c[k]+'</b></li>';}).join('')+'</ul></div>';})()+
-      (recent.length?'<div><p class="pf-sh">Last '+recent.length+' parades</p><ol class="pf-strip">'+recent.map(function(d){var s=markOf(d,p.id);return '<li class="m-'+s+'" title="'+esc(fmtLong(d)+': '+MSHORT[s])+'"><b>'+(s==='U'?'–':MCODE[s])+'</b><span>'+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)+'</span></li>';}).join('')+'</ol></div>':'<p class="empty">No parades recorded yet.</p>'),yb));
+      (recent.length?'<div><p class="pf-sh">Last '+recent.length+' parades</p><ol class="pf-strip">'+recent.map(function(d){var s=markOf(d,p.id);return '<li class="m-'+s+'" title="'+esc(fmtLong(d)+': '+MSHORT[s])+'"><b>'+(s==='U'?'–':MCODE[s])+'</b><span>'+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)+'</span></li>';}).join('')+'</ol></div>':'<p class="empty">No parades recorded yet.</p>')+pfYearList(p),yb));
   }
   /* rank and section history */
   if(can('promo')||can('roster')){
@@ -3190,11 +3191,24 @@ VIEWS.person=function(){
       '<p class="pf-meta">'+meta.map(esc).join('<span aria-hidden="true">·</span>')+'</p>'+
       (p.squadLeader||p.active===false?'<div class="chips">'+(p.squadLeader?'<span class="pill c-brand">Squad Leader</span>':'')+(p.active===false?'<span class="pill c-U">Not active</span>':'')+'</div>':'')+
     '</div></div><div class="row-btns">'+(canEdit('roster')?'<button class="btn sm" data-act="pfEdit" data-p="'+esc(p.id)+'">'+ICON.edit+'Edit on roster</button>':'')+
-      (can('reports')&&sees(g)?'<button class="btn sm" data-act="pfYr" data-p="'+esc(p.id)+'">'+ICON.year+'Year Record</button>':'')+'</div></div>'+
+      ''+'</div></div>'+
     (kp.length?'<div class="pf-stats pf-kp">'+kp.join('')+'</div>':'')+'</section>';
   view.innerHTML=top+md+'<div class="pf-grid">'+cards.join('')+'</div>';
 };
 ACT.pfPick=function(b){pfGo(b.dataset.p);};
+/* Every parade of the profile's year, month by month (this used to be the Year Record page). */
+function pfYearList(p){
+  var dates=Object.keys(ST.parades).filter(function(d){return d.slice(0,4)===PF.year&&d<=today()&&!emptyParade(d);}).sort();
+  if(!dates.length) return '';
+  var u=dates.filter(function(d){return ST.parades[d].status!=='off'&&markOf(d,p.id)==='U';}).length, off=dates.filter(function(d){return ST.parades[d].status==='off';}).length;
+  var btn='<button type="button" class="btn sm ghost pf-all-b" data-act="pfAll" aria-expanded="'+PF.all+'">'+(PF.all?'Hide the parades':'Show every parade in '+PF.year)+'</button>';
+  if(!PF.all) return '<div class="pf-all">'+btn+'</div>';
+  var byM={};dates.forEach(function(d){(byM[d.slice(5,7)]=byM[d.slice(5,7)]||[]).push(d);});
+  return '<div class="pf-all">'+btn+'<p class="small muted">'+plural(dates.length,'parade day')+' in '+PF.year+(off?', '+off+' of them parade off':'')+(u?' · '+u+' not marked for this member':'')+'. Rate = points ÷ parades marked × 100, with '+RULES_TXT+'. Unmarked parades and parade-off days are not counted.</p>'+
+    Object.keys(byM).sort().map(function(m){return '<div class="pf-mo"><h4>'+MONTHS[+m-1]+'</h4><ul class="list">'+byM[m].map(function(d){var pd=ST.parades[d],o=pd.status==='off',x=o?null:markOf(d,p.id);
+      return '<li class="li"><span class="grow">'+fmtLong(d)+'</span>'+(o?'<span class="pill c-U">Parade off'+(pd.reason?' · '+esc(pd.reason):'')+'</span>':pill(x))+'</li>';}).join('')+'</ul></div>';}).join('')+'</div>';
+}
+ACT.pfAll=function(){PF.all=!PF.all;render();};
 ACT.pfF=function(b){PF.f=b.dataset.v;render();};
 ACT.pfNoMd=function(){PF.md=PF.md==='nomd'?'':'nomd';if(PF.md)PF.f='all';render();var l=$('#pfList');if(l&&PF.md)l.scrollIntoView({block:'start',behavior:'smooth'});};
 ACT.pfOffGo=function(){var c=$('#pfOffCard');if(c)c.scrollIntoView({block:'start',behavior:'smooth'});};
@@ -3205,7 +3219,6 @@ ACT.pfMd=function(b){mdView(b.dataset.r);};
 ACT.pfMdEdit=function(b){regModal(b.dataset.r);};
 ACT.pfMdAdd=function(b){var p=ST.people[b.dataset.p];if(!p)return;var secs={pj:'Pre-Junior',jr:'Junior',sr:'Senior'};
   regModal(null,{englishName:stripRank(p.name),rank:p.rank||'',section:p.section==='officers'?'Officer':p.section==='primers'?'Primer':(secs[p.division]||'Junior')});};
-ACT.pfYr=function(b){YR.pid=b.dataset.p;YR.year=PF.year||today().slice(0,4);location.hash='#year';};
 ACT.pfCs=function(b){ACT.csMember(b);};
 ACT.pfBadges=function(b){bgMemberModal(b.dataset.r);};
 
@@ -3658,34 +3671,6 @@ ACT.excel=function(b){
     saveFile('attendance_report_'+fmtDate(date).replace(/\//g,'-')+'.xlsx',out,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Report downloaded');
   },function(e){toast(e.message);});
 };
-
-/* ---------- Year Record ---------- */
-var YR={pid:null,year:null,f:'all',q:''};
-function yrFiltered(){var q=YR.q.toLowerCase();return seen().filter(function(p){return (YR.f==='all'||groupOf(p)===YR.f)&&(!q||p.name.toLowerCase().indexOf(q)>=0);});}
-function pickerItems(list,act){return list.length?list.map(function(p){return '<li><button type="button" class="li" data-act="'+act+'" data-p="'+esc(p.id)+'"><span class="av" aria-hidden="true">'+esc(initials(p.name))+'</span><span class="grow"><span class="nm">'+esc(stripRank(p.name))+'</span><br><span class="sub">'+esc((p.rank||'')+' · '+GROUP_LABEL[groupOf(p)])+'</span></span></button></li>';}).join(''):'<li class="li muted">No names match.</li>';}
-VIEWS.year=function(){
-  if(!YR.year) YR.year=D.slice(0,4);
-  var p=YR.pid&&ST.people[YR.pid]?Object.assign({id:YR.pid},ST.people[YR.pid]):null;
-  if(p&&!inScope(p)){p=null;YR.pid=null;}
-  if(!p){
-    view.innerHTML=head('Year Record','Choose a name to see their attendance for the year.')+'<section class="card">'+(scopeGroups().length>1?segHTML('yrF',[['all','All']].concat(scopeGroups().map(function(g){return [g,GROUP_LABEL[g]];})),YR.f):'')+
-      '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="yrQ" data-input="yrQ" placeholder="Search a name…" aria-label="Search a name" value="'+esc(YR.q)+'"></div><ul class="list" id="yrList">'+pickerItems(yrFiltered(),'yrPick')+'</ul></section>';
-    return;
-  }
-  var dates=Object.keys(ST.parades).filter(function(d){return d.slice(0,4)===YR.year&&!emptyParade(d);}).sort(), c=zero(), byMonth={};
-  dates.forEach(function(d){var off=ST.parades[d].status==='off', s=off?null:markOf(d,p.id); if(s) c[s]++; (byMonth[d.slice(5,7)]=byMonth[d.slice(5,7)]||[]).push({d:d,s:s,reason:ST.parades[d].reason});});
-  var rate=rateOf(c);
-  view.innerHTML=head(p.name,'Year Record · '+(p.rank?p.rank+' · ':'')+GROUP_LABEL[groupOf(p)],'<div class="datebar"><button class="icon-btn" data-act="yrYear" data-v="-1" aria-label="Previous year">'+ICON.left+'</button><b style="padding:0 8px" class="num">'+YR.year+'</b><button class="icon-btn" data-act="yrYear" data-v="1" aria-label="Next year">'+ICON.right+'</button></div>')+
-    '<div class="row-btns"><button class="btn sm ghost" data-act="yrBack">'+ICON.left+'Choose another name</button>'+(canSee('person')?'<a class="btn sm ghost" href="#person/'+esc(p.id)+'">'+ICON.person+'Profile</a>':'')+'</div>'+
-    '<div class="tiles"><div class="tile"><span class="k">Attendance</span><div class="v">'+(rate==null?'—':fmtPct(rate))+'</div></div>'+['P','L','H','E','A','U'].map(function(k){return '<div class="tile s-'+k+'"><span class="k">'+(k==='U'?'':MCODE[k]+' · ')+MSHORT[k]+'</span><div class="v">'+c[k]+'</div></div>';}).join('')+'</div>'+
-    '<p class="small muted">Attendance = points ÷ parades marked × 100, with '+RULES_TXT+'. Unmarked parades are not counted.</p>'+
-    (dates.length?Object.keys(byMonth).sort().map(function(m){return '<section class="card"><h3>'+MONTHS[+m-1]+'</h3><ul class="list">'+byMonth[m].map(function(x){return '<li class="li"><span class="grow">'+fmtLong(x.d)+'</span>'+(x.s?pill(x.s):'<span class="pill c-U">Off · '+esc(x.reason||'')+'</span>')+'</li>';}).join('')+'</ul></section>';}).join(''):'<p class="empty">No parades recorded in '+YR.year+'.</p>');
-};
-ACT.yrPick=function(b){YR.pid=b.dataset.p;render();window.scrollTo(0,0);};
-ACT.yrBack=function(){YR.pid=null;render();};
-ACT.yrF=function(b){YR.f=b.dataset.v;render();};
-ACT.yrYear=function(b){YR.year=String(+YR.year+ +b.dataset.v);render();};
-ON.yrQ=function(t){YR.q=t.value;$('#yrList').innerHTML=pickerItems(yrFiltered(),'yrPick');};
 
 /* ---------- Calendar ---------- */
 VIEWS.dates=function(){

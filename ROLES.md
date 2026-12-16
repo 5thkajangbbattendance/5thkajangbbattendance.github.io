@@ -33,7 +33,7 @@ Parade HQ then:
 | **Attendance**, per group: Officers, Primers, Helper, Squad 1–4 | None · See · Mark | **See**: the group on Members (squads) and Staff Attendance (officers, primers, helper), and on Home and Calendar if the role has those pages. **Mark**: also take attendance for it on open parades: Present, Late, Half-day or Absent. **Leave** is only for logins with Run parades or Leave requests › Change, so leave comes through Leave requests; a member already on Leave can't be changed by a squad leader. |
 | **Run parades** | Change | Open, dismiss and reopen parades, parade-off days, Set Marks, and correcting marks after dismissal. Includes marking every group. |
 | **Leave requests** | See · Change | Leave that parents apply for on the website (`/leave/`). Change: approve (marks the boy as Leave), decline, and the leave form settings. Approving also needs Mark for the boy's group (Run parades covers every group). Roles made before this was added do not have it: give it on the Staff › Roles page. |
-| **Reports & year record** | See | Report and Year Record pages, Excel and print, for every group. It does not open Members or Staff Attendance: give the groups for that. |
+| **Reports** | See | The Report page, Excel and print, for every group. Each member's year is on Member profiles (give that permission too). It does not open Members or Staff Attendance: give the groups for that. |
 | **Roster & members data** | See · Change | Roster, Members Data, register |
 | **Change record** | See | Who changed which mark, and when |
 | **Community Services** | See · Change | Services, hours, badges, groups |
@@ -80,7 +80,7 @@ All of this is on the **Staff** page.
 | A committee member who can check orders and enquiries but not change them | Uniform orders: See, Enquiries: See |
 | The Uniform officer to also post notices | A "Notice Editors" role (Notice board & forms: Change), added to them alongside Uniform |
 | A leader who marks two squads | Their squad's leader role plus another squad's leader role, or one role with both squads on Mark |
-| An officer who prints reports but marks no one | Reports & year record: See |
+| An officer who prints reports but marks no one | Reports: See |
 | A squad leader who sees their squad on Home and Calendar, and their members' profiles | Squad: Mark, plus Pages: Home, Calendar, Member profiles |
 | The person who fills in the duty roster | Duty roster: Change |
 
