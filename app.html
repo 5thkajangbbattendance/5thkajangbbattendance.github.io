@@ -2754,16 +2754,17 @@ function canMark(p,date){
 function writeMarks(entries,extra){
   var ops=[], byDate={}, now=new Date().toISOString(), n=0;
   entries.forEach(function(e){
-    var prev=markOf(e.date,e.pid), cur=markRec(e.date,e.pid)||{}; if(prev===e.s&&(!e.set||cur.set===e.set)) return;
+    var prev=markOf(e.date,e.pid), cur=markRec(e.date,e.pid)||{}; if(prev===e.s&&(!e.set||cur.set===e.set)&&(e.leave?(cur.leave===e.leave&&!cur.lk===!e.lk):!cur.lk)) return;
     var p=ST.people[e.pid]||{name:''};
     if(!byDate[e.date]){byDate[e.date]={marks:{}};if(!ST.parades[e.date])byDate[e.date].status='open';}
     var rec={s:e.s,at:now,by:ME.uid,byName:ME.name};
     if(e.set){rec.set=e.set;rec.prev=e.prev!==undefined?e.prev:prev;rec.setAt=e.setAt||now;rec.setBy=e.setBy||ME.name;if(e.note)rec.note=String(e.note).slice(0,120);}
     else ['set','prev','setAt','setBy','note'].forEach(function(k){if(k in cur)rec[k]=DEL;});   /* a mark changed by hand is no longer part of a Set Marks */
-    if(e.leave){rec.leave=e.leave;if(e.why)rec.why=String(e.why).slice(0,80);}   /* marked by an approved leave request (Undo looks for this) */
+    if(e.leave){rec.leave=e.leave;if(e.why)rec.why=String(e.why).slice(0,80);else if('why' in cur)rec.why=DEL;}   /* marked by a leave request (Undo and Back to New look for this) */
     else ['leave','why'].forEach(function(k){if(k in cur)rec[k]=DEL;});
+    if(e.lk) rec.lk=true; else if('lk' in cur) rec.lk=DEL;   /* Absent from a declined leave request: only logins that handle leave can change it */
     byDate[e.date].marks[e.pid]=rec;
-    ops.push({path:'changes/'+uid()+n,data:{date:e.date,pid:e.pid,name:p.name,group:p.section?GROUP_LABEL[groupOf(p)]:'',from:prev,to:e.s,at:now,by:ME.uid,byName:ME.name}});
+    if(prev!==e.s) ops.push({path:'changes/'+uid()+n,data:{date:e.date,pid:e.pid,name:p.name,group:p.section?GROUP_LABEL[groupOf(p)]:'',from:prev,to:e.s,at:now,by:ME.uid,byName:ME.name}});
     n++;
   });
   if(!n&&!(extra&&extra.length)) return Promise.resolve(0);
@@ -3803,14 +3804,16 @@ function lockNote(){
 /* Leave is given through Leave requests: only logins that run parades or handle leave requests can mark it, or change a Leave mark.
    Squad leaders and other markers get Present, Late, Half-day and Absent. */
 function canLeave(){return canEdit('run')||canEdit('leave');}
+/* A Leave mark, or an Absent from a declined leave request: squad leaders and other markers can't change it. */
+function heldMark(rec){return !!rec&&(rec.s==='E'||(rec.lk===true&&rec.s==='A'));}
 /* The key to the mark letters, with only the buttons this login has. */
 function markKey(){var lv=canLeave();return '<div class="mk-key-w"><div class="mk-key" aria-label="What the letters mean"><span>Key</span>'+MARKS.filter(function(k){return k!=='E'||lv;}).map(pill).join('')+'</div></div>';}
 function rowHTML(p){
-  var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id), lv=canLeave(), lock=ok&&s==='E'&&!lv; if(lock) ok=false;
-  var rk=p.rank||SECTION_LABEL[p.section], sub=[]; if(rec&&rec.s==='E'&&rec.why) sub.push(rec.why); if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
+  var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id), lv=canLeave(), held=heldMark(rec), lock=ok&&held&&!lv; if(lock) ok=false;
+  var rk=p.rank||SECTION_LABEL[p.section], sub=[]; if(rec&&(rec.s==='E'||rec.lk)&&rec.why) sub.push(rec.why); if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
   /* the status pill is needed on phones only when this login has no button for the mark (Leave without the Leave button) */
-  return '<li class="row s-'+s+(s==='E'&&!lv?' pill-need':'')+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub'+(sub.length?'':' rk-only')+'"><span class="sub-rk">'+esc(rk)+'</span>'+(sub.length?'<span class="sub-x"><span class="sub-sep"> · </span>'+esc(sub.join(' · '))+'</span>':'')+'</div></div>'+pill(s)+
-    '<div class="marks'+(lv?'':' n4')+'" role="group" aria-label="Mark '+esc(stripRank(p.name))+'"'+(lock?' title="On leave. Only logins that handle leave requests can change it."':'')+'>'+MARKS.filter(function(k){return k!=='E'||lv;}).map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
+  return '<li class="row s-'+s+(held&&!lv?' pill-need':'')+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub'+(sub.length?'':' rk-only')+'"><span class="sub-rk">'+esc(rk)+'</span>'+(sub.length?'<span class="sub-x"><span class="sub-sep"> · </span>'+esc(sub.join(' · '))+'</span>':'')+'</div></div>'+pill(s)+
+    '<div class="marks'+(lv?'':' n4')+'" role="group" aria-label="Mark '+esc(stripRank(p.name))+'"'+(lock?' title="'+(s==='E'?'On leave':'Leave declined')+'. Only logins that handle leave requests can change it."':'')+'>'+MARKS.filter(function(k){return k!=='E'||lv;}).map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
     '<button type="button" class="mk clr" data-act="mark" data-p="'+esc(p.id)+'" data-s="U" aria-label="Clear mark for '+esc(stripRank(p.name))+'"'+(ok&&s!=='U'?'':' disabled')+'>'+ICON.x+'</button></div></li>';
 }
 function board(groups){
@@ -3836,6 +3839,7 @@ VIEWS.members=function(){
 ACT.msq=function(b){MSQ=b.dataset.v;render();};
 ACT.mark=function(b){
   var pid=b.dataset.p, s=b.dataset.s, cur=markOf(D,pid), ns=(s===cur&&s!=='U')?'U':s;
+  if(!canLeave()&&heldMark(markRec(D,pid))&&cur==='A'){toast('Leave was declined. Ask an officer who handles leave.');return;}
   if(!canLeave()&&(ns==='E'||cur==='E')){toast('Leave is given through Leave requests. Ask an officer who handles leave.');return;}
   writeMarks([{date:D,pid:pid,s:ns}]).catch(function(e){toast(e.message);});
 };
@@ -3845,7 +3849,7 @@ ACT.bulk=function(b){
   writeMarks(list.map(function(p){return {date:D,pid:p.id,s:s};})).then(function(n){toast('Marked '+n+' as '+STATUS[s]);},function(e){toast(e.message);});
 };
 ACT.revoke=function(b){
-  var g=b.dataset.g, lv=canLeave(), list=inGroup(g).filter(function(p){var m=markOf(D,p.id);return canMark(p,D)&&m!=='U'&&(lv||m!=='E');});
+  var g=b.dataset.g, lv=canLeave(), list=inGroup(g).filter(function(p){var m=markOf(D,p.id);return canMark(p,D)&&m!=='U'&&(lv||!heldMark(markRec(D,p.id)));});
   if(!list.length){toast('No marks to revoke in '+GROUP_LABEL[g]+'.');return;}
   confirmBox('Revoke all marks?','<p>This clears <b>'+list.length+'</b> marks in '+GROUP_LABEL[g]+' on '+fmtDate(D)+'. Everyone goes back to Unmarked. The Changes page keeps a record.</p>','Revoke all','danger').then(function(ok){
     if(ok) writeMarks(list.map(function(p){return {date:D,pid:p.id,s:'U'};})).then(function(n){toast('Cleared '+n+' marks');},function(e){toast(e.message);});
@@ -6039,18 +6043,38 @@ ACT.lvUndo=function(b){
       .then(function(){toast('Undone. The request is back in New.');},function(e){toast(e.message);});
   });
 };
-ACT.lvDecline=function(b){
-  var id=b.dataset.id, r=lvGet(id); if(!r) return;
+/* Declining marks the member Absent on the request's days (not parade-off days, and not where they are already marked
+   Present, Late or Half-day) and holds those marks: only logins that handle leave requests can change them. Back to New puts them back. */
+ACT.lvDecline=function(b){var id=b.dataset.id,r=lvGet(id),p=r&&lvWho(r);if(!r)return;if(!p)return lvPick(id,function(x){lvDecline(id,x);});lvDecline(id,p);};
+function lvDecline(id,p0){
+  var r=lvGet(id), p=p0||(r&&lvWho(r)); if(!r||!p) return;
+  var dates=(r.dates||[]).slice().sort(), use=dates.filter(function(d){return paradeStatus(d)!=='off';});
+  var here=use.filter(function(d){var s=markOf(d,p.id);return s==='P'||s==='L'||s==='H';}), abs=use.filter(function(d){return here.indexOf(d)<0;});
+  var no=abs.filter(function(d){return !canMark(p,d);});
+  if(no.length) return toast('You cannot mark '+stripRank(p.name)+' on '+no.map(lvDay).join(', ')+'.');
   openModal({title:'Decline leave?',
-    html:'<p>For <b>'+esc(r.childName)+'</b>: '+esc((r.dates||[]).slice().sort().map(lvDay).join(', '))+'. Nothing is marked.</p><label class="field"><span>Reason <i>(optional)</i></span><textarea class="input" id="lvWhy" rows="3" maxlength="200" placeholder="For example: please come for the Enrolment Service rehearsal"></textarea></label>',
+    html:'<p><b>'+esc(dispName(p))+'</b>'+(abs.length?' will be marked <b>Absent</b> on '+esc(abs.map(lvDay).join(', '))+'. Squad leaders can’t change it.':': nothing is marked.')+'</p>'+
+      (here.length?'<p>Already marked: '+esc(here.map(function(d){return lvDay(d)+' ('+STATUS[markOf(d,p.id)]+')';}).join(', '))+'. '+(here.length===1?'It stays':'They stay')+' as '+(here.length===1?'it is':'they are')+'.</p>':'')+
+      '<label class="field"><span>Reason <i>(optional)</i></span><textarea class="input" id="lvWhy" rows="3" maxlength="200" placeholder="For example: please come for the Enrolment Service rehearsal"></textarea></label>',
     actions:[{label:'Cancel',value:'close'},{label:'Decline',value:'go',kind:'danger'}],
     onAction:function(v,w){
       if(v!=='go') return;
-      var why=$('#lvWhy',w).value.trim().slice(0,200);
-      return Store.commit([{path:'leaveRequests/'+id,merge:true,data:{status:'declined',declineWhy:why||DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Declined');if(r.phone)setTimeout(function(){lvReply(id,{status:'declined',declineWhy:why});},0);});
+      var why=$('#lvWhy',w).value.trim().slice(0,200), prev={}, now=new Date().toISOString(), note='Leave declined'+(why?' · '+cut(why,60):'');
+      abs.forEach(function(d){prev[d]=markOf(d,p.id);});
+      return writeMarks(abs.map(function(d){return {date:d,pid:p.id,s:'A',leave:id,why:note,lk:true};}),[{path:'leaveRequests/'+id,merge:true,data:{status:'declined',pid:p.id,prev:prev,declineWhy:why||DEL,handledBy:ME.name,handledAt:now}}])
+        .then(function(){toast(abs.length?'Declined. '+stripRank(p.name)+' is marked Absent for '+plural(abs.length,'day')+'.':'Declined');if(r.phone)setTimeout(function(){lvReply(id,{status:'declined',declineWhy:why});},0);});
     }});
+}
+/* Back to New: the Absent marks the decline made go back to what they were (a mark changed by hand since is left alone). */
+ACT.lvReopen=function(b){
+  var id=b.dataset.id, r=lvGet(id), p=r&&r.pid&&ST.people[r.pid]?Object.assign({id:r.pid},ST.people[r.pid]):null; if(!r) return;
+  var back=[]; if(p) (r.dates||[]).slice().sort().forEach(function(d){var rec=markRec(d,p.id);if(rec&&rec.leave===id&&rec.lk)back.push({date:d,pid:p.id,s:(r.prev&&r.prev[d])||'U'});});
+  var no=back.filter(function(e){return !canMark(p,e.date);});
+  if(no.length) return toast('You cannot change '+stripRank(p.name)+'’s mark on '+no.map(function(e){return lvDay(e.date);}).join(', ')+'.');
+  var save=function(){return writeMarks(back,[{path:'leaveRequests/'+id,merge:true,data:{status:'new',prev:DEL,declineWhy:DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Back in New');},function(e){toast(e.message);});};
+  if(!back.length) return save();
+  confirmBox('Back to New?','<p>The Absent marks for <b>'+esc(dispName(p))+'</b> go back to what they were before ('+esc(back.map(function(e){return lvDay(e.date)+': '+STATUS[e.s];}).join(', '))+').</p>','Back to New').then(function(ok){if(ok)save();});
 };
-ACT.lvReopen=function(b){Store.commit([{path:'leaveRequests/'+b.dataset.id,merge:true,data:{status:'new',declineWhy:DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Back in New');},function(e){toast(e.message);});};
 ACT.lvDel=function(b){
   var id=b.dataset.id, r=lvGet(id); if(!r) return;
   confirmBox('Delete this request?','<p>The leave request for <b>'+esc(r.childName)+'</b>'+(r.parentName?' from '+esc(r.parentName):'')+' is deleted for good. Use this for spam or a request sent twice.</p>','Delete','danger').then(function(ok){
