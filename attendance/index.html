@@ -352,6 +352,7 @@ textarea.input{min-height:84px}
 .mk.clr svg{width:16px;height:16px}
 .mk:disabled{opacity:.4;cursor:not-allowed}
 @media (max-width:440px){.card{padding:16px}.roster{margin:0 -16px}.row{padding:12px 16px}.mk{font-size:.8rem;gap:4px}.mk::before{display:none}.marks{gap:5px;grid-template-columns:repeat(5,minmax(0,1fr)) 38px}.marks.n4{grid-template-columns:repeat(4,minmax(0,1fr)) 38px}.mk.clr{width:38px;height:38px;min-height:38px}}
+body.not-owner .g{display:none!important}
 .roster{container-type:inline-size}
 /* What P, LT, H, L and A mean: shown while the buttons show letters only (phones and narrow screens) */
 .mk-key-w{container-type:inline-size}
@@ -2226,8 +2227,8 @@ function installWay(){if(isStandalone())return 'done';if(INSTALL.evt)return 'pro
 function installRepaint(){if(currentPage==='command')scheduleRender();}
 function installSteps(w){
   if(w==='done') return '<p>You are already using Parade HQ as an app.</p>';
-  if(w==='ios') return '<ol class="inst-steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span class="inst-ic">'+ICON.share+'</span>.</li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="small muted">Parade HQ then opens from its own icon, full screen, and keeps working when the signal is weak.</p>';
-  return '<ol class="inst-steps"><li>Open the browser menu (<b>⋮</b> or <b>…</b>).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol><p class="small muted">On a computer, Chrome and Edge also show an install button at the right of the address bar.</p>';
+  if(w==='ios') return '<ol class="inst-steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span class="inst-ic">'+ICON.share+'</span>.</li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="g small muted">Parade HQ then opens from its own icon, full screen, and keeps working when the signal is weak.</p>';
+  return '<ol class="inst-steps"><li>Open the browser menu (<b>⋮</b> or <b>…</b>).</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol><p class="g small muted">On a computer, Chrome and Edge also show an install button at the right of the address bar.</p>';
 }
 function installNow(){
   var w=installWay();
@@ -2766,7 +2767,9 @@ window.addEventListener('scroll',function(e){if(DP&&!DP.el.contains(e.target))dp
 function dpPrep(root){if(!dpCoarse())return;$$('input[type=date]:not([readonly])',root||document).forEach(function(i){i.readOnly=true;i.dataset.dpRo='1';});}
 new MutationObserver(function(){dpPrep();}).observe(document.documentElement,{childList:true,subtree:true});
 function confirmBox(title,html,ok,kind){return openModal({alert:true,keepActions:true,title:title,html:html,actions:[{label:'Cancel',value:'no'},{label:ok,value:'yes',kind:kind||'primary'}]}).then(function(v){return v==='yes';});}
-function head(title,sub,right){var ic=ICON[currentPage]&&currentPage!=='none'?'<span class="ph-ic" aria-hidden="true">'+ICON[currentPage]+'</span>':'';return '<div class="ph"><div class="ph-t">'+ic+'<div><h1>'+esc(title)+'</h1><p class="sub">'+esc(sub==null?fmtLong(D):sub)+'</p></div></div>'+(right?'<div class="ph-actions">'+right+'</div>':'')+'</div>';}
+/* Guide wording is for the Owner only: other logins see the data, not the explanations. */
+function G(t){return isOwner()?t:'';}
+function head(title,sub,right){var ic=ICON[currentPage]&&currentPage!=='none'?'<span class="ph-ic" aria-hidden="true">'+ICON[currentPage]+'</span>':'';return '<div class="ph"><div class="ph-t">'+ic+'<div><h1>'+esc(title)+'</h1>'+(sub===''?'':'<p class="sub">'+esc(sub==null?fmtLong(D):sub)+'</p>')+'</div></div>'+(right?'<div class="ph-actions">'+right+'</div>':'')+'</div>';}
 function datebar(){return '<div class="datebar"><button class="ibtn" type="button" data-act="datePrev" aria-label="Previous parade">'+ICON.left+'</button><input type="date" id="dateIn" data-on="setDate" value="'+D+'" aria-label="Parade date"><button class="ibtn" type="button" data-act="dateNext" aria-label="Next parade">'+ICON.right+'</button><button class="btn sm ghost" type="button" data-act="dateToday">Today</button></div>';}
 function opt(v,label,sel){return '<option value="'+esc(v)+'"'+(String(v)===String(sel)?' selected':'')+'>'+esc(label)+'</option>';}
 function segHTML(act,items,cur){return '<div class="seg" role="group">'+items.map(function(it){return '<button type="button" data-act="'+act+'" data-v="'+esc(it[0])+'" aria-pressed="'+(String(it[0])===String(cur))+'">'+esc(it[1])+'</button>';}).join('')+'</div>';}
@@ -2824,6 +2827,7 @@ function paintBadges(){
   var more=$('#bnav [data-page="__more"]'); if(more){var mb=more.querySelector('.nbadge');if(hidden){if(!mb){mb=document.createElement('span');mb.className='nbadge';more.appendChild(mb);}mb.textContent=hidden;}else if(mb)mb.remove();}
 }
 function buildNav(){
+  document.body.classList.toggle('not-owner',!!ME&&!isOwner());
   applyAppearance();
   var allowed=PAGES.filter(function(p){return canSee(p.id);}).map(function(p){return p.id;});
   var ss=$('#sideSite'); if(ss){ss.href=ROOT||'../';ss.innerHTML=ICON.left+'Back to the website';}
@@ -2859,7 +2863,7 @@ VIEWS.inventory=function(){
   /* Data updates re-render the current page; keep the same frame so nothing typed in it is lost. */
   if($('#invFrame',view)){invFrameSize();return;}
   shareWithInventory(); /* the frame reads who is signed in (and their access) when it opens */
-  view.innerHTML=head('Inventory','Uniforms, badges, books and equipment the company has in stock.')+
+  view.innerHTML=head('Inventory',G('Uniforms, badges, books and equipment the company has in stock.'))+
     /* ?v= makes the browser fetch the newest Inventory page each time, instead of a copy kept for up to 10 minutes */
     '<iframe id="invFrame" class="inv-frame" src="../inventory/?v='+Date.now().toString(36)+'" title="Inventory"></iframe>';
   invFrameSize();
@@ -3078,7 +3082,7 @@ function pfOff(){if(!can('roster'))return [];var q=PF.q.toLowerCase().trim();
   return Object.keys(ST.register||{}).map(function(id){return Object.assign({id:id},ST.register[id]);}).filter(function(r){return !personOfReg(r)&&(!q||(r.englishName||'').toLowerCase().indexOf(q)>=0||(r.chineseName||'').indexOf(PF.q.trim())>=0);})
     .sort(function(a,b){return REG_SECTIONS.indexOf(a.section)-REG_SECTIONS.indexOf(b.section)||(a.englishName||'').localeCompare(b.englishName||'');});}
 function pfOffCard(){if(!can('roster'))return '';var all=Object.keys(ST.register||{}).filter(function(k){return !personOfReg(ST.register[k]);}).length;if(!all)return '';var list=pfOff();
-  return '<section class="card" id="pfOffCard"><div class="card-h"><div><h2>Not on the Roster</h2><p class="card-s">Members Data records with no matching name on the Roster, such as people who have left, or a name spelt differently. They have no profile page, so see or edit them here.</p></div><span class="pill c-brand" id="pfOffN">'+plural(all,'record')+'</span></div>'+
+  return '<section class="card" id="pfOffCard"><div class="card-h"><div><h2>Not on the Roster</h2><p class="g card-s">Members Data records with no matching name on the Roster, such as people who have left, or a name spelt differently. They have no profile page, so see or edit them here.</p></div><span class="pill c-brand" id="pfOffN">'+plural(all,'record')+'</span></div>'+
     '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Name</th><th>Section</th><th class="hide-sm">Rank</th><th class="hide-sm">School</th><th class="hide-sm n">Badges</th><th></th></tr></thead><tbody id="pfOffList">'+(list.length?regItems(list):'<tr><td colspan="7" class="muted">No names match.</td></tr>')+'</tbody></table></div></section>';}
 function pfAtt(pid,y){var c=zero(),list=[];paradeDates().forEach(function(d){if(d.slice(0,4)!==y||d>today())return;var s=markOf(d,pid);c[s]++;list.push({d:d,s:s});});return {c:c,list:list,rate:rateOf(c)};}
 /* Absent at the latest parades in a row (parades where he was not marked are skipped). */
@@ -3098,7 +3102,7 @@ VIEWS.person=function(){
       stats='<div class="pf-stats">'+pfStat('On the Roster',pool.length,'people with a profile')+pfStat('Members Data records',nReg,'personal details on file')+
         pfStat('Without Members Data',noMd,noMd?(PF.md==='nomd'?'showing only them · tap to show everyone':'tap to see who'):'everyone has a record',noMd?'warn':'ok',noMd?'pfNoMd':'',PF.md==='nomd')+pfStat('Not on the Roster',off,off?'tap to see them':'every record matches',off?'warn':'ok',off?'pfOffGo':'')+'</div>';
     }
-    view.innerHTML=head('Member profiles','Everything about each member on one page: attendance, rank, badges, service'+(mdOn?' and Members Data':'')+'.',
+    view.innerHTML=head('Member profiles',G('Everything about each member on one page: attendance, rank, badges, service'+(mdOn?' and Members Data':'')+'.'),
         canEdit('roster')?'<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>':'')+
       (mdOn?regDriftNote():'')+stats+
       '<section class="card pf-dirc"><div class="pf-tools">'+
@@ -3281,7 +3285,7 @@ function dutyCard(d){
     (ed&&dutyFilled(x)?'<button class="btn sm" data-act="dyEdit" data-d="'+d+'">'+ICON.edit+'Edit</button>':'')+'</div>'+
     (dutyFilled(x)?'<dl class="dy-dl">'+rows+'</dl>'+(x.note?'<p class="dy-note">'+esc(x.note)+'</p>':'')+
       '<div class="row-btns"><button class="btn sm wa" data-act="dyWa" data-d="'+d+'">'+ICON.link+'Send on WhatsApp</button><button class="btn sm" data-act="dyCopy" data-d="'+d+'">'+ICON.copy+'Copy text</button></div>'
-     :'<div class="dy-empty"><p>No one is on duty for this day yet.</p>'+(ed?'<button class="btn primary" data-act="dyEdit" data-d="'+d+'">'+ICON.plus+'Fill in duties</button>':'<p class="small muted">Logins with Duty roster (Change) fill this in.</p>')+'</div>')+'</section>';
+     :'<div class="dy-empty"><p>No one is on duty for this day yet.</p>'+(ed?'<button class="btn primary" data-act="dyEdit" data-d="'+d+'">'+ICON.plus+'Fill in duties</button>':'<p class="g small muted">Logins with Duty roster (Change) fill this in.</p>')+'</div>')+'</section>';
 }
 function dutySummary(d){var s=(dutyOf(d)||{}).slots||{};return dutyTypes().filter(function(t){return (s[t.k]||[]).length;}).map(function(t){return t.label+': '+s[t.k].join(', ');}).join(' · ');}
 function dutyItem(d,cur){return '<li><button type="button" class="dy-li'+(d===cur?' on':'')+'" data-act="dyPick" data-d="'+d+'"'+(d===cur?' aria-current="date"':'')+'><span class="dy-li-d"><b>'+esc(fmtLong(d))+'</b>'+(whenTag(d)?'<em>'+whenTag(d)+'</em>':'')+'</span><span class="dy-li-s">'+esc(dutySummary(d)||'Note only')+'</span></button></li>';}
@@ -3289,7 +3293,7 @@ VIEWS.duty=function(){
   var ed=canEdit('duty'), d=DY.d||nextSat();
   var filled=Object.keys(ST.duties||{}).filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)&&dutyFilled(ST.duties[k]);});
   var up=filled.filter(function(k){return k>=today();}).sort(), past=filled.filter(function(k){return k<today();}).sort().reverse();
-  var html=head('Duty roster','Pick a date to see or fill in who is on duty.',ed?'<button class="btn" data-act="dyTypes">'+ICON.edit+'Duty list</button>':'');
+  var html=head('Duty roster',G('Pick a date to see or fill in who is on duty.'),ed?'<button class="btn" data-act="dyTypes">'+ICON.edit+'Duty list</button>':'');
   if(!ed) html+='<div class="notice">'+ICON.alert+'<div><b>View only</b>Logins with Duty roster (Change) fill in the duty roster. You can still send it on WhatsApp.</div></div>';
   html+='<div class="dy-pick"><div class="datebar"><button class="ibtn" type="button" data-act="dyStep" data-v="-1" aria-label="Previous Saturday">'+ICON.left+'</button><input type="date" id="dyDate" data-on="dyDate" value="'+d+'" aria-label="Duty date"><button class="ibtn" type="button" data-act="dyStep" data-v="1" aria-label="Next Saturday">'+ICON.right+'</button>'+
     '<button class="btn sm ghost" type="button" data-act="dyThis">This Saturday</button></div>'+(dowOf(d)!==6?'<span class="pill c-E">'+DAYS_FULL[dowOf(d)]+', not a Saturday</span>':'')+'</div>';
@@ -3364,7 +3368,7 @@ ACT.dyEdit=function(b){
 ACT.dyTypes=function(){
   var ts=dutyTypes();
   var row=function(t){var pl=t.label?poolOf(t):'staff';return '<div class="dy-tr"><input class="input" name="dyt" value="'+esc(t.label)+'" data-k="'+esc(t.k)+'" maxlength="30" aria-label="Duty name" placeholder="Duty name"><select class="input" name="dyp" aria-label="Pick people from">'+DUTY_POOLS.map(function(o){return opt(o[0],o[1],pl);}).join('')+'</select></div>';};
-  openModal({title:'Duty list',html:'<form class="form"><p class="small muted">The duties shown for every Saturday, in this order, and who each one picks from. L/Cpl and above means members ranked Lance Corporal or higher (no Privates or Recruits), highest rank first. Clear a name to remove that duty; names already saved under it stay hidden until you add it back.</p><div id="dyTs">'+ts.map(row).join('')+'</div><button type="button" class="btn sm" data-m="dyAdd">'+ICON.plus+'Add a duty</button></form>',
+  openModal({title:'Duty list',html:'<form class="form"><p class="g small muted">The duties shown for every Saturday, in this order, and who each one picks from. L/Cpl and above means members ranked Lance Corporal or higher (no Privates or Recruits), highest rank first. Clear a name to remove that duty; names already saved under it stay hidden until you add it back.</p><div id="dyTs">'+ts.map(row).join('')+'</div><button type="button" class="btn sm" data-m="dyAdd">'+ICON.plus+'Add a duty</button></form>',
     actions:[{label:'Cancel',value:'no'},{label:'Reset to default',value:'reset'},{label:'Save list',value:'go',kind:'primary'}],
     onAction:function(v,w){
       if(v==='dyAdd'){$('#dyTs',w).insertAdjacentHTML('beforeend',row({k:'',label:''}));$$('#dyTs input[name=dyt]',w).pop().focus();return false;}
@@ -3417,13 +3421,13 @@ VIEWS.command=function(){
       '<div class="row-btns">'+acts+'</div></section>'+
     '<section class="card"><div class="card-h"><div><h2>Strength trend</h2><p class="card-s">Last '+plural(recent.length,'parade')+'</p></div>'+(canSee('report')?'<a class="ibtn sm" href="#report" aria-label="Open the report">'+ICON.arrowur+'</a>':'')+'</div>'+
       (last?'<p class="big num">'+fmtPct(pct(ptsOf(last),posted))+'<small>latest parade</small></p>':'')+trendChart(recent,all)+'</section>'+
-    (fullView()?'<section class="card"><div class="card-h"><div><h2>Squad award</h2><p class="card-s">By attendance points: '+RULES_TXT+'</p></div></div>'+segHTML('award',[['parade','Parade'],['month','Month'],['all','All time']],AW).replace('class="seg"','class="seg seg-fill"')+
+    (fullView()?'<section class="card"><div class="card-h"><div><h2>Squad award</h2><p class="g card-s">By attendance points: '+RULES_TXT+'</p></div></div>'+segHTML('award',[['parade','Parade'],['month','Month'],['all','All time']],AW).replace('class="seg"','class="seg seg-fill"')+
       '<ol class="rank-list">'+award(AW).map(function(r,i){return '<li><span><span class="rk">'+(i+1)+'</span><b>Squad '+r.n+'</b> <span class="small muted">'+plural(r.dates,'parade')+'</span></span><b class="num">'+fmtPct(r.score)+'</b></li>';}).join('')+'</ol></section>':'')+'</div>';
   var bars=scopeGroups().map(function(g){var mem=inGroup(g);if(!mem.length&&g==='helper')return '';var x=countsOn(D,mem),v=pct(ptsOf(x),mem.length);return '<li><span class="bl">'+GROUP_LABEL[g]+'</span><span class="bar"><i style="width:'+v+'%"></i></span><span class="bv">'+(x.P+x.L)+'/'+mem.length+'&nbsp;&nbsp;'+fmtPct(v)+'</span></li>';}).join('');
   html+='<div class="g-2"><section class="card"><div class="card-h"><div><h2>Formation</h2></div>'+(canSee('report')?'<a class="btn sm" href="#report">Full report</a>':'')+'</div><ul class="bars">'+bars+'</ul></section>';
   if(canEdit('run')) html+=st==='off'
     ?'<section class="card deep"><div><h2>Parade off</h2><p class="card-s">'+fmtLong(D)+' is set as no parade ('+esc(pd.reason||'')+'). It is left out of reports and awards.</p></div><div><button class="btn sec" data-act="cancelOff">Cancel parade off</button></div></section>'
-    :'<section class="card deep"><div><h2>Parade off</h2><p class="card-s">For a public holiday, school holiday or any date with no parade. Pick the date above, then write the reason.</p></div><input class="input" id="offReason" placeholder="Public holiday, school holiday…" maxlength="120" aria-label="Reason for parade off"><div><button class="btn primary" data-act="setOff">Set this date off</button></div></section>';
+    :'<section class="card deep"><div><h2>Parade off</h2><p class="g card-s">For a public holiday, school holiday or any date with no parade. Pick the date above, then write the reason.</p></div><input class="input" id="offReason" placeholder="Public holiday, school holiday…" maxlength="120" aria-label="Reason for parade off"><div><button class="btn primary" data-act="setOff">Set this date off</button></div></section>';
   else html+='<section class="card deep"><div><h2>Your '+(roleNames(ME).length>1?'roles':'role')+'</h2><p class="card-s">'+esc(dutyLine())+'. '+esc(accessSummary(myAccess()))+'</p></div>'+(take?'<div><a class="btn primary" href="'+take+'">Take attendance</a></div>':'')+'</section>';
   view.innerHTML=html+'</div>';
 };
@@ -3471,14 +3475,14 @@ function board(groups){
   }).join('');
 }
 VIEWS.desk=function(){
-  view.innerHTML=head('Staff Attendance','Officers, primers and helpers for '+fmtLong(D)+'. Member squads are marked under Members.',datebar())+lockNote()+markKey()+board(['officers','primers','helper'].filter(pageSees));
+  view.innerHTML=head('Staff Attendance','Officers, primers and helpers for '+fmtLong(D)+'.'+G(' Member squads are marked under Members.'),datebar())+lockNote()+markKey()+board(['officers','primers','helper'].filter(pageSees));
 };
 var MSQ='all';
 VIEWS.members=function(){
   var sqs=['sq1','sq2','sq3','sq4'].filter(pageSees), mine=sqs.length===1; if(sqs.indexOf(MSQ)<0) MSQ='all';
   var groups=mine?sqs:(MSQ==='all'?sqs:[MSQ]);
   var mem=[].concat.apply([],groups.map(inGroup)), c=countsOn(D,mem);
-  view.innerHTML=head(mine?GROUP_LABEL[sqs[0]]:'Members',onP(c)+'/'+mem.length+' on parade · '+c.U+' unmarked on '+fmtLong(D)+'. All Present and All Absent only fill people still unmarked.',datebar())+
+  view.innerHTML=head(mine?GROUP_LABEL[sqs[0]]:'Members',onP(c)+'/'+mem.length+' on parade · '+c.U+' unmarked on '+fmtLong(D)+'.'+G(' All Present and All Absent only fill people still unmarked.'),datebar())+
     (mine?'':segHTML('msq',[['all',sqs.length===4?'All squads':'All my squads']].concat(sqs.map(function(g){return [g,GROUP_LABEL[g]+' · '+inGroup(g).length];})),MSQ))+lockNote()+markKey()+board(groups);
 };
 ACT.msq=function(b){MSQ=b.dataset.v;render();};
@@ -3508,8 +3512,8 @@ VIEWS.set=function(){
   var nSel=Object.keys(SM.sel).filter(function(k){return SM.sel[k]&&ST.people[k];}).length;
   var offs=SM.dates.filter(function(d){return paradeStatus(d)==='off';}).length, usable=SM.dates.length-offs;
   var nb=smBatches().length, tabs='<div class="sm-tabs">'+segHTML('smTab',[['set','Set marks'],['hist','History'+(nb?' ('+nb+')':'')]],SM.tab)+'</div>';
-  if(SM.tab==='hist'){view.innerHTML=head('Set Marks','Look back at what was set, change a whole batch at once, or undo it.')+tabs+smHistoryCard();return;}
-  view.innerHTML=head('Set Marks','Mark many people across several dates at once. Parade-off dates are left alone.')+tabs+
+  if(SM.tab==='hist'){view.innerHTML=head('Set Marks',G('Look back at what was set, change a whole batch at once, or undo it.'))+tabs+smHistoryCard();return;}
+  view.innerHTML=head('Set Marks',G('Mark many people across several dates at once. Parade-off dates are left alone.'))+tabs+
     
     '<section class="card"><p class="eyebrow">Mark as</p>'+segHTML('smS',MARKS.map(function(k){return [k,MCODE[k]+' · '+MSHORT[k]];}),SM.s)+'</section>'+
     '<section class="card"><p class="eyebrow">Dates</p><div class="grid2"><div class="field"><span>Add date</span><div class="row-btns"><input class="input" type="date" id="smOne" style="flex:1" aria-label="Date to add"><button class="btn" data-act="smAddOne">Add</button></div></div>'+
@@ -3632,7 +3636,7 @@ VIEWS.report=function(){
       '<div class="meta"><div><span class="eyebrow">Parade date</span><b>'+fmtLong(D)+'</b></div><div><span class="eyebrow">Status</span><b>'+esc(statusLabel(r.status,r.pd))+'</b></div><div><span class="eyebrow">Prepared by</span><b>'+esc(ME.name+' · '+dutyLine())+'</b></div></div>'+
       '<div class="tbl-wrap"><table><thead><tr><th>Section</th><th class="n">Posted</th><th class="n">On parade</th><th class="n">P</th><th class="n">LT</th><th class="n">H</th><th class="n">L</th><th class="n">A</th><th class="n">Unmarked</th><th class="n">Strength</th></tr></thead><tbody>'+
       r.rows.map(function(x){return '<tr class="'+x.cls+'"><td>'+esc(x.label)+'</td><td class="n">'+x.posted+'</td><td class="n">'+x.on+'</td><td class="n">'+x.c.P+'</td><td class="n">'+x.c.L+'</td><td class="n">'+(x.c.H||0)+'</td><td class="n">'+x.c.E+'</td><td class="n">'+x.c.A+'</td><td class="n">'+x.c.U+'</td><td class="n"><b>'+fmtPct(x.strength)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+
-      '<p class="small muted">On parade = Present + Late + Half-day. Strength = attendance points ÷ posted × 100, with '+RULES_TXT+'.</p></section>'+
+      '<p class="g small muted">On parade = Present + Late + Half-day. Strength = attendance points ÷ posted × 100, with '+RULES_TXT+'.</p></section>'+
     '<section class="card"><p class="eyebrow">Nominal roll</p>'+r.roll.map(function(g){
       return '<h3>'+esc(g.label)+' · '+g.people.length+'</h3><div class="tbl-wrap"><table><thead><tr><th class="n">#</th><th>Name</th><th>Rank</th><th>Status</th><th>Marked by</th></tr></thead><tbody>'+
         g.people.map(function(x,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(dispName(x.p))+(x.p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</td><td>'+esc(x.p.rank||'')+'</td><td>'+pill(x.s)+'</td><td class="small muted">'+esc(x.by)+'</td></tr>';}).join('')+'</tbody></table></div>';
@@ -3687,9 +3691,9 @@ VIEWS.dates=function(){
   if(st==='off') detail='<p>Parade off: '+esc(pd.reason||'')+'</p>';
   else if(st){var c2=countsOn(D,all);detail='<div class="chips">'+['P','L','H','E','A','U'].map(function(k){return '<span class="pill m-'+k+'">'+MSHORT[k]+' '+c2[k]+'</span>';}).join('')+'</div><p class="small muted">'+statusLabel(st,pd)+' · strength '+fmtPct(pct(ptsOf(c2),all.length))+'</p>'+(canSee('command')||canSee('report')?'<div class="row-btns">'+(canSee('command')?'<a class="btn sm" href="#command">Open in Command</a>':'')+(canSee('report')?'<a class="btn sm ghost" href="#report">View report</a>':'')+'</div>':'')+'';}
   else detail='<p class="muted">Nothing recorded.'+(rec?' (An empty record is left from earlier; Clear this day removes it.)':'')+'</p>'+(canSee('command')?'<div class="row-btns"><a class="btn sm" href="#command">Open in Command</a></div>':'')+'';
-  if(rec&&canEdit('run')) detail+='<div class="cal-clear"><button type="button" class="btn sm danger" data-act="calClear">'+ICON.x+'Clear this day</button><p class="small muted">Removes every mark and setting for this date.</p></div>';
-  view.innerHTML=head('Calendar','Every parade and parade-off day, month by month.','<div class="datebar"><button class="icon-btn" data-act="calMonth" data-v="-1" aria-label="Previous month">'+ICON.left+'</button><b style="padding:0 8px">'+MONTHS[m-1]+' '+y+'</b><button class="icon-btn" data-act="calMonth" data-v="1" aria-label="Next month">'+ICON.right+'</button></div>')+
-    '<section class="card"><div class="cal">'+['MON','TUE','WED','THU','FRI','SAT','SUN'].map(function(x){return '<span class="dow">'+x+'</span>';}).join('')+cells+'</div><p class="small muted">Green days had a parade, with the strength shown. Grey days were set as parade off.</p></section>'+
+  if(rec&&canEdit('run')) detail+='<div class="cal-clear"><button type="button" class="btn sm danger" data-act="calClear">'+ICON.x+'Clear this day</button><p class="g small muted">Removes every mark and setting for this date.</p></div>';
+  view.innerHTML=head('Calendar',G('Every parade and parade-off day, month by month.'),'<div class="datebar"><button class="icon-btn" data-act="calMonth" data-v="-1" aria-label="Previous month">'+ICON.left+'</button><b style="padding:0 8px">'+MONTHS[m-1]+' '+y+'</b><button class="icon-btn" data-act="calMonth" data-v="1" aria-label="Next month">'+ICON.right+'</button></div>')+
+    '<section class="card"><div class="cal">'+['MON','TUE','WED','THU','FRI','SAT','SUN'].map(function(x){return '<span class="dow">'+x+'</span>';}).join('')+cells+'</div><p class="g small muted">Green days had a parade, with the strength shown. Grey days were set as parade off.</p></section>'+
     '<section class="card"><p class="eyebrow">Selected date</p><h2>'+fmtLong(D)+'</h2>'+detail+'</section>';
 };
 ACT.calPick=function(b){D=b.dataset.d;render();};
@@ -3711,7 +3715,7 @@ var CH={g:'',q:''};
 function chFiltered(){var q=CH.q.toLowerCase();return ST.changes.filter(function(c){return (!CH.g||c.group===CH.g)&&(!q||(c.name||'').toLowerCase().indexOf(q)>=0);});}
 function changeItems(list){return list.length?list.map(function(c){return '<tr><td><div class="cell-person">'+avatar(c.name||'?')+'<div><b>'+esc(c.name||'')+'</b><span>'+esc(c.group||'')+'</span></div></div></td><td>'+fmtLong(c.date)+'</td><td><span class="chg">'+pill(c.from||'U')+' → '+pill(c.to||'U')+'</span></td><td>by '+esc(c.byName||'')+'</td><td class="hide-sm muted">'+fmtStamp(c.at)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="muted">No changes recorded yet.</td></tr>';}
 VIEWS.changes=function(){
-  view.innerHTML=head('Changes','Who changed a mark, and when. Newest first, latest 200 changes.')+
+  view.innerHTML=head('Changes',G('Who changed a mark, and when. Newest first, latest 200 changes.'))+
     '<section class="card"><div class="grid2"><label class="field"><span>Group</span><select class="input" id="chG" data-on="chG">'+opt('','All groups',CH.g)+GROUPS.map(function(g){return opt(GROUP_LABEL[g],GROUP_LABEL[g],CH.g);}).join('')+'</select></label>'+
     '<label class="field"><span>Name</span><span class="searchbox">'+ICON.search+'<input class="input" type="search" id="chQ" data-input="chQ" value="'+esc(CH.q)+'" placeholder="Search a name…"></span></label></div>'+
     '<div class="tbl-wrap"><table><thead><tr><th>Person</th><th>Parade</th><th>Change</th><th>By</th><th class="hide-sm">When</th></tr></thead><tbody id="chList">'+changeItems(chFiltered())+'</tbody></table></div></section>';
@@ -3730,7 +3734,7 @@ function rosterSort(a,b){
 VIEWS.roster=function(){
   var own=canEdit('roster'), all=roll(true);
   var blocks=RS.f==='all'?GROUPS:(RS.f==='members'?['sq1','sq2','sq3','sq4']:[RS.f]);
-  view.innerHTML=head('Roster','Everyone posted in the company, by section and squad.',own?(canSee('promo')?'<button class="btn" data-act="rsPromo">'+ICON.promo+'Promotion</button>':'')+'<button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
+  view.innerHTML=head('Roster',G('Everyone posted in the company, by section and squad.'),own?(canSee('promo')?'<button class="btn" data-act="rsPromo">'+ICON.promo+'Promotion</button>':'')+'<button class="btn" data-act="rsDiv">BB sections</button><button class="btn" data-act="rsImport">'+ICON.dl+'Import CSV</button><button class="btn primary" data-act="rsAdd">'+ICON.plus+'Add to roster</button>':'')+
     (own?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see the roster but not change it.</div></div>')+rsNameFix(own,all)+
     '<div class="row-btns" style="justify-content:space-between">'+segHTML('rsF',[['all','Whole roll'],['officers','Officers'],['primers','Primers'],['helper','Helper'],['members','Members']],RS.f)+
     '<div class="row-btns">'+segHTML('rsSort',[['mine','My order'],['az','A–Z'],['high','Rank high'],['low','Rank low']],RS.sort)+(own&&RS.sort==='mine'?'<button class="btn sm'+(RS.arrange?' primary':'')+'" data-act="rsArrange">'+(RS.arrange?'Done arranging':'Arrange names')+'</button>':'')+'</div></div>'+
@@ -3791,7 +3795,7 @@ ACT.rsDiv=function(){
   var mem=roll().filter(function(p){return p.section==='members';});
   if(!mem.length){toast('No members on the roster yet.');return;}
   var fromReg=mem.filter(function(p){return !divOf(p)&&regDiv(p);}).length;
-  var html='<form class="form div-form"><p class="small muted">Choose Pre-Junior, Junior or Senior for each member. Community Services lists the Seniors.'+(fromReg?' <b>'+plural(fromReg,'member')+'</b> without one can be filled in from Members Data.':'')+'</p>'+
+  var html='<form class="form div-form"><p class="g small muted">Choose Pre-Junior, Junior or Senior for each member. Community Services lists the Seniors.'+(fromReg?' <b>'+plural(fromReg,'member')+'</b> without one can be filled in from Members Data.':'')+'</p>'+
     [1,2,3,4].map(function(n){var g=mem.filter(function(p){return p.squad===n;});if(!g.length)return '';
       return '<div class="rf-sec"><h3>Squad '+n+'</h3>'+g.map(function(p){return '<div class="perm-row"><div class="pr-t"><b>'+esc(dispName(p))+'</b>'+(regDiv(p)&&regDiv(p)!==divOf(p)?'<small>Members Data says '+DIV_LABEL[regDiv(p)]+'</small>':'')+'</div>'+divPills('dv_'+p.id,divOf(p))+'</div>';}).join('')+'</div>';}).join('')+'</form>';
   openModal({title:'BB sections',html:html,
@@ -3939,7 +3943,7 @@ function prSecView(){
   var list=promoList(y,c,PR.secOff).replace(/data-m="pmAll"/g,'data-act="prSecAll"').replace(/name="pm"/g,'name="pm" data-on="prSecTick"');
   var n=promoPlan(y,c).move.filter(function(x){return !PR.secOff[x.p.id];}).length, ex=y-c.jr;
   var band=function(cls,name,ages){return '<div class="ps-b '+cls+'"><b>'+name+'</b><span>'+ages+'</span></div>';};
-  return '<section class="card ps"><div class="card-h"><div><h2>Move members up a BB section</h2><p class="card-s">Once a year, members who are old enough move up: <b>Pre-Junior → Junior → Senior</b>. This works out who should move, from the birth dates in Members Data. Nobody is ever moved down.</p></div></div>'+
+  return '<section class="card ps"><div class="card-h"><div><h2>Move members up a BB section</h2><p class="g card-s">Once a year, members who are old enough move up: <b>Pre-Junior → Junior → Senior</b>. This works out who should move, from the birth dates in Members Data. Nobody is ever moved down.</p></div></div>'+
     '<ol class="ps-steps">'+
     '<li><div class="ps-n">1</div><div class="ps-c"><h3>Which year are you planning for?</h3>'+
       '<label class="ps-year"><select class="input" data-on="prSecCfg" id="pmYear" aria-label="Year">'+[y0,y0+1].map(function(v){return opt(v,String(v),y);}).join('')+'</select>'+
@@ -3952,8 +3956,8 @@ function prSecView(){
         '<label class="field"><span>Moves to Junior in the year they turn</span><input class="input" type="number" data-on="prSecCfg" id="pmJr" min="5" max="20" value="'+c.jr+'"></label>'+
         '<label class="field"><span>Moves to Senior in the year they turn</span><input class="input" type="number" data-on="prSecCfg" id="pmSr" min="6" max="25" value="'+c.sr+'"></label>'+
         '<label class="field"><span>Finishes Senior in the year they turn</span><input class="input" type="number" data-on="prSecCfg" id="pmOut" min="10" max="30" value="'+c.out+'"></label></div>'+
-        '<p class="small muted">Saved on this device only. Standard 4 is usually the year a child turns 10, and Form 1 the year they turn 13.</p></details></div></li>'+
-    '<li><div class="ps-n">3</div><div class="ps-c"><h3>Tick who to move, then save</h3><p class="small muted">These members are in a lower section than their age. Untick anyone who should stay where they are this year.</p>'+
+        '<p class="g small muted">Saved on this device only. Standard 4 is usually the year a child turns 10, and Form 1 the year they turn 13.</p></details></div></li>'+
+    '<li><div class="ps-n">3</div><div class="ps-c"><h3>Tick who to move, then save</h3><p class="g small muted">These members are in a lower section than their age. Untick anyone who should stay where they are this year.</p>'+
       '<div class="pr-sec">'+list+'</div>'+(ed&&n?'<div class="row-btns pr-sec-go"><button type="button" class="btn primary" data-act="prSecGo">'+ICON.up+'Move '+plural(n,'ticked member')+' up for '+y+'</button></div>':'')+'</div></li>'+
     '</ol></section>';
 }
@@ -4010,7 +4014,7 @@ ACT.prWhy=function(b){
 ACT.prRevoke=function(b){
   var at=b.dataset.at, bt=prBatches().filter(function(x){return (x.at||'')===at;})[0]; if(!bt) return;
   var title=bt.note||fmtLong(at.slice(0,10));
-  var html='<form class="form"><p class="small muted">Ticked people go back to the rank or BB section they had before this save, or one you choose from the list. Members Data is updated too. The original change stays in History, marked <b>Revoked</b>.</p><ul class="pr-hl pr-rvl">'+bt.rows.map(function(r,i){
+  var html='<form class="form"><p class="g small muted">Ticked people go back to the rank or BB section they had before this save, or one you choose from the list. Members Data is updated too. The original change stays in History, marked <b>Revoked</b>.</p><ul class="pr-hl pr-rvl">'+bt.rows.map(function(r,i){
       var ok=prCanRevoke(r), lbl=r.kind==='section'?secName:function(x){return x||'No rank';};
       var opts=(r.kind==='section'?DIV_KEYS.slice().reverse():ladHigh(r.p.section)).filter(function(x){return x!==r.to;}); if(!r.from||opts.indexOf(r.from)<0) opts=opts.concat([r.from]);
       return '<li><label class="check"><input type="checkbox" name="prRv" value="'+i+'"'+(ok?' checked':' disabled')+'><span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+(r.kind==='section'?'BB section':'Rank')+' now '+esc(lbl(r.to))+(ok?'':r.revokedAt?' · already revoked':r.revokes?' · this was itself a revoke':' · changed again since, edit on the Roster instead')+'</small></span></label>'+
@@ -4042,7 +4046,7 @@ ACT.prRevoke=function(b){
 VIEWS.promo=function(){
   if(ROUTE_ARG&&/^(rank|section|history)$/.test(ROUTE_ARG)){PR.tab=ROUTE_ARG;ROUTE_ARG='';history.replaceState(null,'','#promo');}
   var ed=canEdit('promo');
-  var html=head('Promotion','Promote ranks, move members up a BB section, and look back at past promotions.')+
+  var html=head('Promotion',G('Promote ranks, move members up a BB section, and look back at past promotions.'))+
     (ed?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see ranks and history but not change them.</div></div>')+
     '<div class="row-btns">'+segHTML('prTab',[['rank','Ranks'],['section','BB section (by age)'],['history','History']],PR.tab)+'</div>';
   html+=PR.tab==='section'?prSecView():PR.tab==='history'?prHistView():prRankView();
@@ -4075,7 +4079,7 @@ ACT.prReview=function(){
   var dns=rows.length-ups, html='<form class="form"><p class="small muted">'+(ups?plural(ups,'promotion'):'')+(ups&&dns?' and ':'')+(dns?plural(dns,'demotion'):'')+(joins?' ('+plural(joins,'primer')+' joining the officers)':'')+'. Saving updates the rank everywhere in Parade HQ (Roster, Members Data, attendance pages). The reasons are kept on the History tab so you can look back later.</p>'+
     '<ul class="pr-hl pr-rv">'+rows.map(function(r){return '<li><div class="pr-rv-h">'+avatar(r.p.name,'sm')+'<span class="grow"><b>'+esc(stripRank(r.p.name))+'</b><small>'+esc(r.from||'No rank')+' → '+esc(r.to)+(prJoinsOfficers(r.p,r.to)?' · leaves the Primers and joins the officers':'')+'</small></span><span class="pr-ft"><span class="tag grey">'+esc(rkS(r.from))+'</span>'+(r.mv==='up'?ICON.up:ICON.down)+'<span class="tag'+(r.mv==='down'?' pr-dn':'')+'">'+esc(rkS(r.to))+'</span></span></div>'+
       '<input class="input" id="prWhy_'+esc(r.id)+'" maxlength="200" placeholder="'+(r.mv==='up'?'Reason (optional), e.g. Led Squad 2 well all year':'Reason for the demotion (recommended)')+'" aria-label="Reason for '+esc(stripRank(r.p.name))+'"></li>';}).join('')+'</ul>'+
-    '<label class="field"><span>Note for this whole save <i>(optional)</i></span><input class="input" id="prNote" maxlength="60" placeholder="e.g. Year-end promotions 2026"><small>Shown as the heading on the History tab. If left empty, the date is used.</small></label></form>';
+    '<label class="field"><span>Note for this whole save <i>(optional)</i></span><input class="input" id="prNote" maxlength="60" placeholder="e.g. Year-end promotions 2026"><small class="g">Shown as the heading on the History tab. If left empty, the date is used.</small></label></form>';
   openModal({title:'Save rank changes',html:html,actions:[{label:'Back',value:'no'},{label:'Save '+plural(rows.length,'change'),value:'go',kind:'primary'}],
     onAction:function(v,w){
       if(v!=='go') return;
@@ -4094,7 +4098,7 @@ ACT.prSecAll=function(b){var on=b.dataset.v==='1';PR.secOff={};if(!on)promoPlan(
 ACT.prSecGo=function(){
   var y=PR.year||promoYear(), pick=promoPlan(y,promoCfg()).move.filter(function(x){return !PR.secOff[x.p.id];});
   if(!pick.length){toast('Tick at least one member.');return;}
-  confirmBox('Move '+plural(pick.length,'member')+' up?','<p>'+pick.map(function(x){return esc(stripRank(x.p.name))+' → <b>'+DIV_LABEL[x.to]+'</b>';}).join('<br>')+'</p><p class="small muted">This updates the roster and Members Data.</p>','Move them up').then(function(ok){
+  confirmBox('Move '+plural(pick.length,'member')+' up?','<p>'+pick.map(function(x){return esc(stripRank(x.p.name))+' → <b>'+DIV_LABEL[x.to]+'</b>';}).join('<br>')+'</p><p class="g small muted">This updates the roster and Members Data.</p>','Move them up').then(function(ok){
     if(!ok) return;
     promoSave(pick,'Year-end move by age '+y).then(function(){PR.secOff={};render();},function(e){toast(e.message);});
   });
@@ -4105,7 +4109,7 @@ function personForm(p){
     '<div class="grid2"><label class="field"><span>Section</span><select class="input" id="pfSec">'+SECTIONS.map(function(s){return opt(s,SECTION_LABEL[s],sec);}).join('')+'</select></label>'+
     '<label class="field"><span>Rank</span><select class="input" id="pfRank">'+((p.rank&&p.section===sec&&RANKS[sec].indexOf(p.rank)<0)?[p.rank]:[]).concat(RANKS[sec]).map(function(r){return opt(r,r,p.rank||(sec==='members'?'Private':RANKS[sec][0]));}).join('')+'</select></label></div>'+
     '<label class="field" id="pfSqWrap"'+(sec==='members'?'':' hidden')+'><span>Squad</span><select class="input" id="pfSq">'+[1,2,3,4].map(function(n){return opt(n,'Squad '+n,p.squad||1);}).join('')+'</select></label>'+
-    '<div class="field" id="pfDivWrap"'+(sec==='members'?'':' hidden')+'><span>BB section</span>'+divPills('pfDiv',divOf(p)||(p.section==='members'?'':''))+'<small>Pre-Junior, Junior or Senior. Community Services lists the Seniors.</small></div>'+
+    '<div class="field" id="pfDivWrap"'+(sec==='members'?'':' hidden')+'><span>BB section</span>'+divPills('pfDiv',divOf(p)||(p.section==='members'?'':''))+'<small class="g">Pre-Junior, Junior or Senior. Community Services lists the Seniors.</small></div>'+
     '<label class="check" id="pfLeadWrap"'+(sec==='members'?'':' hidden')+'><input type="checkbox" id="pfLead"'+(p.squadLeader?' checked':'')+'> Show as Squad Leader (name tag only; rank stays the same)</label>'+
     '<label class="check"><input type="checkbox" id="pfActive"'+(p.active!==false?' checked':'')+'> Active on the roll</label>'+
     (function(){var hs=(p.rankHistory||[]).map(function(h){return {k:'rank',h:h};}).concat((p.sectionHistory||[]).map(function(h){return {k:'section',h:h};})).sort(function(a,b){return String(b.h.at||'').localeCompare(String(a.h.at||''));});
@@ -4161,7 +4165,7 @@ function csvToPeople(text){
   return {people:out,bad:bad};
 }
 ACT.rsImport=function(){
-  openModal({title:'Import roster from CSV',html:'<p class="small muted">One person per line: <b>Name, Section, Rank, Squad, Squad leader, BB section</b>. Section is Officers, Primers, Helper or Members. Squad is 1 to 4 for members. BB section (optional) is Pre-Junior, Junior or Senior. Names already on the roster are skipped.</p><label class="field"><span>Choose a CSV file</span><input class="input" type="file" id="csvFile" accept=".csv,text/csv"></label><label class="field"><span>Or paste the CSV</span><textarea class="input" id="csvText" rows="8" placeholder="Name,Section,Rank,Squad,Squad leader&#10;Tan Wei Ming,Members,Private,1,No"></textarea></label><p class="small" id="csvInfo"></p>',
+  openModal({title:'Import roster from CSV',html:'<p class="g small muted">One person per line: <b>Name, Section, Rank, Squad, Squad leader, BB section</b>. Section is Officers, Primers, Helper or Members. Squad is 1 to 4 for members. BB section (optional) is Pre-Junior, Junior or Senior. Names already on the roster are skipped.</p><label class="field"><span>Choose a CSV file</span><input class="input" type="file" id="csvFile" accept=".csv,text/csv"></label><label class="field"><span>Or paste the CSV</span><textarea class="input" id="csvText" rows="8" placeholder="Name,Section,Rank,Squad,Squad leader&#10;Tan Wei Ming,Members,Private,1,No"></textarea></label><p class="small" id="csvInfo"></p>',
     actions:[{label:'Cancel',value:'no'},{label:'Import',value:'go',kind:'primary'}],
     onChange:function(e,w){if(e.target.id==='csvFile'&&e.target.files[0]){var fr=new FileReader();fr.onload=function(){$('#csvText',w).value=String(fr.result).replace(/^﻿/,'');var r=csvToPeople($('#csvText',w).value);$('#csvInfo',w).textContent=r.people.length+' people found'+(r.bad.length?', '+r.bad.length+' lines could not be read (lines '+r.bad.slice(0,8).join(', ')+')':'')+'.';};fr.readAsText(e.target.files[0]);}},
     onAction:function(v,w){
@@ -4203,7 +4207,7 @@ function regModal(id,pre){
     if(t.indexOf('select:')===0) return '<label class="field"><span>'+f[1]+'</span><select class="input" id="rf_'+f[0]+'">'+opt('','—',v)+t.slice(7).split('|').map(function(o){return opt(o,o,v);}).join('')+'</select></label>';
     return '<label class="field"><span>'+f[1]+'</span><input class="input" type="'+t+'" id="rf_'+f[0]+'" value="'+esc(v)+'"'+(t==='number'?' min="0" max="99"':'')+'></label>';}
   var html='<form class="form"><label class="field"><span>Section</span><select class="input" id="rf_section">'+REG_SECTIONS.map(function(s){return opt(s,s,r.section);}).join('')+'</select></label><div class="grid2">'+REG_FIELDS.map(fieldHTML).join('')+'</div>'+
-    (id?'<div class="field"><span>Badges</span>'+bgViewHTML(r)+(canSee('badges')?'<small>Give badges and set their dates on the <b>Badges</b> page.</small>':'')+'</div>':'')+'</form>';
+    (id?'<div class="field"><span>Badges</span>'+bgViewHTML(r)+(canSee('badges')?'<small class="g">Give badges and set their dates on the <b>Badges</b> page.</small>':'')+'</div>':'')+'</form>';
   openModal({title:id?(r.englishName||'Record'):'New record',html:html,
     actions:(id?[{label:'Delete record',value:'del',kind:'danger'}]:[]).concat([{label:'Cancel',value:'no'},{label:'Save record',value:'save',kind:'primary'}]),
     onChange:function(e,w){if(e.target.id==='rf_dob'){var a=ageFrom(e.target.value);if(a!=='')$('#rf_age',w).value=a;}},
@@ -4315,7 +4319,7 @@ function impPlan(recs){
 }
 ACT.mdImport=function(){
   var parsed=null;
-  var html='<form class="form"><p class="small muted">Choose the members workbook (Excel, one sheet per section: Pre-Junior, Junior, Senior, Primer, Officer), or a CSV with a Section column. Nothing is saved until you check the preview and press <b>Import</b>. People already in Members Data are matched by English name and updated; nobody is added twice.</p>'+
+  var html='<form class="form"><p class="g small muted">Choose the members workbook (Excel, one sheet per section: Pre-Junior, Junior, Senior, Primer, Officer), or a CSV with a Section column. Nothing is saved until you check the preview and press <b>Import</b>. People already in Members Data are matched by English name and updated; nobody is added twice.</p>'+
     '<label class="field"><span>Members file</span><input class="input" type="file" id="impFile" accept=".xlsx,.xls,.csv"></label><div id="impOut" aria-live="polite"></div></form>';
   openModal({title:'Import Members Data',html:html,actions:[{label:'Cancel',value:'no'},{label:'Import',value:'go',kind:'primary'}],
     onChange:function(e,w){
@@ -4418,7 +4422,7 @@ function bgOptions(sec,cur){
 }
 VIEWS.badges=function(){
   var ed=canEdit('badges'), items=bgItems();
-  var html=head('Badges','Give badges to members, see who has which badge and when they got it, and keep the badge list for each section.')+
+  var html=head('Badges',G('Give badges to members, see who has which badge and when they got it, and keep the badge list for each section.'))+
     (ed?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see badges but not give or change them.</div></div>')+
     '<div class="row-btns">'+segHTML('bgTab',[['give','Give badges'],['mem','Members'],['list','Badge list']],BG.tab)+'</div>';
   if(!items.length&&BG.tab!=='list') html+='<section class="card"><p class="empty">The badge list is empty. '+(ed?'Open the <b>Badge list</b> tab and press <b>Add the full badge list</b>.':'Ask someone who can change badges to set up the badge list.')+'</p></section>';
@@ -4542,7 +4546,7 @@ function bgMemberModal(rid){
         '<label class="bg-dl bg-adv"'+(adv?'':' hidden')+'><span>Advanced</span><input class="input sm" type="date" data-bga="'+esc(b.id)+'" value="'+esc(ad)+'" max="'+today()+'" aria-label="Date Advanced was received for '+esc(b.name)+'"'+(e?'':' disabled')+'></label></span>';})()+'</li>';}
   function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return cur[b.id];}).length, gg=bgGroupsOf(list);
     return '<details class="bg-sec"'+(open?' open':'')+'><summary>'+esc(bgSecLabel(k))+' badges <span class="pill">'+n+' / '+list.length+'</span></summary>'+gg.order.map(function(g){return (g?'<h4>'+esc(g)+'</h4>':'')+'<ul class="bg-ed">'+gg.g[g].map(rowHTML).join('')+'</ul>';}).join('')+'</details>';}
-  var html='<form class="form"><p class="small muted">'+esc(r.section||'')+(r.rank?' · '+esc(r.rank):'')+'. Tick a badge, choose Basic or Advanced and set the date of each level. Basic and Advanced are received in different years, so an Advanced badge has two dates. Badges from other sections (for example ones earned in an earlier section) are further down.</p>'+
+  var html='<form class="form"><p class="small muted">'+esc(r.section||'')+(r.rank?' · '+esc(r.rank):'')+'.'+G(' Tick a badge, choose Basic or Advanced and set the date of each level. Basic and Advanced are received in different years, so an Advanced badge has two dates. Badges from other sections (for example ones earned in an earlier section) are further down.')+'</p>'+
     '<div class="searchbox bg-msq">'+ICON.search+'<input class="input" type="search" id="bgMq" placeholder="Search badges" aria-label="Search badges" autocomplete="off"></div><p class="bg-none" id="bgMqNone" hidden>No badge matches.</p>'+
     secs.map(function(k,i){return secHTML(k,i===0);}).join('')+
     '</form>';
@@ -4607,7 +4611,7 @@ ON.bgLq=function(t){BG.lq=t.value;var el=$('#bgLbody');if(el)el.innerHTML=bgLbod
 ACT.bgLsec=function(b){BG.lsec=b.dataset.v;render();};
 ACT.bgSeed=function(){
   var miss=bgMissing(); if(!miss.length) return;
-  confirmBox('Add the full badge list?','<p>'+plural(miss.length,'badge')+' will be added: '+BG_SECS.map(function(s){var n=miss.filter(function(x){return x[0]===s[0];}).length;return n?n+' '+s[1]:'';}).filter(Boolean).join(', ')+'. Every badge has Basic and Advanced levels. You can rename, regroup or retire any of them afterwards.</p>','Add them').then(function(ok){
+  confirmBox('Add the full badge list?','<p class="g">'+plural(miss.length,'badge')+' will be added: '+BG_SECS.map(function(s){var n=miss.filter(function(x){return x[0]===s[0];}).length;return n?n+' '+s[1]:'';}).filter(Boolean).join(', ')+'. Every badge has Basic and Advanced levels. You can rename, regroup or retire any of them afterwards.</p>','Add them').then(function(ok){
     if(!ok) return; var items=bgItems();
     miss.forEach(function(x){items.push({id:'b'+uid(),name:x[2],sec:x[0],group:x[1],o:BG_OFFICIAL.indexOf(x),stages:x[3]});});
     bgSaveCfg(items).then(function(){toast('Added '+plural(miss.length,'badge'));},function(e){toast(e.message);});
@@ -4646,7 +4650,7 @@ ACT.bgGroupsEd=function(){
   var pickHTML=function(sec){var list=bgItems().filter(function(b){return b.sec===sec;}).sort(bgSort);
     return list.length?'<ul class="bg-gn-l">'+list.map(function(b){return '<li><label class="check"><input type="checkbox" data-gnb="'+esc(b.id)+'"><span class="grow">'+esc(b.name)+'<small>'+(b.group?'now in '+esc(b.group):'no group')+'</small></span></label></li>';}).join('')+'</ul>':'<p class="small muted">No '+esc(bgSecLabel(sec))+' badges yet.</p>';};
   var secTxt=function(x){return BG_SECS.concat([['','Any section']]).filter(function(s){return x.secs[s[0]];}).map(function(s){return s[1];}).join(', ');};
-  var html='<form class="form"><p class="small muted">Tick a group to delete it, or change its name to rename it. Renaming a group to the name of another group joins them. Badges are never deleted here.</p>'+
+  var html='<form class="form"><p class="g small muted">Tick a group to delete it, or change its name to rename it. Renaming a group to the name of another group joins them. Badges are never deleted here.</p>'+
     (names.length?'':'<p class="small muted">No groups yet.</p>')+'<ul class="bg-gm"'+(names.length?'':' hidden')+'>'+names.map(function(g,i){return '<li><label class="check" title="Delete this group"><input type="checkbox" data-gdel="'+i+'" aria-label="Delete group '+esc(g)+'"><span class="bg-gm-x">Delete</span></label>'+
       '<input class="input" data-gname="'+i+'" maxlength="40" value="'+esc(g)+'" aria-label="Name of group '+esc(g)+'"><small>'+(info[g].n?plural(info[g].n,'badge'):'No badges yet')+' · '+esc(secTxt(info[g])||'Any section')+'</small></li>';}).join('')+'</ul>'+
     (none?'<p class="small muted">'+plural(none,'badge has','badges have')+' no group.</p>':'')+
@@ -4654,7 +4658,7 @@ ACT.bgGroupsEd=function(){
     '<div class="bg-gn"><h4>'+ICON.plus+'Add a group</h4><div class="grid2"><label class="field"><span>Group name</span><input class="input" id="bgGnName" maxlength="40" placeholder="e.g. Compulsory" autocomplete="off"></label>'+
       '<label class="field"><span>Section</span><select class="input" id="bgGnSec">'+BG_SECS.concat([['','Any section']]).map(function(x){return opt(x[0],x[1],BG.lsec);}).join('')+'</select></label></div>'+
       '<details class="bg-gn-d"><summary>Move badges into it <i>(optional)</i></summary><div id="bgGnList">'+pickHTML(BG.lsec)+'</div></details>'+
-      '<p class="small muted">Leave the name empty if you are not adding a group.</p></div></form>';
+      '<p class="g small muted">Leave the name empty if you are not adding a group.</p></div></form>';
   var plan=function(w){
     var del={},ren={};names.forEach(function(g,i){if($('[data-gdel="'+i+'"]',w).checked)del[g]=1;else{var n=$('[data-gname="'+i+'"]',w).value.trim().replace(/\s+/g,' ').slice(0,40);if(!n)throw new Error('Give “'+g+'” a name, or tick Delete.');ren[g]=n;}});
     /* names that differ only in capitals join one group, keeping an existing group's spelling */
@@ -4687,7 +4691,7 @@ ACT.bgAdd=function(){
     '<label class="field"><span>Badge names, one per line</span><textarea class="input" id="bgANames" rows="6" placeholder="Arts Badge&#10;Crafts Badge&#10;Hobbies Badge"></textarea></label>'+
     bgGroupField('bgA',BG.lsec,'')+
     '<label class="check"><input type="checkbox" id="bgARep"> Can be given more than once (one a year)</label>'+
-    '<p class="small muted">Every badge has Basic and Advanced levels.</p></form>';
+    '<p class="g small muted">Every badge has Basic and Advanced levels.</p></form>';
   openModal({title:'Add badges',html:html,actions:[{label:'Cancel',value:'no'},{label:'Add',value:'go',kind:'primary'}],
     onChange:function(e,w){bgGroupChange(e,w,'bgA','bgASec');},
     onAction:function(v,w){
@@ -4874,7 +4878,7 @@ function allHours(){var h={};roll().forEach(function(p){h[p.id]=hoursOf(p.id);})
 VIEWS.cs=function(){
   var all=roll(), hrs=allHours();
   var basics=all.filter(function(p){return badgeOf(p.id,hrs[p.id])==='basics';}).length, adv=all.filter(function(p){return badgeOf(p.id,hrs[p.id])==='advanced';}).length;
-  var html=head('Community Services','Services, sign-in sheets, hours and badges.')+
+  var html=head('Community Services',G('Services, sign-in sheets, hours and badges.'))+
     '<div class="tiles"><div class="tile">'+(function(){var n=all.filter(function(p){return divOf(p)==='sr';}).length;return n?'<span class="k">Seniors</span><div class="v">'+n+'</div>':'<span class="k">On the roll</span><div class="v">'+all.length+'</div>';})()+'</div><div class="tile s-P"><span class="k">Basics</span><div class="v">'+basics+'</div></div><div class="tile s-E"><span class="k">Advanced</span><div class="v">'+adv+'</div></div></div>'+
     segHTML('csTab',[['services','Services'],['badges','Badges'],['groups','Groups'],['reports','Reports']],CS.tab);
   if(CS.tab==='services') html+=CS.open&&ST.services[CS.open]?csSheet(CS.open):csServices();
@@ -5043,7 +5047,7 @@ function postList(){return Object.keys(ST.posts).map(function(k){return Object.a
 VIEWS.website=function(){
   if(!canEdit('unisetup')&&(WB.tab==='uniform'||WB.tab==='payment')) WB.tab='posts';
   var list=postList(), t=today(), live=list.filter(function(p){return p.published;}).length;
-  var html=head('Website','Publish events, camps and news on the public website, and keep the contact details up to date.',(ROOT?'<a class="btn" href="'+ROOT+'" target="_blank" rel="noopener">'+ICON.arrowur+'View website</a>':'')+'<button class="btn primary" data-act="wbNew">'+ICON.plus+'New post</button>')+
+  var html=head('Website',G('Publish events, camps and news on the public website, and keep the contact details up to date.'),(ROOT?'<a class="btn" href="'+ROOT+'" target="_blank" rel="noopener">'+ICON.arrowur+'View website</a>':'')+'<button class="btn primary" data-act="wbNew">'+ICON.plus+'New post</button>')+
     '<div class="kpis">'+kpi('website','Published',String(live),'Visible to everyone')+kpi('edit','Drafts',String(list.length-live),'Only staff can see these')+kpi('dates','Upcoming',String(list.filter(function(p){return p.published&&(p.endDate||p.date)>=t;}).length),'Shown under “Upcoming events”',true)+'</div>'+
     segHTML('wbTab',[['posts','Posts'],['team','Our team']].concat(canEdit('unisetup')?[['uniform','Uniform items'],['payment','Payment']]:[]).concat([['site','Site details']]),WB.tab);
   if(WB.tab==='team'){ html+=teamPanel(); }
@@ -5051,14 +5055,14 @@ VIEWS.website=function(){
   else if(WB.tab==='payment'){ html+=payPanel(); }
   else if(WB.tab==='site'){
     var s=ST.site||{};
-    html+='<section class="card"><div><h2>Site details</h2><p class="card-s">Shown on the public website: the join section, contact cards and footer. Leave a box empty to use the default shown in grey.</p></div><form class="form" id="siteForm"><div class="grid2">'+
+    html+='<section class="card"><div><h2>Site details</h2><p class="g card-s">Shown on the public website: the join section, contact cards and footer. Leave a box empty to use the default shown in grey.</p></div><form class="form" id="siteForm"><div class="grid2">'+
       SITE_FIELDS.map(function(f){return (f[0]==='joinText'||f[0]==='orderPay')?'':'<label class="field"><span>'+f[1]+'</span><input class="input" id="sf_'+f[0]+'" value="'+esc(s[f[0]]||'')+'" placeholder="'+esc(f[2])+'" maxlength="200"></label>';}).join('')+'</div>'+
       '<label class="field"><span>Join us paragraph</span><textarea class="input" id="sf_joinText" rows="4" maxlength="800" placeholder="There’s no better time to join than now…">'+esc(s.joinText||'')+'</textarea></label>'+
-      '<label class="field"><span>Uniform payment instructions</span><textarea class="input" id="sf_orderPay" rows="4" maxlength="600" placeholder="An officer will contact you on WhatsApp to confirm the order, payment and collection.">'+esc(s.orderPay||'')+'</textarea><small>Shown with the uniform order form and on the thank-you message. Add bank or DuitNow details here when ready.</small></label><div class="field"><span>WhatsApp officers</span><small>Parents pick one of these to message, for example when uniform ordering is closed. Leave the list empty to use the Phone / WhatsApp number above.</small>'+
+      '<label class="field"><span>Uniform payment instructions</span><textarea class="input" id="sf_orderPay" rows="4" maxlength="600" placeholder="An officer will contact you on WhatsApp to confirm the order, payment and collection.">'+esc(s.orderPay||'')+'</textarea><small class="g">Shown with the uniform order form and on the thank-you message. Add bank or DuitNow details here when ready.</small></label><div class="field"><span>WhatsApp officers</span><small class="g">Parents pick one of these to message, for example when uniform ordering is closed. Leave the list empty to use the Phone / WhatsApp number above.</small>'+
         '<div class="contacts" id="sfContacts">'+(s.contacts||[]).map(contactRow).join('')+'</div><div><button class="btn sm" type="button" data-act="wbAddContact">'+ICON.plus+'Add officer</button></div></div>'+
       '<div><button class="btn primary" type="button" data-act="wbSaveSite">Save site details</button></div></form></section>';
   } else {
-    html+='<section class="card"><div class="card-h"><div><h2>Posts</h2><p class="card-s">Upcoming dates appear under “Upcoming events”. Past ones move to “Past events” automatically.</p></div>'+(list.length?'':'<button class="btn" data-act="wbImport">Import the 6 events from the old website</button>')+'</div>'+
+    html+='<section class="card"><div class="card-h"><div><h2>Posts</h2><p class="g card-s">Upcoming dates appear under “Upcoming events”. Past ones move to “Past events” automatically.</p></div>'+(list.length?'':'<button class="btn" data-act="wbImport">Import the 6 events from the old website</button>')+'</div>'+
       (list.length?'<div class="tbl-wrap"><table><thead><tr><th>Post</th><th class="hide-sm">Date</th><th>Status</th><th></th></tr></thead><tbody>'+list.map(function(p){
         var src=postImg(p.thumb), up=(p.endDate||p.date)>=t;
         return '<tr><td><div class="cell-person">'+(src?'<img src="'+esc(src)+'" alt="" width="56" height="40" loading="lazy" style="width:56px;height:40px;object-fit:cover;border-radius:8px;flex:none">':'<span class="av av1" style="border-radius:8px;width:56px">'+ICON.website+'</span>')+'<div><b>'+esc(p.title)+'</b><span>'+esc((KIND_LABEL[p.kind]||'Event')+(p.place?' · '+p.place:''))+'</span></div></div></td>'+
@@ -5071,7 +5075,7 @@ VIEWS.website=function(){
 ACT.wbTab=function(b){WB.tab=b.dataset.v;render();};
 VIEWS.unisetup=function(){
   if(WB.tab!=='payment') WB.tab='uniform';
-  view.innerHTML=head('Uniform setup','The parts, prices, size charts and header on the Uniform page, and how parents pay.',ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'View Uniform page</a>':'')+
+  view.innerHTML=head('Uniform setup',G('The parts, prices, size charts and header on the Uniform page, and how parents pay.'),ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'View Uniform page</a>':'')+
     segHTML('wbTab',[['uniform','Uniform items'],['payment','Payment']],WB.tab)+(WB.tab==='payment'?payPanel():heroPanel()+uniPanel());
 };
 /* ---------- Website: Our team ---------- */
@@ -5079,7 +5083,7 @@ var OLD_TEAM=[['Rev. Matthew Choong','Chaplain','img/team/chaplain.jpg'],['Leona
 function teamList(){return Object.keys(ST.team).map(function(k){return Object.assign({id:k},ST.team[k]);}).sort(function(a,b){return (a.order||0)-(b.order||0)||a.name.localeCompare(b.name);});}
 function teamPanel(){
   var list=teamList();
-  return '<section class="card"><div class="card-h"><div><h2>Our team</h2><p class="card-s">The people shown under "Our team" on the public website, in this order.</p></div><div class="row-btns">'+(list.length?'':'<button class="btn" data-act="tmImport">Import the 7 officers from the website</button>')+'<button class="btn primary" data-act="tmAdd">'+ICON.plus+'Add person</button></div></div>'+
+  return '<section class="card"><div class="card-h"><div><h2>Our team</h2><p class="g card-s">The people shown under "Our team" on the public website, in this order.</p></div><div class="row-btns">'+(list.length?'':'<button class="btn" data-act="tmImport">Import the 7 officers from the website</button>')+'<button class="btn primary" data-act="tmAdd">'+ICON.plus+'Add person</button></div></div>'+
     (list.length?'<div class="tbl-wrap"><table><thead><tr><th>Person</th><th class="hide-sm">Role</th><th></th></tr></thead><tbody data-draglist="team">'+list.map(function(t,i){var src=postImg(t.photo);
       return '<tr data-dragrow data-key="'+esc(t.id)+'"><td><div class="cell-person">'+(src?'<img src="'+esc(src)+'" alt="" width="44" height="54" loading="lazy" style="width:44px;height:54px;object-fit:cover;object-position:center 25%;border-radius:10px;flex:none">':avatar(t.name))+'<div><b>'+esc(t.name)+'</b><span>'+esc(t.role||'')+'</span></div></div></td><td class="hide-sm">'+esc(t.role||'')+'</td>'+
         '<td><div class="acts">'+dragH('team',t.id,t.name)+'<button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="-1" aria-label="Move '+esc(t.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="1" aria-label="Move '+esc(t.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
@@ -5106,7 +5110,7 @@ function teamModal(id){
   function prev(){var src=postImg(photo);return src?'<img src="'+esc(src)+'" alt="" width="120" height="150" style="width:120px;height:150px;object-fit:cover;object-position:center 25%;border-radius:14px">':'<p class="empty" style="padding:14px">No photo. Their initials are shown instead.</p>';}
   openModal({title:id?'Edit '+t.name:'Add person',
     html:'<form class="form"><label class="field"><span>Name</span><input class="input" id="tmN" value="'+esc(t.name||'')+'" maxlength="80"></label><label class="field"><span>Role</span><input class="input" id="tmR" value="'+esc(t.role||'')+'" maxlength="80" placeholder="Lieutenant, Junior OIC…"></label>'+
-      '<div class="field"><span>Photo</span><div id="tmPrev">'+prev()+'</div><div class="row-btns"><input class="input" type="file" id="tmF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-tmrm="1">Remove photo</button></div><small>A portrait photo works best. It is shrunk before saving.</small></div></form>',
+      '<div class="field"><span>Photo</span><div id="tmPrev">'+prev()+'</div><div class="row-btns"><input class="input" type="file" id="tmF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-tmrm="1">Remove photo</button></div><small class="g">A portrait photo works best. It is shrunk before saving.</small></div></form>',
     actions:[{label:'Cancel',value:'no'},{label:id?'Save':'Add person',value:'go',kind:'primary'}],
     onChange:function(e,w){if(e.target.id==='tmF'&&e.target.files[0]){$('#tmPrev',w).innerHTML='<p class="small muted">Preparing photo…</p>';shrinkImage(e.target.files[0],800,0.82).then(function(d){photo=d;$('#tmPrev',w).innerHTML=prev();},function(er){$('#tmPrev',w).innerHTML=prev();toast(er.message);});}},
     onClick:function(e,w){if(e.target.closest('[data-tmrm]')){photo='';$('#tmPrev',w).innerHTML=prev();$('#tmF',w).value='';}},
@@ -5156,7 +5160,7 @@ function proofPicker(m){
   var offs=((ST.site||{}).contacts||[]).filter(function(c){return c&&c.phone;});
   var picked=function(c){return cur.some(function(x){return digits(x.phone)===digits(c.phone);});};
   var other=cur.filter(function(x){return !offs.some(function(c){return digits(c.phone)===digits(x.phone);});})[0]||{};
-  return '<div class="field"><span>Who receives the payment proof?</span><small>Parents get a green <b>Send payment proof</b> button for each person you tick, with the order number and amount filled in. Leave all unticked to use the first WhatsApp officer.</small>'+
+  return '<div class="field"><span>Who receives the payment proof?</span><small class="g">Parents get a green <b>Send payment proof</b> button for each person you tick, with the order number and amount filled in. Leave all unticked to use the first WhatsApp officer.</small>'+
     (offs.length?'<div class="proof-pick">'+offs.map(function(c,i){return '<label class="check"><input type="checkbox" data-proof="'+i+'"'+(picked(c)?' checked':'')+'> <span><b>'+esc(c.name)+'</b>'+(c.role?' · '+esc(c.role):'')+' <span class="muted">'+esc(c.phone)+'</span></span></label>';}).join('')+'</div>'
       :'<p class="small muted">'+(canEdit('web')?'Add officers under <b>Site details → WhatsApp officers</b> to tick them here.':'No WhatsApp officers yet. Ask the Owner, Admin or Website login to add them under Site details.')+'</p>')+
     '<div class="grid2"><input class="input" id="pmPN" maxlength="60" placeholder="Someone else: name…" value="'+esc(other.name||'')+'" aria-label="Other person name"><input class="input" id="pmPP" type="tel" maxlength="30" placeholder="Someone else: WhatsApp number…" value="'+esc(other.phone||'')+'" aria-label="Other person WhatsApp number"></div></div>';
@@ -5174,7 +5178,7 @@ var STEP_DEF={pay:{label:'Step 1 · Pay',title:'Pay {total} by {method}',text:''
 var STEPS_ED=null;
 function stepsCard(){
   var C=(ST.site||{}).orderSteps||{}; if(!STEPS_ED) STEPS_ED=JSON.parse(JSON.stringify(C));
-  return '<section class="card" id="stepsCard"><div><h2>What happens next</h2><p class="card-s">The steps parents see after sending a uniform order. Change the title, text or add a picture to any step. Leave a box empty to use the default shown in grey. You can use <code>{total}</code>, <code>{method}</code>, <code>{ref}</code> (order number), <code>{phone}</code> and <code>{child}</code>; they are filled in for each order.</p></div>'+
+  return '<section class="card" id="stepsCard"><div><h2>What happens next</h2><p class="g card-s">The steps parents see after sending a uniform order. Change the title, text or add a picture to any step. Leave a box empty to use the default shown in grey. You can use <code>{total}</code>, <code>{method}</code>, <code>{ref}</code> (order number), <code>{phone}</code> and <code>{child}</code>; they are filled in for each order.</p></div>'+
     '<div class="steps-ed">'+Object.keys(STEP_DEF).map(function(k){var d=STEP_DEF[k], c=STEPS_ED[k]||{}, src=c.photo?postImg(c.photo):'';
       return '<fieldset class="step-ed"><legend>'+d.label+'</legend>'+
         '<label class="field"><span>Title</span><input class="input" data-step="'+k+'" data-f="title" data-input="stepsIn" maxlength="120" value="'+esc(c.title||'')+'" placeholder="'+esc(d.title)+'"></label>'+
@@ -5206,8 +5210,8 @@ ACT.stepsReset=function(){confirmBox('Use the default wording?','<p>Your own tit
   Store.commit([{path:'config/site',merge:true,data:{orderSteps:{},updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){STEPS_ED=null;toast('Back to the default wording');render();},function(e){toast(e.message);});});};
 function payPanel(){
   var list=payMethods(), saved=Array.isArray((ST.site||{}).payMethods);
-  return stepsCard()+'<section class="card"><div class="card-h"><div><h2>Payment methods</h2><p class="card-s">Parents choose one of these when they send a uniform order. After sending, they see the amount, their order number as the reference, and the QR code or instructions.</p></div><div class="row-btns"><button class="btn primary" data-act="pmAdd">'+ICON.plus+'Add payment method</button></div></div>'+
-    (saved?'':'<p class="small muted">These are the starting methods. Any change you make is saved for the website.</p>')+
+  return stepsCard()+'<section class="card"><div class="card-h"><div><h2>Payment methods</h2><p class="g card-s">Parents choose one of these when they send a uniform order. After sending, they see the amount, their order number as the reference, and the QR code or instructions.</p></div><div class="row-btns"><button class="btn primary" data-act="pmAdd">'+ICON.plus+'Add payment method</button></div></div>'+
+    (saved?'':'<p class="g small muted">These are the starting methods. Any change you make is saved for the website.</p>')+
     (list.length?'<div class="pm-list" data-draglist="pay">'+list.map(function(m,i){var src=postImg(m.qr);
       return '<div class="pm-row" data-dragrow data-key="'+i+'"><div class="pm-thumb">'+(src?'<img src="'+esc(src)+'" alt="" width="900" height="600" loading="lazy">':'<span>'+esc(m.kind==='cash'?'RM':m.kind==='bank'?'BANK':'PAY')+'</span>')+'</div>'+
         '<div class="pm-b"><b>'+esc(m.name)+'</b><span class="small muted">'+esc(PAY_KIND[m.kind]||'Other')+(src?' · QR code':'')+(proofNames(m)?' · proof to '+esc(proofNames(m)):'')+'</span><p class="small">'+esc(m.details||'')+'</p></div>'+
@@ -5232,8 +5236,8 @@ function payModal(i){
   openModal({title:i==null?'Add payment method':'Edit '+m.name,
     html:'<form class="form"><div class="grid2"><label class="field"><span>Type</span><select class="input" id="pmK">'+Object.keys(PAY_KIND).map(function(k){return opt(k,PAY_KIND[k],m.kind);}).join('')+'</select></label>'+
       '<label class="field"><span>Name parents see</span><input class="input" id="pmN" maxlength="60" value="'+esc(m.name||'')+'" placeholder="Touch \'n Go eWallet, Cash…"></label></div>'+
-      '<label class="field"><span>Payment details</span><textarea class="input" id="pmD" rows="4" maxlength="600" placeholder="How to pay, account number, where to send the receipt…">'+esc(m.details||'')+'</textarea><small>Parents also see the amount and their order number, so you do not need to repeat those.</small></label>'+
-      '<div class="field"><span>QR code <i>(optional)</i></span><div id="pmPrev">'+prev()+'</div><div class="row-btns"><input class="input" type="file" id="pmF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-pmrm="1">Remove QR</button></div><small>Upload a clear screenshot of the QR. Crop out anything you do not want parents to see.</small></div>'+
+      '<label class="field"><span>Payment details</span><textarea class="input" id="pmD" rows="4" maxlength="600" placeholder="How to pay, account number, where to send the receipt…">'+esc(m.details||'')+'</textarea><small class="g">Parents also see the amount and their order number, so you do not need to repeat those.</small></label>'+
+      '<div class="field"><span>QR code <i>(optional)</i></span><div id="pmPrev">'+prev()+'</div><div class="row-btns"><input class="input" type="file" id="pmF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-pmrm="1">Remove QR</button></div><small class="g">Upload a clear screenshot of the QR. Crop out anything you do not want parents to see.</small></div>'+
       proofPicker(m)+
       '<label class="check"><input type="checkbox" id="pmS"'+(m.show!==false?' checked':'')+'> Show on the website</label></form>',
     actions:[{label:'Cancel',value:'no'},{label:i==null?'Add':'Save',value:'go',kind:'primary'}],
@@ -5274,7 +5278,7 @@ var HERO_DEFAULT={eyebrow:'Uniform',title:'Order uniform parts',text:'Choose the
 function heroChipRow(c){c=c||{icon:'info',text:''};return '<div class="hero-chip"><select class="input" data-h="icon" aria-label="Tag icon">'+HERO_KINDS.map(function(k){return opt(k[0],k[1],c.icon);}).join('')+'</select><input class="input" data-h="text" maxlength="40" placeholder="Short tag, e.g. Collect on Saturdays" aria-label="Tag text" value="'+esc(c.text||'')+'"><button class="ibtn sm" type="button" data-act="heroRm" aria-label="Remove tag">'+ICON.x+'</button></div>';}
 function heroPanel(){
   var h=(ST.site||{}).uniformHero||HERO_DEFAULT;
-  return '<section class="card"><div class="card-h"><div><h2>Uniform page header</h2><p class="card-s">The navy box at the top of the Uniform page. Change the wording and add or remove the small tags.</p></div>'+(ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'Open the page</a>':'')+'</div>'+
+  return '<section class="card"><div class="card-h"><div><h2>Uniform page header</h2><p class="g card-s">The navy box at the top of the Uniform page. Change the wording and add or remove the small tags.</p></div>'+(ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'Open the page</a>':'')+'</div>'+
     '<form class="form" id="heroForm"><div class="grid2"><label class="field"><span>Small heading</span><input class="input" id="hEy" maxlength="40" value="'+esc(h.eyebrow||'')+'" placeholder="Uniform"></label><label class="field"><span>Title</span><input class="input" id="hTi" maxlength="60" value="'+esc(h.title||'')+'" placeholder="Order uniform parts"></label></div>'+
     '<label class="field"><span>Description</span><textarea class="input" id="hTx" rows="3" maxlength="300" placeholder="Choose the parts for your member…">'+esc(h.text||'')+'</textarea></label>'+
     '<div class="field"><span>Tags</span><div class="hero-chips" id="hChips">'+(h.chips||[]).map(heroChipRow).join('')+'</div><div class="row-btns"><button class="btn sm" type="button" data-act="heroAdd">'+ICON.plus+'Add tag</button></div></div>'+
@@ -5314,9 +5318,9 @@ function postModal(id){
       '<label class="field"><span>Time <small>(optional)</small></span><input class="input" id="pfTm" value="'+esc(p.time||'')+'" maxlength="60" placeholder="2:00 pm – 5:00 pm"></label></div>'+
       '<label class="field"><span>Place <small>(optional)</small></span><input class="input" id="pfP" value="'+esc(p.place||'')+'" maxlength="120"></label>'+
       '<label class="check"><input type="checkbox" id="pfY"'+(p.yearOnly?' checked':'')+'> Show only the year (when the exact date is unknown)</label>'+
-      '<label class="field"><span>Short summary</span><textarea class="input" id="pfS" rows="2" maxlength="240">'+esc(p.summary||'')+'</textarea><small>One or two sentences shown on the card.</small></label>'+
+      '<label class="field"><span>Short summary</span><textarea class="input" id="pfS" rows="2" maxlength="240">'+esc(p.summary||'')+'</textarea><small class="g">One or two sentences shown on the card.</small></label>'+
       '<label class="field"><span>Full description <small>(optional)</small></span><textarea class="input" id="pfB" rows="5" maxlength="4000">'+esc(p.body||'')+'</textarea></label>'+
-      '<div class="field"><span>Cover photo</span><div id="pfPrev">'+preview()+'</div><div class="row-btns"><input class="input" type="file" id="pfF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-rmimg="1">Remove photo</button></div><small>Photos are shrunk in your browser before saving, so they load fast.</small></div>'+
+      '<div class="field"><span>Cover photo</span><div id="pfPrev">'+preview()+'</div><div class="row-btns"><input class="input" type="file" id="pfF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-rmimg="1">Remove photo</button></div><small class="g">Photos are shrunk in your browser before saving, so they load fast.</small></div>'+
       '<label class="check"><input type="checkbox" id="pfPub"'+(p.published?' checked':'')+'> Published (visible on the public website)</label></form>',
     actions:[{label:'Cancel',value:'no'},{label:id?'Save post':'Create post',value:'save',kind:'primary'}],
     onChange:function(e,w){
@@ -5348,7 +5352,7 @@ function eqList(){return Object.keys(ST.enquiries).map(function(k){return Object
 function waLink(phone){var d=String(phone||'').replace(/\D/g,'');if(d.indexOf('0')===0)d='6'+d;return 'https://wa.me/'+d;}
 VIEWS.enquiries=function(){
   var all=eqList(), list=all.filter(function(e){return EQ.f==='all'||(e.status||'new')===EQ.f;}), n=function(s){return all.filter(function(e){return (e.status||'new')===s;}).length;};
-  view.innerHTML=head('Enquiries','Messages from the “Leave your details” form on the public website.')+
+  view.innerHTML=head('Enquiries',G('Messages from the “Leave your details” form on the public website.'))+
     '<div class="kpis">'+kpi('enquiries','New',String(n('new')),'Waiting for a reply',n('new')>0)+kpi('changes','Contacted',String(n('contacted')),'Followed up')+kpi('check','Closed',String(n('closed')),'Joined or not pursuing')+kpi('roster','Total',String(all.length),'All time')+'</div>'+eqEmailCard()+
     (window.Notification&&Notification.permission!=='granted'&&Notification.permission!=='denied'?'<div class="notice">'+ICON.alert+'<div><b>Get an alert on this device</b>Show a pop-up when a new enquiry arrives while Parade HQ is open. <button class="btn sm" data-act="eqAlerts" style="margin-top:8px">Turn on alerts</button></div></div>':'')+
     '<section class="card"><div class="card-h">'+segHTML('eqF',[['all','All'],['new','New'],['contacted','Contacted'],['closed','Closed']],EQ.f)+'</div>'+
@@ -5364,7 +5368,7 @@ function eqEmailCard(){
   var on=!!(ST.site&&ST.site.alertUrl), drive=!!(ST.drive&&ST.drive.url);
   return '<section class="card eq-mail"><div><h2>Email alerts '+(on?'<span class="pill c-P">On</span>':'<span class="pill c-U">Off</span>')+'</h2><p class="card-s">'+
     (on?'Every new enquiry is emailed to you the moment it is sent, from your Google script.':'Get an email the moment someone sends an enquiry on the website. It is sent by your own Google script, so the details stay in your Google account.')+'</p>'+
-    (!drive&&MODE!=='demo'?'<p class="small muted">First connect Google Drive under Uniform orders → Photo storage (it uses the same script).</p>':'')+
+    (!drive&&MODE!=='demo'?'<p class="g small muted">First connect Google Drive under Uniform orders → Photo storage (it uses the same script).</p>':'')+
     (EQMAIL_ERR?'<div class="notice eq-err">'+ICON.alert+'<div><b>The test email did not go out</b>'+esc(EQMAIL_ERR)+'</div></div>':'')+'</div>'+
     '<div class="row-btns">'+(on?'<button class="btn" data-act="eqMailTest">Send a test email</button><button class="btn" data-act="eqMailOff">Turn off</button>':'<button class="btn primary" data-act="eqMailOn"'+(!drive&&MODE!=='demo'?' disabled':'')+'>Turn on email alerts</button>')+'</div></section>';
 }
@@ -5453,7 +5457,7 @@ VIEWS.leave=function(){
   var all=lvList(), c=lvCfg(), ed=canEdit('leave'), n=function(s){return all.filter(function(r){return (r.status||'new')===s;}).length;};
   var sat=lvNextSat(), onSat=all.filter(function(r){return r.status==='approved'&&(r.dates||[]).indexOf(sat)>=0;}).length;
   var right=ed?'<button class="btn" data-act="lvSettings">'+ICON.edit+'Settings</button>':'';
-  view.innerHTML=head('Leave requests','Members and parents apply on the website. Approving marks the member as on Leave for those days.',right)+
+  view.innerHTML=head('Leave requests',G('Members and parents apply on the website. Approving marks the member as on Leave for those days.'),right)+
     '<div class="kpis">'+kpi('leave','New',String(n('new')),'Waiting for an officer',n('new')>0)+kpi('dates','On leave',String(onSat),lvDay(sat)+(sat===today()?' (today)':''))+kpi('check','Approved',String(n('approved')),'All time')+kpi('x','Declined',String(n('declined')),'All time')+'</div>'+
     (ST.leaveErr?'<div class="notice">'+ICON.alert+'<div><b>The database rules need updating</b>Parent leave needs the newest firestore.rules. Paste it into Firebase console → Firestore Database → Rules and press Publish. Until then parents see “Online leave is not open yet”.</div></div>':'')+
     (c.open===false?'<div class="notice">'+ICON.alert+'<div><b>Online leave is closed</b>Parents who open the leave page are asked to WhatsApp an officer instead.'+(ed?' <button class="btn sm" data-act="lvReopenForm" style="margin-top:8px">Open it again</button>':'')+'</div></div>':'')+
@@ -5583,7 +5587,7 @@ function lvMailUrl(){return (ST.payproof&&ST.payproof.url)||(ST.drive&&ST.drive.
 function lvMailCard(){
   if(!canEdit('leave')) return '';
   var on=MODE==='demo'||!!lvMailUrl();
-  return '<section class="card eq-mail lv-mail"><div><h2>Email alerts '+(on?'<span class="pill c-P">On</span>':'<span class="pill c-U">Off</span>')+'</h2><p class="card-s">'+
+  return '<section class="card eq-mail lv-mail"><div><h2>Email alerts '+(on?'<span class="pill c-P">On</span>':'<span class="pill c-U">Off</span>')+'</h2><p class="g card-s">'+
     (on?'Every new leave request is emailed to the company inbox straight away, by your Google script (the same one that emails payment proofs).':'Leave emails use your Google script. First connect Google Drive under Uniform orders → Photo storage (Owner or Admin).')+'</p>'+
     (LVMAIL_ERR?'<div class="notice eq-err">'+ICON.alert+'<div><b>The test email did not go out</b>'+esc(LVMAIL_ERR)+'</div></div>':'')+'</div>'+
     (on?'<div class="row-btns"><button class="btn" data-act="lvMailTest">Send a test email</button></div>':'')+'</section>';
@@ -5597,8 +5601,8 @@ ACT.lvMailTest=function(b){
 ACT.lvSettings=function(){
   var c=lvCfg();
   openModal({title:'Leave form settings',
-    html:'<div class="lv-set"><label class="check"><input type="checkbox" id="lsOpen"'+(c.open!==false?' checked':'')+'><span><b>Parents can apply online</b><small>When off, the leave page asks people to WhatsApp an officer.</small></span></label>'+
-            '<label class="check"><input type="checkbox" id="lsShow"'+(c.show!==false?' checked':'')+'><span><b>Show “Apply for leave” on the website</b><small>Under Joining, and at the bottom of every page. The link works either way.</small></span></label>'+
+    html:'<div class="lv-set"><label class="check"><input type="checkbox" id="lsOpen"'+(c.open!==false?' checked':'')+'><span><b>Parents can apply online</b><small class="g">When off, the leave page asks people to WhatsApp an officer.</small></span></label>'+
+            '<label class="check"><input type="checkbox" id="lsShow"'+(c.show!==false?' checked':'')+'><span><b>Show “Apply for leave” on the website</b><small class="g">Under Joining, and at the bottom of every page. The link works either way.</small></span></label>'+
       '<label class="field"><span>Message on the leave form <i>(optional)</i></span><textarea class="input" id="lsNote" rows="3" maxlength="300" placeholder="For example: For leave longer than a month, please talk to the Captain.">'+esc(c.note||'')+'</textarea></label></div>',
     actions:[{label:'Cancel',value:'close'},{label:'Save',value:'save',kind:'primary'}],
     onAction:function(v,w){
@@ -5650,10 +5654,10 @@ VIEWS.forms=function(){
   var list=formList(), rs=Object.keys(ST.responses||{}).map(function(k){return ST.responses[k];});
   var cnt=function(id){return rs.filter(function(r){return r.formId===id;}).length;};
   var open=list.filter(function(f){return formState(f)==='open';});
-  var html=head('Forms','Sign-up forms for events and camps, like Google Forms. Forms are not shown on the website: share the link, or put it on the Notice board.','<a class="btn" href="#notices">'+ICON.notices+'Notice board</a><button class="btn primary" data-act="fmNew">'+ICON.plus+'New form</button>')+
+  var html=head('Forms',G('Sign-up forms for events and camps, like Google Forms. Forms are not shown on the website: share the link, or put it on the Notice board.'),'<a class="btn" href="#notices">'+ICON.notices+'Notice board</a><button class="btn primary" data-act="fmNew">'+ICON.plus+'New form</button>')+
     '<div class="kpis">'+kpi('forms','Open',String(open.length),'Taking responses now',open.length>0)+kpi('edit','Drafts',String(list.filter(function(f){return formState(f)==='draft';}).length),'Only staff can see these')+kpi('report','Responses',String(rs.length),got.responses?'Across all forms':'Loading…')+'</div>';
-  if(!list.length) html+='<section class="card"><div><h2>Start your first form</h2><p class="card-s">Pick a starting point. You can change every question afterwards.</p></div>'+tplCards()+'</section>';
-  else html+='<section class="card"><div class="card-h"><div><h2>Your forms</h2><p class="card-s">Newest first. Open a form to edit its questions, see responses or share the link.</p></div></div><div class="fm-grid">'+list.map(function(f){
+  if(!list.length) html+='<section class="card"><div><h2>Start your first form</h2><p class="g card-s">Pick a starting point. You can change every question afterwards.</p></div>'+tplCards()+'</section>';
+  else html+='<section class="card"><div class="card-h"><div><h2>Your forms</h2><p class="g card-s">Newest first. Open a form to edit its questions, see responses or share the link.</p></div></div><div class="fm-grid">'+list.map(function(f){
     var st=formState(f), n=cnt(f.id), nn=newResponses().filter(function(k){return allResp()[k].formId===f.id;}).length;
     return '<a class="fm-card" href="#forms/'+encodeURIComponent(f.id)+'">'+(f.cover?'<img class="fm-cv" src="'+esc(f.cover)+'" alt="">':'<span class="fm-cv ph">'+ICON.forms+'</span>')+
       '<span class="fm-cb"><span class="fm-ct"><b>'+esc(f.title||'Untitled form')+(nn?' <span class="tag new">'+nn+' new</span>':'')+'</b><span class="pill '+FS_CLS[st]+'">'+FS_LABEL[st]+'</span></span>'+
@@ -5663,7 +5667,7 @@ VIEWS.forms=function(){
 };
 function tplCards(){return '<div class="fm-tpls">'+Object.keys(FORM_TPL).map(function(k){var t=FORM_TPL[k];return '<button type="button" class="fm-tpl" data-act="fmCreate" data-v="'+k+'"><span class="fm-ti">'+ICON[k==='blank'?'plus':k==='camp'?'flag':k==='feedback'?'star':'forms']+'</span><b>'+esc(t.name)+'</b><span>'+esc(t.sub)+'</span></button>';}).join('')+'</div>';}
 ACT.fmNew=function(){
-  openModal({title:'New form',html:'<p class="small muted">Pick a starting point. You can change every question afterwards.</p>'+tplCards(),actions:[{label:'Cancel',value:'no'}],
+  openModal({title:'New form',html:'<p class="g small muted">Pick a starting point. You can change every question afterwards.</p>'+tplCards(),actions:[{label:'Cancel',value:'no'}],
     onClick:function(e,w){var b=e.target.closest('[data-act=fmCreate]');if(!b)return;e.stopPropagation();$('[data-m=no]',w).click();ACT.fmCreate(b);}});
 };
 ACT.fmCreate=function(b){
@@ -5727,7 +5731,7 @@ ACT.fmPrefill=function(){
     if(q.type==='checks') return '<div class="chips">'+o.map(function(x){return '<label class="check"><input type="checkbox" data-pf="'+q.id+'" value="'+esc(x)+'"> '+esc(x)+'</label>';}).join('')+'</div>';
     if(q.type==='scale'||q.type==='rating'){var a=q.type==='scale'?(q.min==null?1:q.min):1,b=q.max||5,s2='';for(var n=a;n<=b;n++)s2+=opt(n,String(n),'');return '<select class="input" data-pf="'+q.id+'">'+opt('','—','')+s2+'</select>';}
     return '<input class="input" data-pf="'+q.id+'" type="'+({date:'date',time:'time',number:'number',email:'email',phone:'tel'}[q.type]||'text')+'">';};
-  openModal({title:'Pre-filled link',html:'<form class="form"><p class="small muted">Fill in the answers you want ready, then copy the link. People can still change them.</p>'+list.map(function(q){return '<div class="field"><span>'+esc(q.label||'Question')+'</span>'+field(q)+'</div>';}).join('')+'<label class="field"><span>Link</span><input class="input" id="pfLink" readonly></label></form>',
+  openModal({title:'Pre-filled link',html:'<form class="form"><p class="g small muted">Fill in the answers you want ready, then copy the link. People can still change them.</p>'+list.map(function(q){return '<div class="field"><span>'+esc(q.label||'Question')+'</span>'+field(q)+'</div>';}).join('')+'<label class="field"><span>Link</span><input class="input" id="pfLink" readonly></label></form>',
     actions:[{label:'Close',value:'close'},{label:'Copy link',value:'copy',kind:'primary'}],
     onOpen:function(w){var upd=function(){var u=formURL(FM.id);$$('[data-pf]',w).forEach(function(x){if(x.type==='checkbox'&&!x.checked)return;var v=x.value;if(v)u+='&p.'+x.dataset.pf+'='+encodeURIComponent(v);});$('#pfLink',w).value=u;};w.addEventListener('input',upd);w.addEventListener('change',upd);upd();},
     onAction:function(v,w){if(v!=='copy')return;var u=$('#pfLink',w).value;return (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');},function(){$('#pfLink',w).select();toast('Select the link and copy it.');return false;});}});
@@ -5737,7 +5741,7 @@ ACT.fmTab=function(b){if(FM.dirty)fmSave();FM.tab=b.dataset.v;render();window.sc
 /* questions editor */
 function editPanel(fe){
   var c=closeFields(fe.closesAtMs);
-  var html='<div id="fmEditor" class="fm-ed"><section class="card"><div><h2>Form details</h2><p class="card-s">What parents see at the top of the form. Changes save automatically.</p></div>'+
+  var html='<div id="fmEditor" class="fm-ed"><section class="card"><div><h2>Form details</h2><p class="g card-s">What parents see at the top of the form. Changes save automatically.</p></div>'+
     '<div class="fm-cover">'+(fe.cover?'<img src="'+esc(fe.cover)+'" alt="Cover picture">':'<div class="fm-cover-ph">'+ICON.image+'<span>No cover picture</span></div>')+
       '<div class="row-btns"><label class="btn sm">'+ICON.image+(fe.cover?'Change picture':'Add cover picture')+'<input type="file" accept="image/*" id="fmCoverFile" hidden></label>'+(fe.cover?'<button class="btn sm" type="button" data-act="fmCoverRm">Remove picture</button>':'')+'</div></div>'+
     '<label class="field"><span>Form title</span><input class="input" data-fe="title" value="'+esc(fe.title||'')+'" maxlength="120" placeholder="Annual Camp 2027 registration"></label>'+
@@ -5745,11 +5749,11 @@ function editPanel(fe){
     '<div class="grid2"><label class="field"><span>Event date <i>(optional)</i></span><input class="input" type="date" data-fe="eventDate" value="'+esc(fe.eventDate||'')+'"></label>'+
     '<label class="field"><span>Time <i>(optional)</i></span><input class="input" data-fe="eventTime" value="'+esc(fe.eventTime||'')+'" maxlength="80" placeholder="8:00 am to 5:00 pm"></label>'+
     '<label class="field"><span>Place <i>(optional)</i></span><input class="input" data-fe="place" value="'+esc(fe.place||'')+'" maxlength="120" placeholder="Kajang Chinese Methodist Church"></label></div>'+
-    '<div class="field"><span>Stop taking responses on <i>(optional)</i></span><div class="grid2"><input class="input" type="date" data-fe="closeD" value="'+c.d+'" aria-label="Closing date"><input class="input" type="time" data-fe="closeT" value="'+c.t+'" aria-label="Closing time"></div><small>Malaysia time. The form closes by itself at this time. Leave the date empty to close it yourself.</small></div>'+
+    '<div class="field"><span>Stop taking responses on <i>(optional)</i></span><div class="grid2"><input class="input" type="date" data-fe="closeD" value="'+c.d+'" aria-label="Closing date"><input class="input" type="time" data-fe="closeT" value="'+c.t+'" aria-label="Closing time"></div><small class="g">Malaysia time. The form closes by itself at this time. Leave the date empty to close it yourself.</small></div>'+
     '<label class="field"><span>Message after sending <i>(optional)</i></span><textarea class="input" data-fe="thanks" rows="2" maxlength="600" placeholder="Thank you! We have received your response.">'+esc(fe.thanks||'')+'</textarea></label>'+
     '<div class="field"><span>Settings</span><label class="check"><input type="checkbox" data-fe="shuffleQ"'+(fe.shuffleQ?' checked':'')+'> Shuffle question order <i class="muted">(within each section)</i></label>'+
       '<label class="check"><input type="checkbox" data-fe="showSummary"'+(fe.showSummary?' checked':'')+'> After sending, show people a summary of everyone’s answers</label>'+
-      '<small>The summary shows totals for choice, scale, rating and grid questions only, never names or typed answers. It updates when an officer opens the Responses tab.</small></div></section>';
+      '<small class="g">The summary shows totals for choice, scale, rating and grid questions only, never names or typed answers. It updates when an officer opens the Responses tab.</small></div></section>';
   var qs=fe.questions||[], num=0;
   html+='<div class="fm-qs" data-draglist="fmq">'+qs.map(function(q,i){
     var sec=isBlock(q.type); if(!sec) num++;
@@ -5759,11 +5763,11 @@ function editPanel(fe){
       '<div class="acts">'+dragH('fmq',i,q.label||('question '+(i+1)))+'<button class="ibtn sm" type="button" data-act="fmQMove" data-v="-1" aria-label="Move up"'+(i===0?' disabled':'')+'>'+ICON.up+'</button><button class="ibtn sm" type="button" data-act="fmQMove" data-v="1" aria-label="Move down"'+(i===qs.length-1?' disabled':'')+'>'+ICON.down+'</button>'+
       '<button class="ibtn sm" type="button" data-act="fmQCopy" aria-label="Duplicate question">'+ICON.copy+'</button><button class="ibtn sm" type="button" data-act="fmQDel" aria-label="Delete question">'+ICON.x+'</button></div></div>'+
       '<label class="field"><span>'+(q.type==='section'?'Heading':q.type==='text'?'Title':q.type==='image'||q.type==='video'?'Title <i>(optional)</i>':q.type==='agree'?'What they agree to':'Question')+'</span>'+(q.type==='agree'?'<textarea class="input" rows="2" data-qf="label" maxlength="500">'+esc(q.label)+'</textarea>':'<input class="input" data-qf="label" value="'+esc(q.label)+'" maxlength="300" placeholder="'+(sec?'Health':'Question')+'">')+'</label>'+
-      '<label class="field"><span>'+(q.type==='section'?'Text under the heading':q.type==='text'?'Description':q.type==='image'?'Text under the picture':q.type==='video'?'Text under the video':'Hint')+' <i>(optional)</i></span><textarea class="input fm-hint" data-qf="help" rows="'+Math.min(8,Math.max(2,String(q.help||'').split('\n').length+1))+'" maxlength="1500">'+esc(q.help||'')+'</textarea><small>Press Enter for a new line. Put **two stars** around words to make them bold.</small></label>'+fmTypePanel(q)+
+      '<label class="field"><span>'+(q.type==='section'?'Text under the heading':q.type==='text'?'Description':q.type==='image'?'Text under the picture':q.type==='video'?'Text under the video':'Hint')+' <i>(optional)</i></span><textarea class="input fm-hint" data-qf="help" rows="'+Math.min(8,Math.max(2,String(q.help||'').split('\n').length+1))+'" maxlength="1500">'+esc(q.help||'')+'</textarea><small class="g">Press Enter for a new line. Put **two stars** around words to make them bold.</small></label>'+fmTypePanel(q)+
       (hasOpts(q.type)?'<div class="field"><span>Options</span><div class="fm-opts">'+(q.options||[]).map(function(o,j){return '<div class="fm-opt'+(q.branch&&q.type!=='checks'?' fm-br':'')+'"><span class="fm-ob '+q.type+'"></span><input class="input" data-qo="'+j+'" value="'+esc(o)+'" maxlength="200" aria-label="Option '+(j+1)+'">'+
           (q.branch&&q.type!=='checks'?'<select class="input sm fm-goto" data-qg="'+esc(o)+'" aria-label="After choosing '+esc(o)+'">'+fmTargets(((q.goto||{})[o])||'',fmSecOf(q))+'</select>':'')+'<button class="ibtn sm" type="button" data-act="fmORm" data-v="'+j+'" aria-label="Remove option '+(j+1)+'"'+((q.options||[]).length<2?' disabled':'')+'>'+ICON.x+'</button></div>';}).join('')+
         (q.other?'<div class="fm-opt fm-other"><span class="fm-ob '+q.type+'"></span><span class="fm-other-l">Other: <i>people type their own answer</i></span><button class="ibtn sm" type="button" data-act="fmOtherRm" aria-label="Remove Other">'+ICON.x+'</button></div>':'')+
-        '</div><div class="row-btns"><button class="btn sm" type="button" data-act="fmOAdd">'+ICON.plus+'Add option</button>'+(q.other?'':'<button class="btn sm" type="button" data-act="fmOther">'+ICON.plus+'Add “Other”</button>')+(q.type!=='checks'&&!(q.options||[]).some(function(o){return /^yes/i.test(o);})?'<button class="btn sm" type="button" data-act="fmOYes">Make it Yes / No</button>':'')+'</div><small>Tip: press Enter in an option to add the next one.</small></div>':'')+
+        '</div><div class="row-btns"><button class="btn sm" type="button" data-act="fmOAdd">'+ICON.plus+'Add option</button>'+(q.other?'':'<button class="btn sm" type="button" data-act="fmOther">'+ICON.plus+'Add “Other”</button>')+(q.type!=='checks'&&!(q.options||[]).some(function(o){return /^yes/i.test(o);})?'<button class="btn sm" type="button" data-act="fmOYes">Make it Yes / No</button>':'')+'</div><small class="g">Tip: press Enter in an option to add the next one.</small></div>':'')+
       fmExtras(q)+'</section>';
   }).join('')+'</div>';
   html+='<section class="card fm-add"><div><h2>Add a question</h2></div><div class="row-btns">'+
@@ -5797,12 +5801,12 @@ function fmTargets(cur,selfId){
   return o+opt('__submit','Submit form',cur||'');
 }
 function fmTypePanel(q){
-  if(q.type==='section') return '<label class="field fm-after"><span>After this section</span><select class="input" data-qf="after">'+fmTargets(q.after||'',q.id)+'</select><small>Sections show as separate pages with Next and Back buttons.</small></label>';
+  if(q.type==='section') return '<label class="field fm-after"><span>After this section</span><select class="input" data-qf="after">'+fmTargets(q.after||'',q.id)+'</select><small class="g">Sections show as separate pages with Next and Back buttons.</small></label>';
   if(q.type==='file'){var hasDrive=!!(ST.drive&&ST.drive.url)||!!FM.fe.uploadUrl;
     return '<div class="grid2"><label class="field"><span>Allowed files</span><select class="input" data-qf="accept">'+[['images+pdf','Photos or PDF'],['images','Photos only'],['pdf','PDF only'],['docs','Photos, PDF, Word, Excel, PowerPoint']].map(function(o){return opt(o[0],o[1],q.accept||'images+pdf');}).join('')+'</select></label>'+
       '<label class="field"><span>How many files</span><select class="input" data-qf="maxFiles">'+[1,2,3,5,10].map(function(n){return opt(n,n===1?'1 file':'Up to '+n,q.maxFiles||1);}).join('')+'</select></label>'+
       '<label class="field"><span>Largest file</span><select class="input" data-qf="maxMB">'+[1,5,10].map(function(n){return opt(n,n+' MB',q.maxMB||10);}).join('')+'</select></label></div>'+
-      '<small>Files go into your Google Drive, one folder per form. Open it from the Responses tab.</small>'+
+      '<small class="g">Files go into your Google Drive, one folder per form. Open it from the Responses tab.</small>'+
       (hasDrive?'':'<div class="notice">'+ICON.alert+'<div><b>Google Drive is not connected yet</b>'+(canEdit('drive')?'Connect it under Uniform orders → Photo storage, and use the latest drive-photos.gs.':'Ask the Owner to connect it under Uniform orders → Photo storage.')+'</div></div>');}
   var sel=function(f,from,to,cur,lab){var o='';for(var n=from;n<=to;n++)o+=opt(n,String(n),cur);return '<label class="field"><span>'+lab+'</span><select class="input" data-qf="'+f+'">'+o+'</select></label>';};
   if(q.type==='scale') return '<div class="grid2 fm-scale">'+sel('min',0,1,q.min==null?1:q.min,'From')+sel('max',2,10,q.max||5,'To')+
@@ -5903,7 +5907,7 @@ ACT.fmStatus=function(b){
 function respPanel(fe,rs){
   fmPublishSummary(FM.id,fe,rs);
   var hasFiles=answerable(fe).some(function(q){return q.type==='file';});
-  return (hasFiles?'<section class="card fm-files"><div><h2>Uploaded files</h2><p class="card-s">Files people send go into one folder for this form in your Google Drive.</p></div><button class="btn" data-act="fmFolder">'+ICON.arrowur+'Open folder</button></section>':'')+respPanel2(fe,rs);
+  return (hasFiles?'<section class="card fm-files"><div><h2>Uploaded files</h2><p class="g card-s">Files people send go into one folder for this form in your Google Drive.</p></div><button class="btn" data-act="fmFolder">'+ICON.arrowur+'Open folder</button></section>':'')+respPanel2(fe,rs);
 }
 function respPanel2(fe,rs){
   var qs=answerable(fe), nq=nameQ(qs), shown=qs.filter(function(q){return q!==nq&&q.type!=='long';}).slice(0,2);
@@ -5914,7 +5918,7 @@ function respPanel2(fe,rs){
   if(!got.responses) return html+'<p class="empty">Loading responses…</p>';
   if(!rs.length) return html+'<p class="empty">No responses yet. '+(formState(fe)==='open'?'Share the link from the Share tab.':'Set the form to Open, then share the link.')+'</p>';
   var sum=qs.filter(function(q){return hasOpts(q.type)||q.type==='agree'||q.type==='scale'||q.type==='rating'||q.type==='mcgrid'||q.type==='checkgrid';});
-  if(sum.length) html+='<section class="card"><div><h2>Summary</h2><p class="card-s">How people answered. Tap "Show names" to see who chose what.</p></div><div class="fm-sum">'+sum.map(function(q){
+  if(sum.length) html+='<section class="card"><div><h2>Summary</h2><p class="g card-s">How people answered. Tap "Show names" to see who chose what.</p></div><div class="fm-sum">'+sum.map(function(q){
     var rng=function(a,b){var o=[];for(var n=a;n<=b;n++)o.push(String(n));return o;};
     var opts=q.type==='agree'?['Agreed']:q.type==='scale'?rng(q.min==null?1:q.min,q.max||5):q.type==='rating'?rng(1,q.max||5):(q.type==='mcgrid'||q.type==='checkgrid')?[].concat.apply([],(q.rows||[]).map(function(r){return (q.cols||[]).map(function(c){return r+': '+c;});})):(q.options||[]).slice(), counts={}, names={};
     rs.forEach(function(r){var v=(r.answers||{})[q.id];var arr=Array.isArray(v)?v:(v?[v]:[]);arr.forEach(function(x){var who=nq?ansText((r.answers||{})[nq.id]):'Response '+(r.ref||'');if(/^Other: /.test(x)){who+=(who?': ':'')+x.slice(7);x='Other';}if(opts.indexOf(x)<0)opts.push(x);counts[x]=(counts[x]||0)+1;(names[x]=names[x]||[]).push(who);});});
@@ -5922,7 +5926,7 @@ function respPanel2(fe,rs){
     return '<div class="fm-sq"><b>'+esc(q.label)+'</b>'+opts.map(function(o){var n=counts[o]||0;return '<div class="fm-bar"><div class="fm-bar-t"><span>'+esc(o)+'</span><b>'+n+' <i>'+Math.round(n/rs.length*100)+'%</i></b></div><div class="fm-bar-b"><i style="width:'+Math.round(n/max*100)+'%"></i></div>'+(n?'<details><summary>Show names</summary><p>'+esc(names[o].filter(Boolean).join(', '))+'</p></details>':'')+'</div>';}).join('')+'</div>';
   }).join('')+'</div></section>';
   var s=FM.search.toLowerCase(), list=s?rs.filter(function(r){return JSON.stringify(r.answers||{}).toLowerCase().indexOf(s)>=0||String(r.ref||'').toLowerCase().indexOf(s)>=0;}):rs;
-  html+='<section class="card"><div class="card-h"><div><h2>All responses</h2><p class="card-s">Newest first. Open one to see every answer.</p></div><button class="btn" data-act="fmXLSX">'+ICON.dl+'Download Excel</button></div>'+
+  html+='<section class="card"><div class="card-h"><div><h2>All responses</h2><p class="g card-s">Newest first. Open one to see every answer.</p></div><button class="btn" data-act="fmXLSX">'+ICON.dl+'Download Excel</button></div>'+
     '<label class="field" style="max-width:360px"><span class="sr">Search responses</span><input class="input" type="search" data-input="fmSearch" value="'+esc(FM.search)+'" placeholder="Search names, answers…"></label>'+
     '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>'+esc(nq?nq.label:'Response')+'</th>'+shown.map(function(q){return '<th class="hide-sm">'+esc(q.label)+'</th>';}).join('')+'<th class="hide-sm">Sent</th><th></th></tr></thead><tbody>'+
     list.map(function(r){var a=r.answers||{},no=rs.length-rs.indexOf(r),ps=(FM.prevSeen||{})[FM.id],isN=ps!=null?tsISO(r.createdAt)>ps:respIsNew(r);return '<tr'+(isN?' class="fm-new"':'')+'><td>'+no+'</td><td><b>'+esc(nq?ansText(a[nq.id],nq)||'—':(r.ref||'—'))+'</b>'+(isN?' <span class="tag new">New</span>':'')+'</td>'+shown.map(function(q){return '<td class="hide-sm" style="white-space:normal">'+esc(ansText(a[q.id],q))+'</td>';}).join('')+
@@ -5962,12 +5966,12 @@ ACT.fmXLSX=function(){
 function sharePanel(id,fe,st){
   var url=formURL(id), wa='https://wa.me/?text='+encodeURIComponent((fe.title||'Form')+(fe.closesAtMs?'\nPlease fill in by '+msWhen(fe.closesAtMs):'')+'\n'+url);
   return (st!=='open'?'<p class="notice">'+ICON.alert+'<span>This form is <b>'+FS_LABEL[st].toLowerCase()+'</b>, so parents cannot send responses yet. Set it to <b>Open</b> above when it is ready.</span></p>':'')+
-    '<section class="card"><div><h2>Share the link</h2><p class="card-s">Forms do not appear on the website. Send this link on WhatsApp, or put it on the Notice board with a picture.</p></div>'+
+    '<section class="card"><div><h2>Share the link</h2><p class="g card-s">Forms do not appear on the website. Send this link on WhatsApp, or put it on the Notice board with a picture.</p></div>'+
       '<div class="fm-link"><input class="input" readonly value="'+esc(url)+'" aria-label="Form link" onfocus="this.select()"><button class="btn primary" data-act="fmCopy">'+ICON.copy+'Copy link</button></div>'+
       '<div class="row-btns"><button class="btn sm" data-act="fmPrefill">'+ICON.edit+'Get a pre-filled link</button></div>'+
       '<div class="row-btns"><a class="btn wa" href="'+esc(wa)+'" target="_blank" rel="noopener">Share on WhatsApp</a><a class="btn" href="'+esc(url)+'" target="_blank" rel="noopener">'+ICON.arrowur+'Open form</a><button class="btn" data-act="fmToNotice">'+ICON.notices+'Put on the Notice board</button></div></section>'+
-    '<section class="card"><div><h2>QR code</h2><p class="card-s">Print it on a poster or show it at a meeting. Scanning it opens the form.</p></div><div class="fm-qr" id="fmQR"><p class="small muted">Making QR code…</p></div></section>'+
-    '<section class="card"><div><h2>More</h2></div><div class="row-btns"><button class="btn" data-act="fmDup">'+ICON.copy+'Make a copy of this form</button><button class="btn danger" data-act="fmDel">Delete form</button></div><p class="small muted">A copy keeps the questions and starts as a draft with no responses. Handy for the same event next year.</p></section>';
+    '<section class="card"><div><h2>QR code</h2><p class="g card-s">Print it on a poster or show it at a meeting. Scanning it opens the form.</p></div><div class="fm-qr" id="fmQR"><p class="small muted">Making QR code…</p></div></section>'+
+    '<section class="card"><div><h2>More</h2></div><div class="row-btns"><button class="btn" data-act="fmDup">'+ICON.copy+'Make a copy of this form</button><button class="btn danger" data-act="fmDel">Delete form</button></div><p class="g small muted">A copy keeps the questions and starts as a draft with no responses. Handy for the same event next year.</p></section>';
 }
 var qrLoading=null;
 function loadQR(){if(window.qrcode)return Promise.resolve(window.qrcode);if(!qrLoading)qrLoading=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=function(){res(window.qrcode);};s.onerror=function(){qrLoading=null;rej();};document.head.appendChild(s);});return qrLoading;}
@@ -5987,9 +5991,9 @@ var NB_LABEL={live:'Showing',draft:'Hidden',expired:'Expired'}, NB_CLS={live:'c-
 function nbImg(src){return !src?'':(/^(data:|https?:)/.test(src)?src:ROOT+src);}
 VIEWS.notices=function(){
   var list=noticeList(), live=list.filter(function(n){return noticeState(n)==='live';});
-  var html=head('Notice board','Announcements, camps and forms for parents and members. They have their own page, so the main website stays tidy.',(ROOT?'<a class="btn" href="'+ROOT+'notices/" target="_blank" rel="noopener">'+ICON.arrowur+'View notice board</a>':'')+'<button class="btn primary" data-act="nbNew">'+ICON.plus+'New notice</button>')+
+  var html=head('Notice board',G('Announcements, camps and forms for parents and members. They have their own page, so the main website stays tidy.'),(ROOT?'<a class="btn" href="'+ROOT+'notices/" target="_blank" rel="noopener">'+ICON.arrowur+'View notice board</a>':'')+'<button class="btn primary" data-act="nbNew">'+ICON.plus+'New notice</button>')+
     '<div class="kpis">'+kpi('notices','Showing',String(live.length),'On the notice board now',live.length>0)+kpi('edit','Hidden',String(list.filter(function(n){return !n.published;}).length),'Drafts only staff can see')+kpi('pin','Pinned',String(list.filter(function(n){return n.pinned&&noticeState(n)==='live';}).length),'Stay at the top')+'</div>'+
-    '<section class="card"><div class="card-h"><div><h2>Notices</h2><p class="card-s">Pinned first, then newest. A notice disappears by itself after its “Show until” date.</p></div><a class="btn sm" href="#forms">'+ICON.forms+'Forms</a></div>'+
+    '<section class="card"><div class="card-h"><div><h2>Notices</h2><p class="g card-s">Pinned first, then newest. A notice disappears by itself after its “Show until” date.</p></div><a class="btn sm" href="#forms">'+ICON.forms+'Forms</a></div>'+
     (list.length?'<div class="nb-list">'+list.map(function(n){var st=noticeState(n),bs=(n.buttons||[]).filter(function(x){return x&&(x.form||x.url);});
       return '<div class="nb-row">'+(n.image?'<img class="nb-th" src="'+esc(nbImg(n.image))+'" alt="" width="72" height="54">':'<span class="nb-th ph">'+ICON.notices+'</span>')+
         '<div class="nb-b"><div class="nb-t"><b>'+esc(n.title)+'</b>'+(n.pinned?'<span class="tag">Pinned</span>':'')+(n.tag?'<span class="tag grey">'+esc(n.tag)+'</span>':'')+'</div>'+
@@ -6013,10 +6017,10 @@ function noticeModal(id,pre){
       '<label class="field"><span>Title</span><input class="input" id="nbT" value="'+esc(n.title)+'" maxlength="120" placeholder="Annual Camp 2027: registration open"></label>'+
       '<div class="grid2"><label class="field"><span>Type</span><select class="input" id="nbTag">'+NB_TAGS.map(function(t){return opt(t,t,n.tag);}).join('')+'</select></label>'+
       '<label class="field"><span>Posted on</span><input class="input" type="date" id="nbD" value="'+esc(n.date||today())+'"></label></div>'+
-      '<label class="field"><span>Message</span><textarea class="input" id="nbB" rows="6" maxlength="3000" placeholder="Dates, place, what to bring, fees and who to contact.">'+esc(n.body||'')+'</textarea><small>Web links in the message become clickable.</small></label>'+
+      '<label class="field"><span>Message</span><textarea class="input" id="nbB" rows="6" maxlength="3000" placeholder="Dates, place, what to bring, fees and who to contact.">'+esc(n.body||'')+'</textarea><small class="g">Web links in the message become clickable.</small></label>'+
       '<div class="field"><span>Picture <i>(optional)</i></span><div class="nb-img" id="nbImgBox"></div><label class="btn sm" style="align-self:flex-start">'+ICON.image+'Choose picture<input type="file" accept="image/*" id="nbImg" hidden></label></div>'+
       '<div class="field"><span>Buttons <i>(optional, up to 3)</i></span><div id="nbBtns">'+(n.buttons||[]).map(nbBtnRow).join('')+'</div><button class="btn sm" type="button" data-nb="addBtn" style="align-self:flex-start">'+ICON.plus+'Add a button</button></div>'+
-      '<label class="field"><span>Show until <i>(optional)</i></span><input class="input" type="date" id="nbU" value="'+esc(n.until||'')+'"><small>After this date the notice hides by itself. Leave empty to keep it up.</small></label>'+
+      '<label class="field"><span>Show until <i>(optional)</i></span><input class="input" type="date" id="nbU" value="'+esc(n.until||'')+'"><small class="g">After this date the notice hides by itself. Leave empty to keep it up.</small></label>'+
       '<label class="check"><input type="checkbox" id="nbP"'+(n.pinned?' checked':'')+'> Pin to the top</label>'+
       '<label class="check"><input type="checkbox" id="nbPub"'+(n.published!==false?' checked':'')+'> Show on the notice board</label></form>',
     actions:[{label:'Cancel',value:'no'},{label:id?'Save notice':'Post notice',value:'go',kind:'primary'}],
@@ -6054,7 +6058,7 @@ function uiVisible(list){return list.filter(function(t){return UI.sec==='all'||(
 function uiMatch(t,q){return !q||(t.name+' '+(t.sizes||'')+' '+(t.ask||'')+' '+(t.note||'')).toLowerCase().indexOf(q)>=0;}
 function uniPanel(){
   var all=uniList(), list=uiVisible(all), q=UI.q.trim().toLowerCase();
-  return '<section class="card"><div class="card-h"><div><h2>Uniform items</h2><p class="card-s">The parts parents can order on the Uniform page of the website: prices, sizes, size charts, photos and stock.</p></div><div class="row-btns">'+(ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'Open the order page</a>':'')+
+  return '<section class="card"><div class="card-h"><div><h2>Uniform items</h2><p class="g card-s">The parts parents can order on the Uniform page of the website: prices, sizes, size charts, photos and stock.</p></div><div class="row-btns">'+(ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'Open the order page</a>':'')+
     (list.length?'<button class="btn primary" data-act="uiAdd">'+ICON.plus+'Add part</button>':'<button class="btn primary" data-act="uiImport">Load the current price list ('+UNI_DEFAULT.length+' parts)</button>')+'</div></div>'+
     (all.length?'<div class="toolbar">'+segHTML('uiSec',[['all','All'],['pj','Pre-Junior'],['jr','Junior'],['sr','Senior']],UI.sec)+'<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="uiQ" data-input="uiQ" value="'+esc(UI.q)+'" placeholder="Search parts, sizes…" aria-label="Search parts" autocomplete="off"></div></div>'+
       '<div class="tbl-wrap"><table><thead><tr><th>Part</th><th>Price</th><th class="hide-sm">Sizes / details asked</th><th>Stock</th><th></th></tr></thead><tbody data-draglist="uniform">'+list.map(function(t,i){
@@ -6090,8 +6094,8 @@ function uniModal(id){
       '<div class="grid2"><label class="field"><span>Price (MYR)</span><input class="input" id="uiP" type="number" min="0" step="0.01" inputmode="decimal" value="'+(t.price!=null?esc(t.price):'')+'"></label>'+
       '<label class="field"><span>Group</span><select class="input" id="uiG">'+opt('custom','Customised parts',t.group)+opt('general','General parts',t.group)+'</select></label></div>'+
       '<div class="field"><span>Sections</span><div class="row-btns">'+['pj','jr','sr'].map(function(s){return '<label class="check"><input type="checkbox" id="uiS_'+s+'"'+((t.sections||[]).indexOf(s)>=0?' checked':'')+'> '+USEC[s]+'</label>';}).join('')+'</div></div>'+
-      '<label class="field"><span>Sizes to choose from</span><input class="input" id="uiZ" value="'+esc(t.sizes||'')+'" maxlength="200" placeholder="2XS, XS, S, M, L, XL"><small>Separate with commas. Leave empty if there are no fixed sizes.</small></label>'+
-      '<label class="field"><span>Ask parents to type</span><input class="input" id="uiA" value="'+esc(t.ask||'')+'" maxlength="40" placeholder="Shoe size, Name on the tag…"><small>Leave empty if nothing needs typing.</small></label>'+
+      '<label class="field"><span>Sizes to choose from</span><input class="input" id="uiZ" value="'+esc(t.sizes||'')+'" maxlength="200" placeholder="2XS, XS, S, M, L, XL"><small class="g">Separate with commas. Leave empty if there are no fixed sizes.</small></label>'+
+      '<label class="field"><span>Ask parents to type</span><input class="input" id="uiA" value="'+esc(t.ask||'')+'" maxlength="40" placeholder="Shoe size, Name on the tag…"><small class="g">Leave empty if nothing needs typing.</small></label>'+
       '<label class="field"><span>Note under the name <i>(optional)</i></span><input class="input" id="uiNote" value="'+esc(t.note||'')+'" maxlength="120"></label>'+
       '<div class="field"><span>Size chart <i>(optional)</i></span><div id="uiPrev">'+prev()+'</div><div class="row-btns"><input class="input" type="file" id="uiF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-uirm="1">Remove chart</button></div></div>'+
       '<div class="field"><span>Photo <i>(optional)</i></span><div id="uiPh">'+prevP()+'</div><div class="row-btns"><input class="input" type="file" id="uiPF" accept="image/*" style="flex:1"><button type="button" class="btn sm ghost" data-uiprm="1">Remove photo</button></div></div>'+
@@ -6131,7 +6135,7 @@ VIEWS.orders=function(){
   var live=all.filter(function(o){return o.status!=='cancelled';}), value=live.reduce(function(s,o){return s+(+o.total||0);},0);
   var prep={}; all.filter(function(o){var s=o.status||'new';return s==='new'||s==='paid';}).forEach(function(o){(o.items||[]).forEach(function(l){var k=[l.name,lineDesc(l)].join('|');if(!prep[k])prep[k]={name:l.name,desc:lineDesc(l),qty:0};prep[k].qty+=(+l.qty||0);});});
   var prepRows=Object.keys(prep).map(function(k){return prep[k];}).sort(function(a,b){return a.name.localeCompare(b.name)||a.desc.localeCompare(b.desc);});
-  view.innerHTML=head('Uniform orders','Orders sent from the Uniform page of the public website.','<button class="btn" data-act="orXLSX"'+(all.length?'':' disabled')+'>'+ICON.dl+'Download Excel</button>')+
+  view.innerHTML=head('Uniform orders',G('Orders sent from the Uniform page of the public website.'),'<button class="btn" data-act="orXLSX"'+(all.length?'':' disabled')+'>'+ICON.dl+'Download Excel</button>')+
     orderingCard()+
     '<div class="round-pick"><label class="field"><span>Showing orders from</span><select class="input" id="orRoundSel" data-on="orRound">'+ropts.map(function(o){return opt(o[0],o[1],sel);}).join('')+'</select></label></div>'+
     '<div class="kpis">'+kpi('orders','New',String(n('new')),'Waiting to be confirmed',n('new')>0)+kpi('check','Paid',String(n('paid')),'To prepare')+kpi('members','Ready',String(n('ready')),'Waiting for collection')+kpi('report','Order value',rm(value),plural(live.length,'order')+', not counting cancelled')+'</div>'+
@@ -6142,7 +6146,7 @@ VIEWS.orders=function(){
       return '<tr'+(OR.sel[o.id]?' class="is-sel"':'')+'>'+(bulk?'<td class="sel-c"><input type="checkbox" data-on="orSel" data-id="'+esc(o.id)+'" aria-label="Select order '+esc(o.ref||'')+'"'+(OR.sel[o.id]?' checked':'')+'></td>':'')+'<td><b>'+esc(o.ref||'—')+'</b><div class="small muted">'+esc(fmtStamp(tsISO(o.createdAt)))+'</div></td><td><div><b>'+esc(o.childName)+'</b><div class="small muted">'+esc(orSub(o))+'</div></div></td><td class="hide-sm">'+orQty(o)+'</td><td class="num">'+rm(o.total)+'</td>'+
         '<td><span class="pill '+OR_CLS[o.status||'new']+'">'+OR_LABEL[o.status||'new']+'</span>'+orHint(o)+'</td><td><div class="acts"><button class="ibtn sm" data-act="orOpen" data-id="'+esc(o.id)+'" aria-label="Open order '+esc(o.ref||'')+'">'+ICON.eye+'</button></div></td></tr>';
     }).join('')+'</tbody></table></div>':'<p class="empty">'+(OR.f==='all'?(sel==='__all'?'No orders yet. When a parent sends an order from the Uniform page, it appears here.':'No orders in '+roundName(sel)+' yet.'):OR.f==='new'?'No new orders.':'Nothing here.')+(OR.f!=='all'?' <button type="button" class="btn sm" data-act="orF" data-v="all">Show all orders</button>':'')+'</p>')+'</section>'+
-    '<section class="card"><div><h2>Parts to prepare</h2><p class="card-s">Everything in new and paid orders, added up. Use it when ordering from the supplier.</p></div>'+
+    '<section class="card"><div><h2>Parts to prepare</h2><p class="g card-s">Everything in new and paid orders, added up. Use it when ordering from the supplier.</p></div>'+
     (prepRows.length?'<div class="tbl-wrap"><table><thead><tr><th>Part</th><th>Size / details</th><th class="n">Qty</th></tr></thead><tbody>'+prepRows.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.desc||'—')+'</td><td class="n num">'+r.qty+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="empty">Nothing to prepare.</p>')+'</section>'+driveCard()+roundsCard();
 };
 /* ---------- Uniform ordering rounds ---------- */
@@ -6156,7 +6160,7 @@ function roundOrders(){var sel=curRound();return orList().filter(function(o){ret
 function msWhen(ms){return ms?fmtStamp(new Date(ms).toISOString()):'';}
 function roundLog(id,entry,extra){var r=(ST.rounds||{})[id];if(!r)return null;var log=(r.log||[]).slice();log.push(Object.assign({at:new Date().toISOString(),by:ME.name},entry));return {path:'uniformRounds/'+id,merge:true,data:Object.assign({log:log},extra||{})};}
 function closeAtFields(ms){var d='',t='23:59';if(ms){var o={};new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).forEach(function(p){o[p.type]=p.value;});d=o.year+'-'+o.month+'-'+o.day;t=o.hour+':'+o.minute;}
-  return '<div class="field"><span>Close automatically <i>(optional)</i></span><div class="grid2"><input class="input" type="date" id="ucD" value="'+d+'" aria-label="Closing date"><input class="input" type="time" id="ucT" value="'+t+'" aria-label="Closing time"></div><small>Malaysia time. Leave the date empty to keep ordering open until you close it.</small></div>';}
+  return '<div class="field"><span>Close automatically <i>(optional)</i></span><div class="grid2"><input class="input" type="date" id="ucD" value="'+d+'" aria-label="Closing date"><input class="input" type="time" id="ucT" value="'+t+'" aria-label="Closing time"></div><small class="g">Malaysia time. Leave the date empty to keep ordering open until you close it.</small></div>';}
 function readCloseAt(w){var d=$('#ucD',w).value,t=$('#ucT',w).value||'23:59';if(!d)return 0;var ms=Date.parse(d+'T'+t+':00+08:00');if(!(ms>Date.now()))throw new Error('Choose a closing date and time in the future.');return ms;}
 function orderingCard(){
   var c=uniCfg(), on=uniOpenNow(c), can=canEdit('unisetup');
@@ -6170,7 +6174,7 @@ function orderingCard(){
 function roundsCard(){
   var rs=roundList(), all=orList();
   if(!rs.length) return '';
-  return '<section class="card"><div><h2>Round history</h2><p class="card-s">Every time ordering was opened or closed, by whom and why. Orders from different rounds never mix.</p></div><div class="rounds">'+rs.map(function(r){
+  return '<section class="card"><div><h2>Round history</h2><p class="g card-s">Every time ordering was opened or closed, by whom and why. Orders from different rounds never mix.</p></div><div class="rounds">'+rs.map(function(r){
     var n=all.filter(function(o){return o.round===r.id;}).length, cur=r.id===uniCfg().roundId;
     return '<div class="round"><div class="round-h"><div><b>'+esc(r.name)+'</b>'+(cur?'<span class="tag">Current</span>':'')+'<div class="small muted">Opened '+esc(fmtStamp(r.openedAt))+(r.closedAt?' · closed '+esc(fmtStamp(r.closedAt)):'')+' · '+plural(n,'order')+'</div></div><button class="btn sm" data-act="orRoundGo" data-v="'+esc(r.id)+'">View orders</button></div>'+
       '<ol class="round-log">'+(r.log||[]).slice().reverse().map(function(e){return '<li><b>'+esc(e.action)+'</b> · '+esc(fmtStamp(e.at))+' · '+esc(e.by||'')+(e.note?'<p>'+esc(e.note)+'</p>':'')+'</li>';}).join('')+'</ol></div>';}).join('')+'</div></section>';
@@ -6180,7 +6184,7 @@ ACT.orRoundGo=function(b){OR.round=b.dataset.v;render();window.scrollTo(0,0);};
 ACT.uniClose=function(){
   var c=uniCfg();
   openModal({title:'Close uniform orders',
-    html:'<form class="form"><label class="field"><span>Message for parents</span><textarea class="input" id="ucM" rows="4" maxlength="500" placeholder="Orders for this round are closed. The next round opens in January."></textarea><small>Shown on the Uniform page instead of the order form, and kept in the round history.</small></label></form>',
+    html:'<form class="form"><label class="field"><span>Message for parents</span><textarea class="input" id="ucM" rows="4" maxlength="500" placeholder="Orders for this round are closed. The next round opens in January."></textarea><small class="g">Shown on the Uniform page instead of the order form, and kept in the round history.</small></label></form>',
     actions:[{label:'Cancel',value:'no'},{label:'Close orders',value:'go',kind:'danger'}],
     onAction:function(v,w){
       if(v!=='go') return;
@@ -6193,8 +6197,8 @@ ACT.uniClose=function(){
 function roundModal(isNew){
   var c=uniCfg(), n=roundList().length+1, mon=Array.from({length:12},function(_,i){return new Intl.DateTimeFormat('en-US',{month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2000,i,1)));})[+today().slice(5,7)-1];
   openModal({title:isNew?'Open a new round':'Reopen '+(c.roundName||'this round'),
-    html:'<form class="form">'+(isNew?'<label class="field"><span>Round name</span><input class="input" id="ucN" maxlength="60" value="'+esc('Round '+n+' · '+mon+' '+today().slice(0,4))+'"><small>A new round starts with an empty order list. Earlier rounds stay saved.'+(uniOpenNow(c)&&!c.legacy?' The current round ('+esc(c.roundName)+') is closed at the same time.':'')+'</small></label>':'<p class="small muted">Parents can order again, and new orders join the same round as before.</p>')+
-      '<label class="field"><span>Message on the Uniform page <i>(optional)</i></span><textarea class="input" id="ucM" rows="3" maxlength="500" placeholder="Orders are open for new members. Collection on Saturday 10 January.">'+(isNew?'':esc(''))+'</textarea><small>Also kept in the round history.</small></label>'+closeAtFields(isNew||!(c.closesAtMs>Date.now())?0:c.closesAtMs)+'</form>',
+    html:'<form class="form">'+(isNew?'<label class="field"><span>Round name</span><input class="input" id="ucN" maxlength="60" value="'+esc('Round '+n+' · '+mon+' '+today().slice(0,4))+'"><small class="g">A new round starts with an empty order list. Earlier rounds stay saved.'+(uniOpenNow(c)&&!c.legacy?' The current round ('+esc(c.roundName)+') is closed at the same time.':'')+'</small></label>':'<p class="g small muted">Parents can order again, and new orders join the same round as before.</p>')+
+      '<label class="field"><span>Message on the Uniform page <i>(optional)</i></span><textarea class="input" id="ucM" rows="3" maxlength="500" placeholder="Orders are open for new members. Collection on Saturday 10 January.">'+(isNew?'':esc(''))+'</textarea><small class="g">Also kept in the round history.</small></label>'+closeAtFields(isNew||!(c.closesAtMs>Date.now())?0:c.closesAtMs)+'</form>',
     actions:[{label:'Cancel',value:'no'},{label:isNew?'Open round':'Reopen',value:'go',kind:'primary'}],
     onAction:function(v,w){
       if(v!=='go') return;
@@ -6448,14 +6452,14 @@ function payCard(id,o){
   var list=photoList(o,'pay'), ch=o.payChecked&&o.payChecked.by?o.payChecked:null, cash=/cash/i.test(o.payMethod||'');
   return '<section class="card od-photos" id="odPay"><div class="od-status-h"><div><h2>Payment proof</h2><p class="card-s">'+(cash?'Paid in cash. Take a photo of the receipt you gave, if any.':'Add the receipt or transfer screenshot the parent sent'+(o.payMethod?' ('+esc(o.payMethod)+')':'')+'.')+' Check it shows '+rm(o.total)+'.</p></div>'+
       (list.length?(ch?'<span class="pill c-P">Checked</span>':'<span class="pill c-L">'+(list.some(function(r){return r&&r.parent;})?'From parent · not checked':'Not checked')+'</span>'):'<span class="pill c-U">No proof yet</span>')+'</div>'+
-    (list.some(function(r){return r&&r.parent;})&&(o.status||'new')==='new'?'<p class="small" style="margin:0 0 10px">The parent uploaded a payment proof. Check the amount and name on it, then press <b>Yes, it matches</b> below to mark the order Paid. It stays New until someone does.</p>':'')+
+    (list.some(function(r){return r&&r.parent;})&&(o.status||'new')==='new'?'<p class="g small" style="margin:0 0 10px">The parent uploaded a payment proof. Check the amount and name on it, then press <b>Yes, it matches</b> below to mark the order Paid. It stays New until someone does.</p>':'')+
     photoGrid(id,'pay')+
     (list.length?'<div class="od-verify">'+(ch?'<p><b>Checked by '+esc(ch.by)+'</b> on '+esc(fmtStamp(ch.at))+'. The amount matches '+rm(o.total)+'.</p><button type="button" class="btn sm ghost" data-act="payCheck" data-id="'+esc(id)+'" data-v="0">Undo</button>'
       :'<p>Checked the amount and name on the proof?</p><button type="button" class="btn sm primary" data-act="payCheck" data-id="'+esc(id)+'" data-v="1">'+ICON.check+'Yes, it matches '+rm(o.total)+'</button>')+'</div>':'')+'</section>';
 }
 function collectCard(id,o){
   var items=o.items||[], pm=pickedMap(o), n=items.filter(function(_,i){return pm[i];}).length, all=items.length>0&&n===items.length, st=o.status||'new';
-  return '<section class="card od-photos" id="odCollect"><div class="od-status-h"><div><h2>Collection</h2><p class="card-s">Tick each part as the parent receives it, then add a handover photo as proof.</p></div><span class="pill '+(all?'c-P':'c-L')+'">'+n+' of '+items.length+' handed over</span></div>'+
+  return '<section class="card od-photos" id="odCollect"><div class="od-status-h"><div><h2>Collection</h2><p class="g card-s">Tick each part as the parent receives it, then add a handover photo as proof.</p></div><span class="pill '+(all?'c-P':'c-L')+'">'+n+' of '+items.length+' handed over</span></div>'+
     '<div class="pk-bar" role="progressbar" aria-label="Parts handed over" aria-valuemin="0" aria-valuemax="'+items.length+'" aria-valuenow="'+n+'"><span style="width:'+(items.length?Math.round(n/items.length*100):0)+'%"></span></div>'+
     '<ul class="pk-list">'+items.map(function(l,i){var d=lineDesc(l),p=pm[i];
       return '<li class="pk-row'+(p?' done':'')+'"><label><input type="checkbox" data-on="pkTick" data-id="'+esc(id)+'" data-i="'+i+'"'+(p?' checked':'')+'><span class="pk-name"><b>'+esc(l.qty)+' × '+esc(l.name)+'</b>'+(d?'<span>'+esc(d)+'</span>':'')+'</span></label>'+
@@ -6865,9 +6869,9 @@ VIEWS.staff=function(){
   if(!on&&STF.tab==='roles') STF.tab='people';
   if(on&&STF.tab==='duties') STF.tab='people';
   var nAct=list.filter(function(s){return s.active!==false;}).length;
-  var html=head('Staff',own?(on?'Logins, roles and what each role can do.':'Issue logins, set duties and manage access.'):'The staff board. Only the Owner can issue logins or change roles.',
+  var html=head('Staff',own?(on?'Logins, roles and what each role can do.':'Issue logins, set duties and manage access.'):'',
     own?'<button class="btn primary" type="button" data-act="stNew">'+ICON.userplus+'New login</button>':'');
-  if(own&&!on) html+='<section class="st-callout"><span class="ic-tile" aria-hidden="true">'+ICON.shield+'</span><div class="grow"><h2>New: roles, like Discord</h2><p class="card-s">Make your own roles (for example “Notice Editors” or “Committee”), choose See or Change for each area, and give a login as many roles as you like. Setting up keeps everyone’s access exactly as it is now.</p></div><button class="btn primary" type="button" data-act="rlSetup">Set up roles</button></section>';
+  if(own&&!on) html+='<section class="st-callout"><span class="ic-tile" aria-hidden="true">'+ICON.shield+'</span><div class="grow"><h2>New: roles, like Discord</h2><p class="g card-s">Make your own roles (for example “Notice Editors” or “Committee”), choose See or Change for each area, and give a login as many roles as you like. Setting up keeps everyone’s access exactly as it is now.</p></div><button class="btn primary" type="button" data-act="rlSetup">Set up roles</button></section>';
   html+=stStats(list,on);
   html+=segHTML('stTab',on?[['people','Logins · '+list.length],['roles','Roles · '+Object.keys(ST.roles).length]]:[['people','Logins · '+list.length],['duties','Duties · '+DUTY_ORDER.length]],STF.tab);
   if(on&&STF.tab==='roles'){view.innerHTML=html+rolesPanel(own);return;}
@@ -7236,7 +7240,7 @@ function actWeek(all){
 function orderHistory(id,o){
   if(!logOn()||!ST.activity) return '';
   var rows=[]; actList().forEach(function(e){(e.items||[]).forEach(function(it){if(it.p==='orders/'+id||(!it.p&&o.ref&&String(it.what||'').indexOf('Order '+o.ref)===0))rows.push({e:e,it:it});});});
-  return '<section class="card od-hist"><div><h2>History</h2><p class="card-s">Every change officers made to this order. Parents’ uploads show under Payment proof.</p></div>'+
+  return '<section class="card od-hist"><div><h2>History</h2><p class="g card-s">Every change officers made to this order. Parents’ uploads show under Payment proof.</p></div>'+
     (rows.length?'<ol class="act-list">'+rows.slice(0,30).map(function(r){var e=r.e;return '<li class="act-row">'+avatar(e.byName)+'<div class="act-main"><p class="act-who"><b>'+esc(e.byName)+'</b><time datetime="'+esc(e.when)+'">'+esc(e.when?fmtStamp(e.when):'')+'</time></p>'+actItem(r.it).replace(/<a class="act-open"[\s\S]*?<\/a>/,'')+'</div></li>';}).join('')+'</ol>'
       :'<p class="empty">No changes recorded for this order yet.</p>')+'</section>';
 }
@@ -7245,7 +7249,7 @@ VIEWS.activity=function(){
   var people={}; all.forEach(function(e){people[e.by]=e.byName;});
   actRangeLoad();
   var list=actFilter(all);
-  var html=head('Activity','Every change made in Parade HQ: who made it, when, and what changed. Attendance marks are under Changes.',logOn()&&all.length?'<button class="btn" data-act="actXLSX">'+ICON.dl+'Download Excel</button>':'');
+  var html=head('Activity',G('Every change made in Parade HQ: who made it, when, and what changed. Attendance marks are under Changes.'),logOn()&&all.length?'<button class="btn" data-act="actXLSX">'+ICON.dl+'Download Excel</button>':'');
   if(!logOn()){
     view.innerHTML=html+'<section class="card deep"><div><h2>Turn on the activity log</h2><p class="card-s">'+(isOwner()?'First publish the latest firestore.rules in the Firebase console (Firestore Database → Rules), then turn it on. From then on, every change is recorded. Changes made before that were not recorded.':'The Owner has not turned on the activity log yet.')+'</p></div>'+(isOwner()?'<div><button class="btn primary" data-act="actOn">Turn on activity log</button></div>':'')+'</section>';
     return;
@@ -7385,7 +7389,7 @@ function bkAge(){var t=(ST.org||{}).lastBackupAt;return t?Math.floor((Date.now()
 function bkReminder(){
   if(!isOwner()) return '';
   var d=bkAge(); if(d!=null&&d<BK_EVERY) return '';
-  return '<section class="card bk-remind"><div><h2>'+ICON.alert+(d==null?'No backup yet':'Last backup was '+plural(d,'day')+' ago')+'</h2><p class="card-s">Save a copy of every record (attendance, roster, Members Data, orders, forms and more) in your Google Drive. It takes a few seconds.</p></div><button class="btn primary" data-act="bkRun">'+ICON.dl+'Back up to Google Drive</button></section>';
+  return '<section class="card bk-remind"><div><h2>'+ICON.alert+(d==null?'No backup yet':'Last backup was '+plural(d,'day')+' ago')+'</h2><p class="g card-s">Save a copy of every record (attendance, roster, Members Data, orders, forms and more) in your Google Drive. It takes a few seconds.</p></div><button class="btn primary" data-act="bkRun">'+ICON.dl+'Back up to Google Drive</button></section>';
 }
 function bkB64(buf){var u=new Uint8Array(buf),s='',k=0x8000;for(var i=0;i<u.length;i+=k)s+=String.fromCharCode.apply(null,u.subarray(i,i+k));return btoa(s);}
 function bkErr(e){var m=String(e&&e.message||e||'');return /Unknown request/.test(m)?'Your Google script is still the old version. Paste the latest drive-photos.gs, Save, then Deploy → Manage deployments → pencil (Edit) → New version → Deploy.':m;}
@@ -7395,7 +7399,7 @@ ACT.bkRun=function(){
   var res=null, drive=MODE==='firebase'&&!!(ST.drive&&ST.drive.url);
   openModal({title:'Full backup',keepActions:true,
     html:'<div class="bk"><p>Parade HQ reads every record and saves two files '+(drive||MODE==='demo'?'in your Google Drive, in the folder <b>5th Kajang BB · Backups</b>':'')+':</p><ul class="bk-list"><li><b>Excel</b>: one sheet per part (roster, attendance marks, Members Data, orders, forms…), to open and read.</li><li><b>Restore file (.json)</b>: everything exactly as stored, for putting records back if ever needed.</li></ul>'+
-      (drive||MODE==='demo'?'<p class="small muted">Nothing is saved on this computer. The folder is private to your Google account. Photos are already in your Google Drive, so they are not inside.</p>':'<div class="notice">'+ICON.alert+'<div><b>Google Drive is not connected</b>Connect it under Uniform orders → Photo storage to save backups there. Until then the files download to this computer.</div></div>')+
+      (drive||MODE==='demo'?'<p class="g small muted">Nothing is saved on this computer. The folder is private to your Google account. Photos are already in your Google Drive, so they are not inside.</p>':'<div class="notice">'+ICON.alert+'<div><b>Google Drive is not connected</b>Connect it under Uniform orders → Photo storage to save backups there. Until then the files download to this computer.</div></div>')+
       '<p class="bk-st" id="bkSt" aria-live="polite"></p></div>',
     actions:[{label:'Close',value:'close'},{label:drive||MODE==='demo'?'Back up to Google Drive':'Make backup',value:'go',kind:'primary'}],
     onAction:function(v,w){
@@ -7432,11 +7436,11 @@ function openSettings(){
   var html='<div class="field"><span>Theme</span><div class="seg">'+[['system','Match device'],['light','Light'],['dark','Dark']].map(function(o){return '<button type="button" data-theme-opt="'+o[0]+'" aria-pressed="'+(t===o[0])+'">'+o[1]+'</button>';}).join('')+'</div></div>'+
     (isOwner()?'<div class="field"><span>Colour (Owner only)</span><div class="swatches">'+ACCENTS.map(function(o){return '<button type="button" class="swatch" data-accent-opt="'+o[0]+'" aria-pressed="'+(a===o[0])+'" style="--sw:'+o[2]+'"><i></i>'+o[1]+'</button>';}).join('')+
       '<label class="swatch swatch-custom'+(a==='custom'?' on':'')+'" style="--sw:'+esc(ls('bb-accent-custom')||'#0f766e')+'"><i></i>Custom…<input type="color" id="accCustom" value="'+esc(ls('bb-accent-custom')||'#0f766e')+'" aria-label="Choose your own colour"></label>'+
-      '</div><small>Pick any colour with <b>Custom…</b>; very light colours are darkened a little so text stays readable. Everyone else always sees navy. Theme and colour are saved on this device only.</small></div>':'<p class="small muted">Theme is saved on this device only.</p>')+
+      '</div><small class="g">Pick any colour with <b>Custom…</b>; very light colours are darkened a little so text stays readable. Everyone else always sees navy. Theme and colour are saved on this device only.</small></div>':'<p class="g small muted">Theme is saved on this device only.</p>')+
     '<p class="small">Signed in as <b>'+esc(ME.name)+'</b> · '+esc(dutyLine())+'</p><a class="btn sm site-back" style="width:auto;justify-content:flex-start;margin:0" href="'+esc(ROOT||'../')+'">'+ICON.left+'Back to the website</a>';
   var iw=installWay();
-  html+='<div class="field"><span>Use as an app</span>'+(iw==='done'?'<small>You are using Parade HQ as an app. It opens from its own icon and keeps working when the signal is weak.</small>':
-    '<div class="row-btns"><button type="button" class="btn sm" data-m="install">'+ICON.install+'Install Parade HQ</button></div><small>Puts Parade HQ on your home screen. It opens like an app and keeps working when the signal is weak.</small>')+'</div>';
+  html+='<div class="field"><span>Use as an app</span>'+(iw==='done'?'<small class="g">You are using Parade HQ as an app. It opens from its own icon and keeps working when the signal is weak.</small>':
+    '<div class="row-btns"><button type="button" class="btn sm" data-m="install">'+ICON.install+'Install Parade HQ</button></div><small class="g">Puts Parade HQ on your home screen. It opens like an app and keeps working when the signal is weak.</small>')+'</div>';
   if(isOwner()) html+='<form class="form"><label class="field"><span>Organisation name</span><input class="input" id="soName" value="'+esc(org.orgName||'')+'" maxlength="120"></label><div class="grid2"><label class="field"><span>Short code</span><input class="input" id="soCode" value="'+esc(org.code||'5THKJBB')+'" maxlength="20"></label><label class="field"><span>Established</span><input class="input" id="soEst" value="'+esc(org.est||'2020')+'" maxlength="4" inputmode="numeric"></label></div></form>';
   if(isOwner()){var ba=bkAge();html+='<div class="field"><span>Backup</span><div class="row-btns"><button type="button" class="btn sm" data-m="backup">'+ICON.dl+'Back up to Google Drive</button>'+((ST.org||{}).lastBackupFolder?'<a class="btn sm ghost" href="'+esc(ST.org.lastBackupFolder)+'" target="_blank" rel="noopener">'+ICON.arrowur+'Open Backups folder</a>':'')+'</div><small>'+(ba==null?'No backup yet.':'Last backup '+(ba===0?'today':plural(ba,'day')+' ago')+' by '+esc((ST.org||{}).lastBackupBy||'')+'.')+' Saved in your Google Drive, in “5th Kajang BB · Backups”.</small></div>';}
   if(MODE==='firebase'&&isOwner()) html+='<details><summary class="btn sm ghost">Change my password</summary><div class="form" style="margin-top:10px"><label class="field"><span>Current password</span><input class="input" type="password" id="pwCur" autocomplete="current-password"></label><label class="field"><span>New password</span><input class="input" type="password" id="pwNew" autocomplete="new-password"></label><button type="button" class="btn" data-pw="1">Change password</button></div></details>';
