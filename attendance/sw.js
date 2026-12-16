@@ -5,7 +5,7 @@
    own copy of the data on the phone (see Fire.init in app.html).
    build.js fills in the version and the list of files, and writes attendance/sw.js. */
 'use strict';
-const CACHE = 'parade-hq-7e99d9497d';
+const CACHE = 'parade-hq-fa9f553f28';
 const PRECACHE = [
   "./",
   "../bb-crest.png",
