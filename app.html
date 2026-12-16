@@ -1661,6 +1661,28 @@ body.dragging,body.dragging *{-webkit-user-select:none;user-select:none;cursor:g
   .board .roster .row:first-child{border-top:0}
 }
 @media (max-width:440px){.board-h{margin:0 -16px;padding:12px 16px 10px}.bulk-btns .btn svg{display:none}.bulk-btns .btn{padding:0 8px}}
+
+/* ---------- Member profiles and Command on phones ---------- */
+@media (max-width:640px){
+  /* profiles list: the year under each % is the same for everyone, so phones leave it out and the name gets the room */
+  .pf-rt small{display:none}
+  .pf-pc{gap:10px;padding:10px 10px 10px 12px}
+  /* Command: the duty line stops at three lines; Open takes you to the full roster */
+  .dy-strip{align-items:flex-start}
+  .dy-strip span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .dy-strip em{align-self:center}
+  /* Command: each to-do is a full-width line with its action on the right */
+  .attn{flex-direction:column;align-items:stretch;gap:6px}
+  .attn-i{border-radius:var(--r-sm);justify-content:flex-start}
+  .attn-i span{flex:1;min-width:0}
+}
+@media (max-width:560px){
+  /* a profile's Members Data: two fields to a line (an earlier rule was overridden, giving one per line) */
+  .pf-mdgs .pf-mdg .mdv-dl{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+  .pf-card .mdv-dl{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+  /* empty boxes inside a profile are small notes, not big panels */
+  .pf-card .empty{padding:12px 14px;font-size:.88rem;text-align:left;border-radius:var(--r-sm)}
+}
 [data-dragrow].is-drag{position:relative;z-index:var(--z-float);background:var(--surface);box-shadow:var(--shadow-md),0 0 0 2px var(--accent-text);border-radius:var(--r-sm);opacity:.97;transition:none}
 tr[data-dragrow].is-drag{box-shadow:none;outline:2px solid var(--accent-text);outline-offset:-2px}
 tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
