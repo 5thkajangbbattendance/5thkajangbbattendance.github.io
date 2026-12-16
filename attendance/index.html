@@ -234,14 +234,14 @@ textarea.input{min-height:84px}
 .contacts{display:flex;flex-direction:column;gap:8px}
 .contact-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}
 @media (max-width:640px){.contact-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.contact-row [data-c=name]{grid-column:1 / -1}}
-.pm-list{display:flex;flex-direction:column;gap:10px}
-.pm-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}
+.pay-list{display:flex;flex-direction:column;gap:10px}
+.pay-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px}
 .pm-thumb{width:72px;height:72px;border-radius:12px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:.8rem}
 .pm-thumb img{width:100%;height:100%;object-fit:contain;background:#fff}
 .pm-b{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pm-b p{margin:4px 0 0;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pm-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-@media (max-width:640px){.pm-row{grid-template-columns:56px minmax(0,1fr)}.pm-thumb{width:56px;height:56px}.pm-side{grid-column:1 / -1;flex-direction:row;justify-content:space-between;align-items:center}}
+@media (max-width:640px){.pay-row{grid-template-columns:56px minmax(0,1fr);gap:10px 12px}.pm-thumb{width:56px;height:56px}.pm-side{grid-column:1 / -1;flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--line)}}
 .proof-pick{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:6px 0 8px}
 .hero-chips{display:flex;flex-direction:column;gap:8px}
 .hero-chip{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) auto;gap:8px;align-items:center}
@@ -1568,6 +1568,75 @@ body.dragging,body.dragging *{-webkit-user-select:none;user-select:none;cursor:g
 .ui-sw input:checked::after{transform:translateX(18px)}
 .ui-sw input:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.r-byl{display:none}
+/* ---------- phones: wide tables become tidy cards (Report, Changes, Website posts and team) ---------- */
+@media (max-width:640px){
+  .stk-wrap{overflow:visible;margin:0}
+  table.stk{display:block}
+  table.stk thead{display:none}
+  table.stk tbody{display:block}
+  table.stk tr{display:grid;column-gap:12px;row-gap:6px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  table.stk tbody tr:first-child{border-top:0}
+  table.stk td,table.stk tbody tr + tr td{display:block;padding:0;border:0;white-space:normal;min-width:0;background:none}
+  table.stk tbody tr:hover td{background:none}
+  table.stk td.hide-sm{display:none}
+  table.stk td:first-child,table.stk td:last-child{padding:0}
+  /* Report: one card per section, its numbers in a 4-across grid */
+  table.stk-sum tr{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px;margin-top:8px;border:1px solid var(--line);border-radius:var(--r-sm)}
+  table.stk-sum tbody tr:first-child{border-top:1px solid var(--line)}
+  table.stk-sum tr.total{background:var(--surface-2);border-color:var(--line-strong)}
+  table.stk-sum tr.total td{border-top:0!important}
+  table.stk-sum tr.sub td:first-child{padding-left:0;color:var(--ink)}
+  table.stk-sum td.s-nm{grid-column:1 / 3;font-weight:700;font-size:1rem;color:var(--ink)}
+  table.stk-sum td.s-str{grid-column:3 / 5;grid-row:1;text-align:right;font-size:1rem;white-space:nowrap}
+  table.stk-sum td.s-str.s-str::before{display:none}
+  table.stk-sum td.s-str::after{content:" strength";font-size:.72rem;font-weight:600;color:var(--muted)}
+  table.stk-sum td[data-l]{text-align:left;font-size:1rem;font-weight:600}
+  table.stk-sum td[data-l]::before{content:attr(data-l);display:block;font-size:.72rem;font-weight:600;color:var(--muted);line-height:1.3}
+  /* Report: nominal roll as a list: number, name and status, then rank and who marked */
+  table.stk-roll tr{grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"n nm st" ". rk by";row-gap:2px;padding:10px 0}
+  table.stk-roll td.n{grid-area:n;text-align:left;color:var(--muted);font-weight:600}
+  table.stk-roll td.r-nm{grid-area:nm;font-weight:600}
+  table.stk-roll td.r-nm .tag{margin-left:6px;white-space:nowrap}
+  table.stk-roll td.r-st{grid-area:st;justify-self:end}
+  table.stk-roll tr{grid-template-areas:"n nm st" ". by by"}
+  table.stk-roll td.r-rk{display:none}
+  table.stk-roll td.r-by{grid-area:by}
+  table.stk-roll td.r-by:empty{display:none}
+  table.stk-roll .r-byl{display:inline}
+  /* Changes: person and the change on top, parade date and who changed it underneath */
+  table.stk-ch tr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"p p" "c c" "d b";row-gap:6px}
+  table.stk-ch td:nth-child(1){grid-area:p}
+  table.stk-ch td:nth-child(2){grid-area:d;font-size:var(--text-xs);color:var(--muted);padding-left:52px}
+  table.stk-ch td:nth-child(3){grid-area:c;padding-left:52px}
+  table.stk-ch td:nth-child(4){grid-area:b;font-size:var(--text-xs);color:var(--muted);text-align:right}
+  table.stk-ch .chg{white-space:nowrap}
+  table.stk-ch td[colspan]{grid-column:1 / -1}
+  /* Website posts: picture and title, then date, status and buttons */
+  table.stk-post tr{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"p p p" "d s a"}
+  table.stk-post td:nth-child(1){grid-area:p}
+  table.stk-post td.p-dt{grid-area:d;font-size:var(--text-xs);color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+  table.stk-post td.p-dt .tag{margin:0}
+  table.stk-post td:nth-child(3){grid-area:s}
+  table.stk-post td:nth-child(4){grid-area:a}
+  /* Website team: person, then the buttons on their own line */
+  table.stk-team tr{grid-template-columns:minmax(0,1fr);grid-template-areas:"p" "a"}
+  table.stk-team td:nth-child(1){grid-area:p}
+  table.stk-team td:nth-child(3){grid-area:a}
+  table.stk-team .acts{justify-content:flex-end}
+  /* Promotion: a member's line wraps instead of being cut off */
+  .pr-tbl td{white-space:normal}
+  /* Promotion: the rank filter wraps onto lines instead of hiding ranks off the side of the screen */
+  .pr-ladder{flex-wrap:wrap;overflow:visible;margin:12px 0;padding:0;gap:6px}
+  .pr-step{flex-direction:row;align-items:baseline;gap:6px;padding:6px 12px;min-height:40px;border-radius:999px}
+  .pr-step b{font-size:1rem}
+  /* Duty roster: the date bar fits the phone, "This Saturday" included */
+  .dy-pick .datebar{width:100%}
+  .dy-pick .datebar input{flex:1;min-width:0;max-width:none}
+  .dy-pick .datebar .btn.sm{padding:0 10px}
+  /* a row with an odd number of number tiles: the last one spans the full width, no gap */
+  .kpis > .kpi:last-child:nth-child(odd){grid-column:1 / -1}
+}
 [data-dragrow].is-drag{position:relative;z-index:var(--z-float);background:var(--surface);box-shadow:var(--shadow-md),0 0 0 2px var(--accent-text);border-radius:var(--r-sm);opacity:.97;transition:none}
 tr[data-dragrow].is-drag{box-shadow:none;outline:2px solid var(--accent-text);outline-offset:-2px}
 tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
@@ -3694,12 +3763,12 @@ VIEWS.report=function(){
     '<section class="card"><div class="report-head"><p class="eyebrow">Official attendance report</p><h2>'+esc((org.orgName||'').replace(/'/g,'\u2019'))+'</h2><p class="eyebrow">'+esc((org.code||'5THKJBB')+' · Est. '+(org.est||'2020')+' · Sure & Stedfast')+'</p></div>'+
       '<div class="row-btns" style="justify-content:center"><button class="btn primary" data-act="excel" data-date="'+D+'">'+ICON.dl+'Download Excel</button></div>'+
       '<div class="meta"><div><span class="eyebrow">Parade date</span><b>'+fmtLong(D)+'</b></div><div><span class="eyebrow">Status</span><b>'+esc(statusLabel(r.status,r.pd))+'</b></div><div><span class="eyebrow">Prepared by</span><b>'+esc(ME.name+' · '+dutyLine())+'</b></div></div>'+
-      '<div class="tbl-wrap"><table><thead><tr><th>Section</th><th class="n">Posted</th><th class="n">On parade</th><th class="n">P</th><th class="n">LT</th><th class="n">H</th><th class="n">L</th><th class="n">A</th><th class="n">Unmarked</th><th class="n">Strength</th></tr></thead><tbody>'+
-      r.rows.map(function(x){return '<tr class="'+x.cls+'"><td>'+esc(x.label)+'</td><td class="n">'+x.posted+'</td><td class="n">'+x.on+'</td><td class="n">'+x.c.P+'</td><td class="n">'+x.c.L+'</td><td class="n">'+(x.c.H||0)+'</td><td class="n">'+x.c.E+'</td><td class="n">'+x.c.A+'</td><td class="n">'+x.c.U+'</td><td class="n"><b>'+fmtPct(x.strength)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+
+      '<div class="tbl-wrap stk-wrap"><table class="stk stk-sum"><thead><tr><th>Section</th><th class="n">Posted</th><th class="n">On parade</th><th class="n">P</th><th class="n">LT</th><th class="n">H</th><th class="n">L</th><th class="n">A</th><th class="n">Unmarked</th><th class="n">Strength</th></tr></thead><tbody>'+
+      r.rows.map(function(x){return '<tr class="'+x.cls+'"><td class="s-nm">'+esc(x.label)+'</td><td class="n" data-l="Posted">'+x.posted+'</td><td class="n" data-l="On parade">'+x.on+'</td><td class="n" data-l="P">'+x.c.P+'</td><td class="n" data-l="LT">'+x.c.L+'</td><td class="n" data-l="H">'+(x.c.H||0)+'</td><td class="n" data-l="L">'+x.c.E+'</td><td class="n" data-l="A">'+x.c.A+'</td><td class="n" data-l="Unmarked">'+x.c.U+'</td><td class="n s-str" data-l="Strength"><b>'+fmtPct(x.strength)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+
       '<p class="g small muted">On parade = Present + Late + Half-day. Strength = attendance points ÷ posted × 100, with '+RULES_TXT+'.</p></section>'+
     '<section class="card"><p class="eyebrow">Nominal roll</p>'+r.roll.map(function(g){
-      return '<h3>'+esc(g.label)+' · '+g.people.length+'</h3><div class="tbl-wrap"><table><thead><tr><th class="n">#</th><th>Name</th><th>Rank</th><th>Status</th><th>Marked by</th></tr></thead><tbody>'+
-        g.people.map(function(x,i){return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(dispName(x.p))+(x.p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</td><td>'+esc(x.p.rank||'')+'</td><td>'+pill(x.s)+'</td><td class="small muted">'+esc(x.by)+'</td></tr>';}).join('')+'</tbody></table></div>';
+      return '<h3>'+esc(g.label)+' · '+g.people.length+'</h3><div class="tbl-wrap stk-wrap"><table class="stk stk-roll"><thead><tr><th class="n">#</th><th>Name</th><th>Rank</th><th>Status</th><th>Marked by</th></tr></thead><tbody>'+
+        g.people.map(function(x,i){return '<tr><td class="n">'+(i+1)+'</td><td class="r-nm">'+esc(dispName(x.p))+(x.p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</td><td class="r-rk">'+esc(x.p.rank||'')+'</td><td class="r-st">'+pill(x.s)+'</td><td class="small muted r-by">'+(x.by&&x.by!=='—'?'<span class="r-byl">Marked by </span>':'')+esc(x.by)+'</td></tr>';}).join('')+'</tbody></table></div>';
     }).join('')+'</section>';
 };
 ACT.pickDate=function(b){D=b.dataset.d;render();};
@@ -3778,7 +3847,7 @@ VIEWS.changes=function(){
   view.innerHTML=head('Changes',G('Who changed a mark, and when. Newest first, latest 200 changes.'))+
     '<section class="card"><div class="grid2"><label class="field"><span>Group</span><select class="input" id="chG" data-on="chG">'+opt('','All groups',CH.g)+GROUPS.map(function(g){return opt(GROUP_LABEL[g],GROUP_LABEL[g],CH.g);}).join('')+'</select></label>'+
     '<label class="field"><span>Name</span><span class="searchbox">'+ICON.search+'<input class="input" type="search" id="chQ" data-input="chQ" value="'+esc(CH.q)+'" placeholder="Search a name…"></span></label></div>'+
-    '<div class="tbl-wrap"><table><thead><tr><th>Person</th><th>Parade</th><th>Change</th><th>By</th><th class="hide-sm">When</th></tr></thead><tbody id="chList">'+changeItems(chFiltered())+'</tbody></table></div></section>';
+    '<div class="tbl-wrap stk-wrap"><table class="stk stk-ch"><thead><tr><th>Person</th><th>Parade</th><th>Change</th><th>By</th><th class="hide-sm">When</th></tr></thead><tbody id="chList">'+changeItems(chFiltered())+'</tbody></table></div></section>';
 };
 ON.chG=function(t){CH.g=t.value;render();};
 ON.chQ=function(t){CH.q=t.value;$('#chList').innerHTML=changeItems(chFiltered());};
@@ -5123,10 +5192,10 @@ VIEWS.website=function(){
       '<div><button class="btn primary" type="button" data-act="wbSaveSite">Save site details</button></div></form></section>';
   } else {
     html+='<section class="card"><div class="card-h"><div><h2>Posts</h2><p class="g card-s">Upcoming dates appear under “Upcoming events”. Past ones move to “Past events” automatically.</p></div>'+(list.length?'':'<button class="btn" data-act="wbImport">Import the 6 events from the old website</button>')+'</div>'+
-      (list.length?'<div class="tbl-wrap"><table><thead><tr><th>Post</th><th class="hide-sm">Date</th><th>Status</th><th></th></tr></thead><tbody>'+list.map(function(p){
+      (list.length?'<div class="tbl-wrap stk-wrap"><table class="stk stk-post"><thead><tr><th>Post</th><th class="hide-sm">Date</th><th>Status</th><th></th></tr></thead><tbody>'+list.map(function(p){
         var src=postImg(p.thumb), up=(p.endDate||p.date)>=t;
         return '<tr><td><div class="cell-person">'+(src?'<img src="'+esc(src)+'" alt="" width="56" height="40" loading="lazy" style="width:56px;height:40px;object-fit:cover;border-radius:8px;flex:none">':'<span class="av av1" style="border-radius:8px;width:56px">'+ICON.website+'</span>')+'<div><b>'+esc(p.title)+'</b><span>'+esc((KIND_LABEL[p.kind]||'Event')+(p.place?' · '+p.place:''))+'</span></div></div></td>'+
-          '<td class="hide-sm">'+(p.yearOnly?p.date.slice(0,4):fmtDate(p.date))+(up?' <span class="tag">Upcoming</span>':'')+'</td><td>'+(p.published?'<span class="pill c-P">Published</span>':'<span class="pill c-U">Draft</span>')+'</td>'+
+          '<td class="p-dt">'+(p.yearOnly?p.date.slice(0,4):fmtDate(p.date))+(up?' <span class="tag">Upcoming</span>':'')+'</td><td>'+(p.published?'<span class="pill c-P">Published</span>':'<span class="pill c-U">Draft</span>')+'</td>'+
           '<td><div class="acts"><button class="ibtn sm" data-act="wbEdit" data-id="'+esc(p.id)+'" aria-label="Edit '+esc(p.title)+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="wbDel" data-id="'+esc(p.id)+'" aria-label="Delete '+esc(p.title)+'">'+ICON.x+'</button></div></td></tr>';
       }).join('')+'</tbody></table></div>':'<p class="empty">No posts yet. The public site shows the six events from the old website until you publish your own. Import them to edit them here, or create a new post.</p>')+'</section>';
   }
@@ -5144,7 +5213,7 @@ function teamList(){return Object.keys(ST.team).map(function(k){return Object.as
 function teamPanel(){
   var list=teamList();
   return '<section class="card"><div class="card-h"><div><h2>Our team</h2><p class="g card-s">The people shown under "Our team" on the public website, in this order.</p></div><div class="row-btns">'+(list.length?'':'<button class="btn" data-act="tmImport">Import the 7 officers from the website</button>')+'<button class="btn primary" data-act="tmAdd">'+ICON.plus+'Add person</button></div></div>'+
-    (list.length?'<div class="tbl-wrap"><table><thead><tr><th>Person</th><th class="hide-sm">Role</th><th></th></tr></thead><tbody data-draglist="team">'+list.map(function(t,i){var src=postImg(t.photo);
+    (list.length?'<div class="tbl-wrap stk-wrap"><table class="stk stk-team"><thead><tr><th>Person</th><th class="hide-sm">Role</th><th></th></tr></thead><tbody data-draglist="team">'+list.map(function(t,i){var src=postImg(t.photo);
       return '<tr data-dragrow data-key="'+esc(t.id)+'"><td><div class="cell-person">'+(src?'<img src="'+esc(src)+'" alt="" width="44" height="54" loading="lazy" style="width:44px;height:54px;object-fit:cover;object-position:center 25%;border-radius:10px;flex:none">':avatar(t.name))+'<div><b>'+esc(t.name)+'</b><span>'+esc(t.role||'')+'</span></div></div></td><td class="hide-sm">'+esc(t.role||'')+'</td>'+
         '<td><div class="acts">'+dragH('team',t.id,t.name)+'<button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="-1" aria-label="Move '+esc(t.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="tmMove" data-id="'+esc(t.id)+'" data-v="1" aria-label="Move '+esc(t.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
         '<button class="ibtn sm" data-act="tmEdit" data-id="'+esc(t.id)+'" aria-label="Edit '+esc(t.name)+'">'+ICON.edit+'</button><button class="ibtn sm" data-act="tmDel" data-id="'+esc(t.id)+'" aria-label="Remove '+esc(t.name)+'">'+ICON.x+'</button></div></td></tr>';}).join('')+'</tbody></table></div>'
@@ -5272,8 +5341,8 @@ function payPanel(){
   var list=payMethods(), saved=Array.isArray((ST.site||{}).payMethods);
   return stepsCard()+'<section class="card"><div class="card-h"><div><h2>Payment methods</h2><p class="g card-s">Parents choose one of these when they send a uniform order. After sending, they see the amount, their order number as the reference, and the QR code or instructions.</p></div><div class="row-btns"><button class="btn primary" data-act="pmAdd">'+ICON.plus+'Add payment method</button></div></div>'+
     (saved?'':'<p class="g small muted">These are the starting methods. Any change you make is saved for the website.</p>')+
-    (list.length?'<div class="pm-list" data-draglist="pay">'+list.map(function(m,i){var src=postImg(m.qr);
-      return '<div class="pm-row" data-dragrow data-key="'+i+'"><div class="pm-thumb">'+(src?'<img src="'+esc(src)+'" alt="" width="900" height="600" loading="lazy">':'<span>'+esc(m.kind==='cash'?'RM':m.kind==='bank'?'BANK':'PAY')+'</span>')+'</div>'+
+    (list.length?'<div class="pay-list" data-draglist="pay">'+list.map(function(m,i){var src=postImg(m.qr);
+      return '<div class="pay-row" data-dragrow data-key="'+i+'"><div class="pm-thumb">'+(src?'<img src="'+esc(src)+'" alt="" width="900" height="600" loading="lazy">':'<span>'+esc(m.kind==='cash'?'RM':m.kind==='bank'?'BANK':'PAY')+'</span>')+'</div>'+
         '<div class="pm-b"><b>'+esc(m.name)+'</b><span class="small muted">'+esc(PAY_KIND[m.kind]||'Other')+(src?' · QR code':'')+(proofNames(m)?' · proof to '+esc(proofNames(m)):'')+'</span><p class="small">'+esc(m.details||'')+'</p></div>'+
         '<div class="pm-side">'+(m.show===false?'<span class="pill c-U">Hidden</span>':'<span class="pill c-P">Shown</span>')+'<div class="acts">'+
           dragH('pay',i,m.name)+'<button class="ibtn sm" data-act="pmMove" data-i="'+i+'" data-v="-1" aria-label="Move '+esc(m.name)+' up"'+(i?'':' disabled')+'>'+ICON.up+'</button><button class="ibtn sm" data-act="pmMove" data-i="'+i+'" data-v="1" aria-label="Move '+esc(m.name)+' down"'+(i<list.length-1?'':' disabled')+'>'+ICON.down+'</button>'+
