@@ -1048,6 +1048,21 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-tag{flex:none;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .bg-tag.ok{border-color:transparent;background:var(--surface);color:var(--ink-2)}
 .bg-give{margin:0 22px 18px}
+.oy-ctl{padding:16px 18px}
+.oy-f{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
+.oy-f .field{margin:0;display:flex;flex-direction:column;gap:6px}
+.oy-f select.input{width:110px}.oy-f .input[type=date]{width:170px}
+.oy-min{display:flex;align-items:center;gap:6px}.oy-min .input{width:84px}
+.oy-lv{margin-top:12px}
+.oy-ctl .g{margin:10px 0 0}
+.oy-card{padding:16px 18px}
+.oy-h h2{margin:2px 0 0;font-size:1.15rem}
+.oy-pc{flex:none;font-weight:700;font-variant-numeric:tabular-nums;font-size:.92rem}
+.oy-pc.hi{color:var(--p)}.oy-pc.mid{color:var(--l)}
+.oy-card .bg-mlist .grow b{white-space:normal;overflow-wrap:anywhere}
+.oy-below{margin:10px 0 0;font-size:.82rem;color:var(--muted)}
+.oy-give{margin-top:0}
+@media (max-width:560px){.oy-f>.field:last-child{flex:1 1 100%}.oy-f .input[type=date]{width:100%}}
 @media (max-width:819px){.bg-split{grid-template-columns:1fr;min-height:0}.bg-left{border-right:0;border-bottom:1px solid var(--line);border-radius:var(--r) var(--r) 0 0}.bg-blist{max-height:300px}.bg-rh,.bg-rb{padding-left:14px;padding-right:14px}.bg-give{margin:0 10px 12px}.bg-empty{padding:28px 16px}.bg-ctl{width:100%}.bg-ctl .input[type=date]{width:100%}.bg-ctl label.field{flex:1;min-width:140px}}
 .bg-chip{display:inline-flex;flex-direction:column;gap:1px;padding:5px 10px;border-radius:10px;background:var(--accent-soft);color:var(--accent-text);font-weight:600;font-size:var(--text-sm,.85rem);line-height:1.25}
 .bg-chip small{font-weight:500;font-size:.72rem;opacity:.8}
@@ -4589,7 +4604,7 @@ function bgViewHTML(r){
 function bgChip(x,withDate){var n=(x.times||[]).length;return '<span class="bg-chip">'+esc(x.name)+(x.st?' · '+esc(x.st):'')+(n>1?' · ×'+n:'')+(withDate?'<small>'+(n>1?x.times.map(fmtDate).join(', '):x.on?esc(fmtDate(x.on)):'date not set')+(x.bOn?' · Basic '+esc(fmtDate(x.bOn)):'')+'</small>':'')+'</span>';}
 /* Groups added on their own (config/badges.groups: [{name,sec}]) are kept even while no badge is in them. */
 function bgExtraGroups(){return ((ST.badgeCfg||{}).groups||[]).slice();}
-function bgSaveCfg(items,groups){return Store.commit([{path:'config/badges',data:{items:items,groups:groups||bgExtraGroups(),updatedAt:new Date().toISOString(),updatedBy:ME.name}}]);}
+function bgSaveCfg(items,groups){var d={items:items,groups:groups||bgExtraGroups(),updatedAt:new Date().toISOString(),updatedBy:ME.name};if((ST.badgeCfg||{}).oys)d.oys=ST.badgeCfg.oys;return Store.commit([{path:'config/badges',data:d}]);}
 function bgMissing(){var items=bgItems();return BG_OFFICIAL.filter(function(x){return !items.some(function(b){return b.sec===x[0]&&bgKey(b.name)===bgKey(x[2]);});});}
 function bgGroupsOf(list){var groups={},order=[];list.forEach(function(b){var g=b.group||'';if(!groups[g]){groups[g]=[];order.push(g);}groups[g].push(b);});return {g:groups,order:order};}
 function bgOptions(sec,cur){
@@ -4600,9 +4615,9 @@ VIEWS.badges=function(){
   var ed=canEdit('badges'), items=bgItems();
   var html=head('Badges',G('Give badges to members, see who has which badge and when they got it, and keep the badge list for each section.'))+
     (ed?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see badges but not give or change them.</div></div>')+
-    '<div class="row-btns">'+segHTML('bgTab',[['give','Give badges'],['mem','Members'],['list','Badge list']],BG.tab)+'</div>';
+    '<div class="row-btns">'+segHTML('bgTab',[['give','Give badges'],['mem','Members'],['oys','One Year Service'],['list','Badge list']],BG.tab)+'</div>';
   if(!items.length&&BG.tab!=='list') html+='<section class="card"><p class="empty">The badge list is empty. '+(ed?'Open the <b>Badge list</b> tab and press <b>Add the full badge list</b>.':'Ask someone who can change badges to set up the badge list.')+'</p></section>';
-  else html+=BG.tab==='list'?bgListView(ed):BG.tab==='mem'?bgMemView(ed):bgGiveView(ed);
+  else html+=BG.tab==='list'?bgListView(ed):BG.tab==='mem'?bgMemView(ed):BG.tab==='oys'?oyView(ed):bgGiveView(ed);
   view.innerHTML=html;
 };
 ACT.bgTab=function(b){BG.tab=b.dataset.v;render();};
@@ -4691,6 +4706,65 @@ ACT.bgGive=function(){
       var m={};m[b.id]=e;return {path:'register/'+k,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}))
     .then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+(rp?' for '+on.slice(0,4):'')+' given to '+plural(ids.length,'member'));bgRender();},function(e){toast(e.message);});
 };
+/* -- One Year Service: who meets the company's attendance rule for a year (config/badges.oys {min:%,leave:true = Leave parades left out}).
+   Junior members get the Junior badge, Senior members the Senior one. The rate is the same as on the member's profile. -- */
+var OY={y:'',pick:null,on:'',key:''};
+function oyRule(){var o=(ST.badgeCfg||{}).oys||{},m=+o.min;return {min:m>0&&m<=100?m:75,leave:!!o.leave};}
+function oyBadges(){return bgItems().filter(function(b){return !b.retired&&bgOneYear(b.name)&&(b.sec==='jr'||b.sec==='sr');}).sort(function(a){return a.sec==='jr'?-1:1;});}
+function oyYear(){return OY.y||today().slice(0,4);}
+function oyYears(){var ys={};ys[today().slice(0,4)]=1;paradeDates().forEach(function(d){if(d<=today())ys[d.slice(0,4)]=1;});return Object.keys(ys).sort().reverse();}
+function oyRate(pid,y,leave){var c=Object.assign({},pfAtt(pid,y).c);if(leave)c.E=0;var n=markedOf(c);return {rate:n?Math.round(rateOf(c)*10)/10:null,n:n};}
+function oyRows(b,y){var R=oyRule();return bgMembers(b.sec).map(function(r){var p=personOfReg(r);if(!p||p.active===false)return null;var x=oyRate(p.id,y,R.leave);
+  return {r:r,b:b,rate:x.rate,n:x.n,has:bgHolds(r,b,'',y+'-01-01')};}).filter(Boolean).sort(function(a,b){return (b.rate||0)-(a.rate||0)||String(a.r.englishName||'').localeCompare(String(b.r.englishName||''));});}
+function oyOk(x,R){return !x.has&&x.rate!=null&&x.rate>=R.min;}
+function oyClose(x,R){return !x.has&&x.rate!=null&&x.rate<R.min&&x.rate>=R.min-10;}
+function oyOn(){var y=oyYear(),cur=today().slice(0,4);return OY.on&&OY.on.slice(0,4)===y?OY.on:(y===cur?today():y+'-12-31');}
+function oyAll(){var y=oyYear(),all=[];oyBadges().forEach(function(b){all=all.concat(oyRows(b,y));});return all;}
+function oyView(ed){
+  var y=oyYear(), R=oyRule(), bs=oyBadges(), on=oyOn(), all=oyAll();
+  if(!bs.length) return '<section class="card"><p class="empty">No One Year Service badge in the badge list.</p></section>';
+  var key=y+'|'+R.min+'|'+R.leave; if(!OY.pick||OY.key!==key){OY.key=key;OY.pick={};all.forEach(function(x){if(oyOk(x,R))OY.pick[x.r.id]=1;});}
+  var max=y===today().slice(0,4)?today():y+'-12-31';
+  var h='<section class="card oy-ctl"><div class="oy-f"><label class="field"><span>Year</span><select class="input" data-on="oyYearSel" aria-label="Year">'+oyYears().map(function(v){return opt(v,v,y);}).join('')+'</select></label>'+
+    '<label class="field"><span>Attendance at least</span><span class="oy-min"><input class="input" type="number" inputmode="numeric" min="1" max="100" step="1" data-on="oyMin" value="'+R.min+'"'+(ed?'':' disabled')+' aria-label="Attendance at least, in %"><b>%</b></span></label>'+
+    '<label class="field"><span>Date received</span><input class="input" type="date" data-on="oyOnSel" value="'+esc(on)+'" min="'+y+'-01-01" max="'+max+'"'+(ed?'':' disabled')+'></label></div>'+
+    '<label class="check oy-lv"><input type="checkbox" data-on="oyLeave"'+(R.leave?' checked':'')+(ed?'':' disabled')+'> Leave doesn’t count against attendance</label>'+
+    G('<p class="g small muted">Ticked members reach '+R.min+'% for '+y+'. Members just under it are listed as Close. Check the list, then press Give badge.</p>')+'</section>';
+  var nTick=0;
+  bs.forEach(function(b){
+    var rows=all.filter(function(x){return x.b.id===b.id;}), ok=rows.filter(function(x){return oyOk(x,R);}), close=rows.filter(function(x){return oyClose(x,R);}),
+        has=rows.filter(function(x){return x.has;}), below=rows.length-ok.length-close.length-has.length;
+    var tickN=ok.concat(close).filter(function(x){return OY.pick[x.r.id];}).length; nTick+=tickN;
+    var li=function(x){var c=x.rate>=R.min?'hi':'mid';return '<li><label><input type="checkbox" data-on="oyPick" value="'+esc(x.r.id)+'"'+(OY.pick[x.r.id]?' checked':'')+(ed?'':' disabled')+'>'+avatar(x.r.englishName||'?','sm')+
+      '<span class="grow"><b>'+esc(x.r.englishName||'')+'</b><small>'+esc(x.r.rank||'')+(x.r.rank?' · ':'')+plural(x.n,'parade')+'</small></span><span class="oy-pc '+c+'">'+fmtPct(x.rate)+'</span></label></li>';};
+    var sh=function(t,n,btn){return '<div class="bg-sh"><b>'+t+' <span>'+n+'</span></b>'+(btn||'')+'</div>';};
+    var allOn=ok.length&&ok.every(function(x){return OY.pick[x.r.id];});
+    h+='<section class="card oy-card"><div class="oy-h"><span class="eyebrow">'+esc(bgSecLabel(b.sec))+'</span><h2>'+esc(b.name)+'</h2></div>'+
+      sh('Qualify',ok.length,ok.length&&ed?'<button type="button" class="btn sm ghost" data-act="oyAllT" data-id="'+esc(b.id)+'" data-v="'+(allOn?0:1)+'">'+(allOn?'Untick all':'Tick all')+'</button>':'')+
+      (ok.length?'<ul class="bg-mlist">'+ok.map(li).join('')+'</ul>':'<p class="bg-none">Nobody yet.</p>')+
+      (close.length?sh('Close',close.length)+'<ul class="bg-mlist">'+close.map(li).join('')+'</ul>':'')+
+      (has.length?sh('Given in '+y,has.length)+'<ul class="bg-mlist done">'+has.map(function(x){var t=bgTimes((x.r.badges||{})[b.id]).filter(function(d){return d.slice(0,4)===y;});
+        return '<li><div class="bg-mi">'+ICON.check+avatar(x.r.englishName||'?','sm')+'<span class="grow"><b>'+esc(x.r.englishName||'')+'</b><small>'+esc(x.r.rank||'')+'</small></span><span class="bg-tag ok">'+(t.length?esc(fmtDate(t[t.length-1])):y)+'</span></div></li>';}).join('')+'</ul>':'')+
+      (below?'<p class="oy-below">'+plural(below,'member')+' below '+(R.min-10>0?(R.min-10)+'%':R.min+'%')+'</p>':'')+'</section>';
+  });
+  if(ed&&nTick) h+='<div class="pr-save oy-give" role="status"><span><b>One Year Service '+y+'</b> to '+plural(nTick,'member')+' · '+esc(fmtDate(on))+'</span><button type="button" class="btn sm primary" data-act="oyGive">'+ICON.check+'Give badge</button></div>';
+  return h;
+}
+function oySaveRule(o){var R=oyRule();return Store.commit([{path:'config/badges',merge:true,data:{oys:{min:o.min!=null?o.min:R.min,leave:o.leave!=null?o.leave:R.leave},updatedAt:new Date().toISOString(),updatedBy:ME.name}}]);}
+ON.oyYearSel=function(t){OY.y=t.value;OY.pick=null;OY.on='';render();};
+ON.oyMin=function(t){var v=Math.round(+t.value);if(!(v>=1&&v<=100)){toast('Enter a number from 1 to 100');render();return;}oySaveRule({min:v}).then(render,function(e){toast(e.message);});};
+ON.oyLeave=function(t){oySaveRule({leave:t.checked}).then(render,function(e){toast(e.message);});};
+ON.oyOnSel=function(t){OY.on=t.value;render();};
+ON.oyPick=function(t){if(t.checked)OY.pick[t.value]=1;else delete OY.pick[t.value];render();};
+ACT.oyAllT=function(b){var R=oyRule(),on=b.dataset.v==='1';oyAll().forEach(function(x){if(x.b.id===b.dataset.id&&oyOk(x,R)){if(on)OY.pick[x.r.id]=1;else delete OY.pick[x.r.id];}});render();};
+ACT.oyGive=function(){
+  var R=oyRule(), on=oyOn(), now=new Date().toISOString();
+  var go=oyAll().filter(function(x){return OY.pick[x.r.id]&&!x.has&&(oyOk(x,R)||oyClose(x,R));}); if(!go.length) return;
+  Store.commit(go.map(function(x){var old=(x.r.badges||{})[x.b.id],t=bgTimes(old).concat([on]).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();
+      var m={};m[x.b.id]={on:t[t.length-1],times:t,st:(old&&old.st)||'',n:x.b.name,by:ME.name,at:now};return {path:'register/'+x.r.id,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}))
+    .then(function(){OY.pick={};toast('One Year Service '+on.slice(0,4)+' given to '+plural(go.length,'member'));render();},function(e){toast(e.message);});
+};
+RO_ACT.oyYearSel=1;RO_ON.oyYearSel=1;
 /* -- Members: each member's badges, edit one member -- */
 function bgMemShown(){var q=bgKey(BG.q);return bgMembers(BG.sec).filter(function(r){return !q||bgKey((r.englishName||'')+' '+(r.chineseName||'')).indexOf(q)>=0||regBadges(r).some(function(x){return bgKey(x.name).indexOf(q)>=0;});});}
 function bgMemView(ed){
