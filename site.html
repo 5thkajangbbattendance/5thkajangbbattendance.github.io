@@ -482,7 +482,7 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
       <button class="ibtn menu-btn" type="button" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="mdot" id="menuDot" hidden></span></button>
     </div>
   </div>
-  <div class="container mnav" id="mnav" hidden><a href="#about">About</a><a href="#activities">What we do</a><a href="#events">Events</a><a href="#team">Our team</a><a href="#join">Join us</a><a href="notices/">Notice board<span class="nbadge" data-nbadge hidden></span></a><a href="uniform/">Uniform order</a><a href="#contact">Contact</a><a class="btn primary" href="attendance/">Staff sign in</a></div>
+  <div class="container mnav" id="mnav" hidden><a href="#about">About</a><a href="#activities">What we do</a><a href="#events">Events</a><a href="#team">Our team</a><a href="#join">Join us</a><a href="notices/">Notice board<span class="nbadge" data-nbadge hidden></span></a><a href="uniform/">Uniform order</a><a href="#contact">Contact</a><a data-mlogin hidden href="me/">Member login</a><a class="btn primary" href="attendance/">Staff sign in</a></div>
 </header>
 
 <main id="top" tabindex="-1">
@@ -582,7 +582,7 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
 <footer class="ftr"><div class="container">
   <div class="ftr-in">
     <div style="display:flex;flex-direction:column;gap:16px"><a class="brand" href="#top"><img src="bb-crest.png" alt="" width="44" height="44" loading="lazy"><div><b>The 5th Kajang Boys’ Brigade</b><span>Sure &amp; Stedfast</span></div></a><p>A company of The Boys’ Brigade in Malaysia, sponsored by Kajang Chinese Methodist Church.</p></div>
-    <div><h2 class="ftr-h">On this site</h2><ul><li><a href="#about">About us</a></li><li><a href="#events">Upcoming events</a></li><li><a href="#past">Past events &amp; camps</a></li><li><a href="#join">Join us</a></li><li><a href="notices/">Notice board</a></li><li><a href="uniform/">Uniform order</a></li><li data-leave hidden><a href="leave/">Apply for leave</a></li></ul></div>
+    <div><h2 class="ftr-h">On this site</h2><ul><li><a href="#about">About us</a></li><li><a href="#events">Upcoming events</a></li><li><a href="#past">Past events &amp; camps</a></li><li><a href="#join">Join us</a></li><li><a href="notices/">Notice board</a></li><li><a href="uniform/">Uniform order</a></li><li data-leave hidden><a href="leave/">Apply for leave</a></li><li data-mlogin hidden><a href="me/">Member login</a></li></ul></div>
     <div><h2 class="ftr-h">Contact</h2><ul id="ftrLinks"></ul></div>
   </div>
   <div class="ftr-bottom"><span>© <span id="year">2026</span> The 5th Kajang Boys’ Brigade Company</span><a href="attendance/">Staff sign in</a></div>
@@ -849,6 +849,8 @@ function boot(){
   loadNotices();
   /* "Apply for leave" shows only when officers have it open and shown (Parade HQ, Leave requests, Settings). */
   fs.doc('config/leave').get().then(function(d){var c=d.exists?d.data():{};showLeave(c.open!==false&&c.show!==false);}).catch(function(){showLeave(false);});
+  /* "Member login" shows once officers turn it on (Parade HQ, Member logins). */
+  fs.doc('config/memberView').get().then(function(d){var on=d.exists&&d.data().on===true;document.querySelectorAll('[data-mlogin]').forEach(function(x){x.hidden=!on;});}).catch(function(){});
   Promise.all([
     fs.doc('config/site').get().then(function(d){return d.exists?d.data():null;}).catch(function(){return null;}),
     fs.collection('posts').where('published','==',true).get().then(function(q){return q.docs.map(function(d){return Object.assign({id:d.id},d.data());});}).catch(function(){return [];}),

@@ -20,8 +20,8 @@ service cloud.firestore {
     // which keeps each request well inside the rules' work limit. '-' stands for "none" (the emulator mishandles empty list literals).
     function dutyAcc() {
       let d = duty();
-      return d == 'admin' ? {'read': ['command', 'dates', 'duty', 'person', 'run', 'leave', 'reports', 'roster', 'promo', 'badges', 'changes', 'cs', 'web', 'notices', 'enquiries', 'orders', 'unisetup', 'drive', 'inv', 'invImport', 'invSheet', 'staff', 'activity'],
-                             'write': ['duty', 'run', 'leave', 'roster', 'promo', 'badges', 'cs', 'web', 'notices', 'enquiries', 'orders', 'unisetup', 'drive', 'inv', 'invImport', 'invSheet'],
+      return d == 'admin' ? {'read': ['command', 'dates', 'duty', 'person', 'run', 'leave', 'reports', 'roster', 'promo', 'badges', 'changes', 'cs', 'web', 'notices', 'enquiries', 'orders', 'unisetup', 'drive', 'inv', 'invImport', 'invSheet', 'staff', 'activity', 'mlogin'],
+                             'write': ['duty', 'run', 'leave', 'roster', 'promo', 'badges', 'cs', 'web', 'notices', 'enquiries', 'orders', 'unisetup', 'drive', 'inv', 'invImport', 'invSheet', 'mlogin'],
                              'see': ['officers', 'primers', 'helper', 'sq1', 'sq2', 'sq3', 'sq4'], 'mark': ['officers', 'primers', 'helper', 'sq1', 'sq2', 'sq3', 'sq4']}
         : d == 'commander' ? {'read': ['command', 'dates', 'duty', 'person', 'inv'], 'write': ['inv'], 'see': ['officers', 'primers', 'helper'], 'mark': ['officers', 'primers', 'helper']}
         : d == 'leader' ? {'read': ['command', 'dates', 'duty', 'person', 'inv'], 'write': ['inv'], 'see': ['sq' + string(me().get('squad', 0))], 'mark': ['sq' + string(me().get('squad', 0))]}
@@ -155,6 +155,89 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks'])
             && request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasOnly(markable()));
       allow delete: if canWrite('run');
+    }
+
+    // ---------- Member login ----------
+    // Members (and their parents) sign in at /me/ to see only their own record. A member login is NOT a staff login:
+    // it has no staff/{uid} record, so every staff rule above refuses it. It can read only its own copies below.
+    // memberCodes/{CODE}: one-time code for one member, made by Member logins staff; anyone can look one up (to show the
+    //   name on the set-up screen) but not list them. memberLogins/{uid}: the login made with a code.
+    // memberNames/{username}: member username -> sign-in address (kept apart from staff logins/).
+    // memberView/{pid}/parts/{part}: the member's own record, written by Parade HQ after each save; memberView/_status:
+    //   parades dismissed or reopened by hand; memberView/_index: fingerprints Parade HQ uses to find stale copies.
+    function mvOnNow() { return get(/databases/$(database)/documents/config/memberView).data.get('on', false) == true; }
+    function mlDoc() { return get(/databases/$(database)/documents/memberLogins/$(request.auth.uid)); }
+    function isMember() {
+      return request.auth != null && exists(/databases/$(database)/documents/memberLogins/$(request.auth.uid))
+        && mlDoc().data.active == true;
+    }
+    function memberOk(pid) {
+      let pp = get(/databases/$(database)/documents/people/$(pid)).data;
+      return pp.get('active', true) != false && pp.get('section', '') == 'members';
+    }
+    match /config/memberView {
+      allow read: if true;
+      allow write: if canWrite('mlogin') && request.resource.data.keys().hasOnly(['on', 'at', 'by']) && request.resource.data.on is bool;
+    }
+    match /memberCodes/{code} {
+      allow get: if true;
+      allow list: if canRead('mlogin');
+      allow create: if canWrite('mlogin') && code.matches('^[A-HJKMNP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['pid', 'name', 'squad', 'by', 'at', 'expMs'])
+        && request.resource.data.expMs is number;
+      allow delete: if canWrite('mlogin');
+      // The member marks their code used in the same save that creates their login.
+      allow update: if request.auth != null
+        && resource.data.get('used', false) != true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'uid'])
+        && request.resource.data.used == true && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/memberLogins/$(request.auth.uid)).data.code == code;
+    }
+    match /memberLogins/{uid} {
+      allow get: if (request.auth != null && request.auth.uid == uid) || canRead('mlogin');
+      allow list: if canRead('mlogin');
+      // Made by the member with an unused, unexpired code for an active member, while Member login is on; the code is marked
+      // used and the username taken in the same save.
+      allow create: if request.auth != null && request.auth.uid == uid && mvOnNow()
+        && !exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['pid', 'username', 'code', 'active', 'at'])
+        && request.resource.data.active == true && request.resource.data.at == request.time
+        && request.resource.data.code is string && request.resource.data.username is string
+        && request.resource.data.username.matches('^[a-z0-9][a-z0-9._-]{2,29}$')
+        && get(/databases/$(database)/documents/memberCodes/$(request.resource.data.code)).data.pid == request.resource.data.pid
+        && get(/databases/$(database)/documents/memberCodes/$(request.resource.data.code)).data.get('used', false) != true
+        && request.time.toMillis() < get(/databases/$(database)/documents/memberCodes/$(request.resource.data.code)).data.expMs
+        && getAfter(/databases/$(database)/documents/memberCodes/$(request.resource.data.code)).data.uid == uid
+        && getAfter(/databases/$(database)/documents/memberNames/$(request.resource.data.username)).data.uid == uid
+        && memberOk(request.resource.data.pid);
+      allow update: if (canWrite('mlogin') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'freed']))
+        || (request.auth != null && request.auth.uid == uid && resource.data.active == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastIn'])
+            && request.resource.data.lastIn == request.time);
+      allow delete: if canWrite('mlogin');
+    }
+    match /memberNames/{u} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['email', 'uid'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && getAfter(/databases/$(database)/documents/memberLogins/$(request.auth.uid)).data.username == u;
+      allow delete: if canWrite('mlogin');
+    }
+    match /memberView/{pid}/parts/{part} {
+      allow read: if isMember() && mlDoc().data.pid == pid && memberOk(pid) && mvOnNow();
+      allow write: if mvOnNow() && part in ['att', 'badges', 'cs', 'leave', 'profile'] && (
+        part == 'att' ? (canWrite('run') || (isStaff() && pid in markable()))
+        : part == 'badges' ? (canWrite('badges') || canWrite('roster'))
+        : part == 'cs' ? canWrite('cs')
+        : part == 'leave' ? canWrite('leave')
+        : (canWrite('roster') || canWrite('promo')));
+    }
+    match /memberView/{doc} {
+      allow read: if doc == '_status' ? (isStaff() || isMember()) : (doc == '_index' && (isOwner() || canWrite('run')));
+      allow write: if mvOnNow() && (doc == '_status' ? canWrite('run') : (doc == '_index' && isStaff()));
     }
 
     // Activity log: every save in Parade HQ adds one entry in the same save. Only in the signer's own name and with the

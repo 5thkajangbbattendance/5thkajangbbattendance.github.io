@@ -1056,6 +1056,39 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .oy-min{display:flex;align-items:center;gap:6px}.oy-min .input{width:84px}
 .oy-lv{margin-top:12px}
 .oy-ctl .g{margin:10px 0 0}
+/* Member logins */
+.ml-switch .ml-sw-t{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ml-switch h2{margin:0}
+.ml-switch .notice{margin:12px 0 0}
+.ml-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 12px}
+.ml-list{padding:4px 0}
+.ml-row{display:grid;grid-template-columns:auto minmax(0,1.4fr) auto minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:12px 18px;border-top:1px solid var(--line)}
+.ml-row:first-child{border-top:0}
+.ml-who{min-width:0}.ml-who b{display:block;overflow-wrap:anywhere}.ml-who span{display:block;font-size:var(--text-xs);color:var(--muted)}
+.ml-id{min-width:0;font-size:var(--text-sm)}.ml-id small{display:block;color:var(--muted);font-size:var(--text-xs)}
+.ml-user{overflow-wrap:anywhere}
+.ml-code{font-family:Lexend,system-ui,sans-serif;font-weight:700;letter-spacing:.18em}
+.ml-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.btn.danger-t{color:var(--a)}
+@media (max-width:760px){
+  .ml-row{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 14px}
+  .ml-id{grid-column:2/4}
+  .ml-id.empty{display:none}
+  .ml-acts{grid-column:1/4;justify-content:flex-start}
+  .ml-acts .btn{flex:1 1 auto;min-height:40px}
+  .ml-bar .row-btns{width:100%}.ml-bar .row-btns .btn{flex:1 1 auto}
+}
+#mlPrint{display:none}
+@media print{
+  body.ml-printing>*:not(#mlPrint){display:none!important}
+  body.ml-printing #mlPrint{display:block}
+  .ml-slips{display:grid;grid-template-columns:1fr 1fr}
+  .ml-slip{border:1.5px dashed #888;padding:14px 16px;margin:-.75px;break-inside:avoid;color:#000;font:12px/1.45 system-ui,sans-serif}
+  .ml-sl-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ml-sl-h img{width:24px;height:24px}
+  .ml-sl-n{font-size:16px;font-weight:700}.ml-sl-s{color:#444;margin-bottom:8px}
+  .ml-sl-c{font:700 24px/1.2 Lexend,system-ui,sans-serif;letter-spacing:.3em;text-align:center;background:#eee;border-radius:6px;padding:6px;margin-bottom:8px}
+  .ml-slip ol{margin:0 0 6px 18px;padding:0}.ml-slip p{margin:0;color:#444}
+}
 .oy-card{padding:16px 18px}
 .oy-h h2{margin:2px 0 0;font-size:1.15rem}
 .oy-pc{flex:none;font-weight:700;font-variant-numeric:tabular-nums;font-size:.92rem}
@@ -2154,7 +2187,8 @@ ICON.more=I+'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><c
 ICON.arrowur=I+'<path d="M7 17 17 7M8 7h9v9"/></svg>';
 ICON.alert=I+'<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
 ICON.grip='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-ICON.key=I+'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14.5 8.5l2 2"/></svg>';
+ICON.mlogins=ICON.key=I+'<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14.5 8.5l2 2"/></svg>';
+ICON.print=I+'<path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg>';
 ICON.shield=I+'<path d="M12 3 4 6v6c0 4.6 3.4 8.2 8 9 4.6-.8 8-4.4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>';
 ICON.userplus=I+'<circle cx="9" cy="8" r="4"/><path d="M2 21c.7-4 3.4-6 7-6s6.3 2 7 6M19 8v6M16 11h6"/></svg>';
 ICON.refresh=I+'<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>';
@@ -2168,6 +2202,7 @@ var PAGES=[
   {id:'duty',label:'Duty roster',short:'Duty',who:['owner','admin','commander','leader']},
   {id:'report',label:'Report',short:'Report',who:['owner','admin']},
   {id:'person',label:'Member profiles',short:'Profiles',who:['owner','admin','commander','leader']},
+  {id:'mlogins',label:'Member logins',short:'Logins',who:['owner','admin']},
   {id:'dates',label:'Calendar',short:'Dates',who:['owner','admin','commander','leader']},
   {id:'changes',label:'Changes',short:'Changes',who:['owner','admin']},
   {id:'activity',label:'Activity',short:'Activity',who:['owner','admin']},
@@ -2444,7 +2479,11 @@ var EMAIL_DOMAIN='@staff.5thkj.app';
 function cleanUser(u){return String(u||'').trim().toLowerCase();}
 function validUser(u){return /^[a-z0-9][a-z0-9._-]{2,29}$/.test(u);}
 var Auth={
-  signIn:function(u,p){var n=cleanUser(u);return Fire.get('logins/'+n).catch(function(){return null;}).then(function(l){return Fire.auth.signInWithEmailAndPassword((l&&l.email)||(n+EMAIL_DOMAIN),p);}).catch(function(e){throw friendly(e);});},
+  signIn:function(u,p){var n=cleanUser(u);return Fire.get('logins/'+n).catch(function(){return null;}).then(function(l){
+      if(l) return Fire.auth.signInWithEmailAndPassword(l.email,p);
+      /* a member's username: members sign in on the website, not here */
+      return Fire.get('memberNames/'+n).catch(function(){return null;}).then(function(m){if(m){var x=new Error('This is a member login. Members sign in on the website under Member login.');x.code='member-login';throw x;}return Fire.auth.signInWithEmailAndPassword(n+EMAIL_DOMAIN,p);});
+    }).catch(function(e){if(e&&e.code==='member-login')throw e;throw friendly(e);});},
   signOut:function(){if(MODE!=='firebase')return Promise.resolve();return Fire.auth.signOut().then(function(){return Fire.fs.terminate();}).then(function(){return Fire.fs.clearPersistence();}).catch(function(e){console.warn('sign out:',e&&e.code||e);});},
   createSelf:function(u,p){return Fire.auth.createUserWithEmailAndPassword(cleanUser(u)+EMAIL_DOMAIN,p).then(function(c){return c.user.uid;}).catch(function(e){throw friendly(e);});},
   createOther:function(u,p){
@@ -2460,7 +2499,7 @@ var Auth={
 };
 
 /* ---------- state ---------- */
-var ST={leave:{},leaveCfg:null,leaveErr:'',badgeCfg:{},duties:{},activity:{},actCfg:null,roles:{},org:{},people:{},parades:{},staff:{},register:{},services:{},csgroups:{},cshours:{},changes:[],posts:{},enquiries:{},site:{},team:{},orders:{},uniformItems:{},uniCfg:null,rounds:{},forms:{},notices:{},responses:{},recentResp:{}};
+var ST={mlCodes:{},mlLogins:{},mvCfg:null,leave:{},leaveCfg:null,leaveErr:'',badgeCfg:{},duties:{},activity:{},actCfg:null,roles:{},org:{},people:{},parades:{},staff:{},register:{},services:{},csgroups:{},cshours:{},changes:[],posts:{},enquiries:{},site:{},team:{},orders:{},uniformItems:{},uniCfg:null,rounds:{},forms:{},notices:{},responses:{},recentResp:{}};
 var ME=null, D=today(), ready=false, got={}, unsubs=[], pendingRender=false, VIEWS={};
 /* ---------- roles & permissions ----------
    A login's access is {read,write,see,mark}: the areas it can see and change, and the attendance groups it can see and mark.
@@ -2487,11 +2526,12 @@ var AREAS=[
   {id:'unisetup',label:'Uniform setup',help:'Uniform items and prices, opening and closing ordering, the Uniform page header and payment methods.',levels:['change']},
   {id:'drive',label:'Photo storage settings',help:'Connect, change or disconnect Google Drive for order photos. This is a setting on the Uniform orders page, so the role also needs Uniform orders.',levels:['change']},
   {id:'inv',label:'Inventory',help:'The stock list. Import adds CSV import; Manage also sets up the Google Sheet.',levels:['see','change','import','manage']},
+  {id:'mlogin',label:'Member logins',help:'Give members their one-time codes to sign in on the website, print code slips, turn member logins on or off, and the Member login switch.',levels:['change']},
   {id:'staff',label:'Staff board',help:'See the Staff page and who holds which role (read-only).',levels:['see']},
   {id:'activity',label:'Activity log',help:'Every change made in Parade HQ: who made it, when, and what changed.',levels:['see']}
 ];
 var LEVEL_LABEL={see:'See',change:'Change',import:'Change + import',manage:'Manage',mark:'Mark'};
-var ALL_AREAS=['command','dates','duty','person','run','leave','reports','roster','promo','badges','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity'];
+var ALL_AREAS=['command','dates','duty','person','run','leave','reports','roster','promo','badges','changes','cs','web','notices','enquiries','orders','unisetup','drive','inv','invImport','invSheet','staff','activity','mlogin'];
 var ROLE_COLORS=['blue','green','amber','red','purple','teal','pink','grey'];
 function uniqSort(a){return a.filter(function(x,i){return a.indexOf(x)===i;}).sort();}
 var SEE_ONLY=['command','dates','person','reports','changes','staff','activity'];
@@ -2562,6 +2602,7 @@ var PAGE_OK={
   duty:function(){return can('duty');},
   report:function(){return can('reports');},
   person:function(){return can('person');},
+  mlogins:function(){return canEdit('mlogin');},
   changes:function(){return can('changes');},
   activity:function(){return can('activity');},
   roster:function(){return can('roster');}, promo:function(){return can('promo');}, badges:function(){return can('badges');},
@@ -2629,6 +2670,10 @@ function startSubs(){
   if(can('roster')||can('promo')||can('badges')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
   if(can('roster')||can('badges')) unsubs.push(Store.subDoc('config/badges',function(v){ST.badgeCfg=v||{};onData('badgeCfg');}));
   if(can('duty')) unsubs.push(Store.sub('duties',function(m){ST.duties=m;onData('duties');}));
+  if(canEdit('mlogin')){
+    unsubs.push(Store.sub('memberCodes',function(m){ST.mlCodes=m;onData('mlCodes');}));
+    unsubs.push(Store.sub('memberLogins',function(m){ST.mlLogins=m;onData('mlLogins');}));
+  }
   if(can('web')){
     unsubs.push(Store.sub('posts',function(m){ST.posts=m;onData('posts');}));
     unsubs.push(Store.sub('team',function(m){ST.team=m;onData('team');}));
@@ -3081,8 +3126,8 @@ function lastSaturday(){var b=(dowOf(today())+1)%7;return addDays(today(),-b);}
 
 /* ---------- navigation ---------- */
 var currentPage='', BNAV=[];
-var NAV_GROUPS=[['Parade',['command','desk','members','set','leave','duty']],['Records',['person','report','dates','changes','activity']],['Company',['roster','promo','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
-var BNAV_PRIORITY=['command','members','desk','person','report','dates','cs','set','leave','duty','changes','activity','roster','promo','badges','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
+var NAV_GROUPS=[['Parade',['command','desk','members','set','leave','duty']],['Records',['person','mlogins','report','dates','changes','activity']],['Company',['roster','promo','badges','cs','staff','inventory']],['Public website',['website','notices','forms','enquiries','orders','unisetup']]];
+var BNAV_PRIORITY=['command','members','desk','person','report','dates','cs','set','leave','duty','changes','activity','roster','promo','badges','mlogins','staff','website','notices','forms','enquiries','orders','unisetup','inventory'];
 function pageOf(id){return PAGES.filter(function(p){return p.id===id;})[0];}
 function dutyLine(){return roleLine(ME);}
 var seenEnq=null;
@@ -4657,6 +4702,91 @@ ACT.mdImport=function(){
     }});
 };
 
+/* ---------- Member logins (staff side) ----------
+   memberCodes/{CODE}: a one-time code for one member (60 days). memberLogins/{uid}: the login a member made with it.
+   memberNames/{username}: the member's username -> sign-in address (kept apart from staff logins/). New code turns the old
+   login off and frees its username; the member sets up again with the new code. Members sign in at /me/. */
+var ML={sq:'all'}, ML_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', ML_DAYS=60;
+function mlCode(){var a=new Uint32Array(6),out='';try{crypto.getRandomValues(a);}catch(e){for(var i=0;i<6;i++)a[i]=Math.floor(Math.random()*1e9);}for(var j=0;j<6;j++)out+=ML_ABC[a[j]%ML_ABC.length];return ST.mlCodes[out]?mlCode():out;}
+function mlLoginOf(pid){var best=null;Object.keys(ST.mlLogins||{}).forEach(function(k){var l=ST.mlLogins[k];if(l.pid!==pid||l.freed)return;var x=Object.assign({uid:k},l);if(!best||(x.active&&!best.active)||(!!x.active===!!best.active&&String(x.at||'')>String(best.at||'')))best=x;});return best;}
+function mlCodeOf(pid){var best=null;Object.keys(ST.mlCodes||{}).forEach(function(k){var c=ST.mlCodes[k];if(c.pid!==pid||c.used||!(Number(c.expMs)>nowMs()))return;if(!best||String(c.at||'')>String(best.at||''))best=Object.assign({code:k},c);});return best;}
+function mlState(pid){var p=ST.people[pid]||{},l=mlLoginOf(pid),c=mlCodeOf(pid);if(p.active===false)return l?'off':'gone';if(l&&l.active)return 'on';if(c)return 'code';return l?'off':'none';}
+var ML_LABEL={on:'Has login',code:'Code not used',none:'No login',off:'Turned off'}, ML_CLS={on:'c-P',code:'c-L',none:'c-U',off:'c-A'};
+function mlPeople(){return Object.keys(ST.people||{}).filter(function(k){var p=ST.people[k];return p.section==='members'&&(p.active!==false||mlLoginOf(k));}).map(function(k){return Object.assign({id:k},ST.people[k]);}).sort(byRoll);}
+function mlWhen(ts){var iso=tsISO(ts);if(!iso)return '';var d=klNow(new Date(iso)).date,t=today();if(d===t)return 'Today';if(d===addDays(t,-1))return 'Yesterday';var n=Math.round((Date.parse(t)-Date.parse(d))/864e5);return n>0&&n<7?n+' days ago':fmtDate(d);}
+function mlUrl(){return 'https://5thkajangbbattendance.github.io/me/';}
+VIEWS.mlogins=function(){
+  var on=mvOn(), list=mlPeople(), html=head('Member logins',G('Members sign in on the website to see their own attendance, badges, service hours and leave.'),'');
+  html+='<section class="card ml-switch"><div class="ml-sw-t"><div><h2>Member login is '+(on?'on':'off')+'</h2>'+
+    (on?'<p class="card-s">'+(ST.mvCfg.at?'Since '+esc(fmtStamp(ST.mvCfg.at))+(ST.mvCfg.by?' by '+esc(ST.mvCfg.by):''):'')+'</p>':G('<p class="card-s">Publish the latest firestore.rules in Firebase first, then turn it on. Turning it on prepares every member’s page.</p>'))+'</div>'+
+    '<div class="row-btns">'+(on?'<button class="btn sm" data-act="mlRebuild">'+ICON.refresh+'Rebuild all</button><button class="btn sm ghost" data-act="mlSwitch" data-v="off">Turn off</button>':'<button class="btn primary sm" data-act="mlSwitch" data-v="on">Turn on</button>')+'</div></div>'+
+    (on&&MV.err?'<p class="notice">'+ICON.alert+'Member pages could not be updated: '+esc(MV.err)+'</p>':'')+'</section>';
+  if(!on){view.innerHTML=html;return;}
+  var shown=list.filter(function(p){return ML.sq==='all'||String(p.squad||1)===ML.sq;}), cnt={on:0,code:0,none:0,off:0}, month=today().slice(0,7), inMonth=0;
+  list.forEach(function(p){var st=mlState(p.id);if(cnt[st]!=null)cnt[st]++;var l=mlLoginOf(p.id);if(l&&l.active&&String(tsISO(l.lastIn)).slice(0,7)===month)inMonth++;});
+  var none=shown.filter(function(p){return mlState(p.id)==='none';}).length, codes=shown.filter(function(p){return mlState(p.id)==='code';}).length;
+  html+='<div class="kpis ml-kpis">'+kpi('mlogins','Have a login',String(cnt.on),'')+kpi('mlogins','Code not used',String(cnt.code),'')+kpi('mlogins','No login',String(cnt.none),'')+kpi('mlogins','Signed in this month',String(inMonth),'')+'</div>';
+  html+='<div class="ml-bar">'+segHTML('mlSq',[['all','All']].concat([1,2,3,4].map(function(n){return [String(n),'Squad '+n];})),ML.sq)+
+    '<div class="row-btns"><button class="btn sm" data-act="mlPrint" data-v="all"'+(codes?'':' disabled')+'>'+ICON.print+'Print codes'+(codes?' ('+codes+')':'')+'</button>'+
+    '<button class="btn primary sm" data-act="mlGiveAll"'+(none?'':' disabled')+'>'+ICON.plus+'Codes for '+(ML.sq==='all'?'everyone':'Squad '+ML.sq)+' without a login'+(none?' ('+none+')':'')+'</button></div></div>';
+  html+='<section class="card ml-list">'+(shown.length?shown.map(mlRow).join(''):'<p class="empty">No members in this squad.</p>')+'</section>';
+  view.innerHTML=html;
+};
+function mlRow(p){
+  var st=mlState(p.id), l=mlLoginOf(p.id), c=mlCodeOf(p.id), acts='';
+  if(st==='on') acts='<button class="btn sm ghost" data-act="mlNew" data-p="'+esc(p.id)+'">New code</button><button class="btn sm ghost danger-t" data-act="mlOff" data-p="'+esc(p.id)+'">Turn off</button>';
+  else if(st==='code') acts='<button class="btn sm ghost" data-act="mlPrint" data-v="'+esc(p.id)+'">'+ICON.print+'Print</button><button class="btn sm ghost" data-act="mlNew" data-p="'+esc(p.id)+'">New code</button>';
+  else if(st==='none') acts='<button class="btn sm primary" data-act="mlGive" data-p="'+esc(p.id)+'">Give code</button>';
+  else if(st==='off'&&p.active!==false) acts='<button class="btn sm ghost" data-act="mlOn" data-p="'+esc(p.id)+'">Turn on</button><button class="btn sm ghost" data-act="mlNew" data-p="'+esc(p.id)+'">New code</button>';
+  var who=st==='code'?'<span class="ml-code">'+esc(c.code)+'</span>':l?'<span class="ml-user">'+esc(l.username||'')+'</span>':'<span class="muted">—</span>';
+  var last=l&&l.lastIn?mlWhen(l.lastIn):'';
+  return '<div class="ml-row" data-p="'+esc(p.id)+'">'+avatar(p.name)+'<div class="ml-who"><b>'+esc(dispName(p))+'</b><span>Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:'')+(p.active===false?' · Not active':'')+'</span></div>'+
+    '<span class="pill '+ML_CLS[st==='gone'?'off':st]+'">'+ML_LABEL[st==='gone'?'off':st]+'</span>'+
+    '<div class="ml-id'+(st==='none'||st==='gone'?' empty':'')+'">'+who+(last?'<small>Last in: '+esc(last)+'</small>':'')+'</div><div class="ml-acts">'+acts+'</div></div>';
+}
+ACT.mlSq=function(b){ML.sq=b.dataset.v;render();};
+function mlCodeOps(pid,code){var p=ST.people[pid];return [{path:'memberCodes/'+code,data:{pid:pid,name:stripRank(p.name),squad:p.squad||1,by:ME.name,at:new Date().toISOString(),expMs:nowMs()+ML_DAYS*864e5}}];}
+/* Unused codes for this member are removed when a new one is made, so only one works at a time. */
+function mlDropCodes(pid){return Object.keys(ST.mlCodes||{}).filter(function(k){var c=ST.mlCodes[k];return c.pid===pid&&!c.used;}).map(function(k){return {path:'memberCodes/'+k,del:true};});}
+ACT.mlGive=function(b){var pid=b.dataset.p,code=mlCode();Store.commit(mlDropCodes(pid).concat(mlCodeOps(pid,code))).then(function(){toast('Code '+code+' for '+stripRank(ST.people[pid].name));},function(e){toast(e.message);});};
+ACT.mlGiveAll=function(){
+  var ids=mlPeople().filter(function(p){return (ML.sq==='all'||String(p.squad||1)===ML.sq)&&mlState(p.id)==='none';}).map(function(p){return p.id;});
+  if(!ids.length) return;
+  confirmBox('Give codes?','<p>'+plural(ids.length,'member')+' without a login get a code. You can print them next.</p>','Give codes').then(function(go){if(!go)return;
+    var ops=[],used={};ids.forEach(function(pid){var c;do{c=mlCode();}while(used[c]);used[c]=1;ops=ops.concat(mlCodeOps(pid,c));});
+    Store.commit(ops).then(function(){toast(plural(ids.length,'code')+' ready to print');},function(e){toast(e.message);});});
+};
+ACT.mlNew=function(b){
+  var pid=b.dataset.p, l=mlLoginOf(pid), p=ST.people[pid];
+  confirmBox('Give a new code?','<p>'+(l&&l.active?'The current login for <b>'+esc(stripRank(p.name))+'</b> stops working. ':'')+'The member sets up again with the new code'+(l&&l.username?' and can use the same username':'')+'.</p>','New code').then(function(go){if(!go)return;
+    var code=mlCode(), ops=mlDropCodes(pid);
+    Object.keys(ST.mlLogins||{}).forEach(function(k){var x=ST.mlLogins[k];if(x.pid!==pid||x.freed)return;ops.push({path:'memberLogins/'+k,merge:true,data:{active:false,freed:true}});if(x.username)ops.push({path:'memberNames/'+x.username,del:true});});
+    Store.commit(ops.concat(mlCodeOps(pid,code))).then(function(){toast('New code '+code+' for '+stripRank(p.name));},function(e){toast(e.message);});});
+};
+function mlSetActive(pid,on){var l=mlLoginOf(pid);if(!l)return;Store.commit([{path:'memberLogins/'+l.uid,merge:true,data:{active:on}}]).then(function(){toast(on?'Login turned on':'Login turned off');},function(e){toast(e.message);});}
+ACT.mlOff=function(b){var pid=b.dataset.p;confirmBox('Turn off this login?','<p><b>'+esc(stripRank(ST.people[pid].name))+'</b> can no longer sign in until you turn it on again.</p>','Turn off','danger').then(function(go){if(go)mlSetActive(pid,false);});};
+ACT.mlOn=function(b){mlSetActive(b.dataset.p,true);};
+ACT.mlSwitch=function(b){
+  var on=b.dataset.v==='on';
+  confirmBox(on?'Turn on Member login?':'Turn off Member login?',on?'<p>Every member’s page is prepared now and kept up to date after each save.</p>'+G('<p>Publish the latest firestore.rules in Firebase first, or saving will fail.</p>'):'<p>Members can no longer sign in. Codes and logins are kept.</p>',on?'Turn on':'Turn off',on?'primary':'danger').then(function(go){if(!go)return;
+    Store.commit([{path:'config/memberView',data:{on:on,at:new Date().toISOString(),by:ME.name}}]).then(function(){
+      if(!on){toast('Member login is off');return;}
+      MV.last={}; setTimeout(function(){mvBackstop(true).then(function(n){toast(MV.err?'Could not prepare member pages: '+MV.err:'Member login is on · '+plural(n,'page part')+' prepared');render();});},300);
+    },function(e){toast(e.message);});});
+};
+ACT.mlRebuild=function(){MV.last={};toast('Rebuilding…');mvBackstop(true).then(function(n){toast(MV.err?'Could not rebuild: '+MV.err:'Rebuilt '+plural(n,'page part'));render();});};
+/* Code slips: A4, two across, cut along the dashed lines. */
+ACT.mlPrint=function(b){
+  var v=b.dataset.v, ids=v==='all'?mlPeople().filter(function(p){return (ML.sq==='all'||String(p.squad||1)===ML.sq)&&mlState(p.id)==='code';}).map(function(p){return p.id;}):[v];
+  var slips=ids.map(function(pid){var p=ST.people[pid],c=mlCodeOf(pid);if(!c)return '';
+    return '<div class="ml-slip"><div class="ml-sl-h"><img src="'+ROOT+'bb-crest.png" alt=""><b>5th Kajang Company · Member login</b></div><div class="ml-sl-n">'+esc(stripRank(p.name))+'</div><div class="ml-sl-s">Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:'')+'</div><div class="ml-sl-c">'+esc(c.code)+'</div>'+
+      '<ol><li>Open <b>'+esc(mlUrl().replace(/^https:\/\//,''))+'</b></li><li>Tap <b>First time? Use your code</b></li><li>Type this code, then choose your own username and password.</li></ol><p>Works once only, until '+esc(fmtDate(klNow(new Date(c.expMs)).date))+'. Keep it private.</p></div>';}).join('');
+  if(!slips) return;
+  var box=$('#mlPrint'); if(!box){box=document.createElement('div');box.id='mlPrint';document.body.appendChild(box);}
+  box.innerHTML='<div class="ml-slips">'+slips+'</div>'; document.body.classList.add('ml-printing');
+  var done=function(){document.body.classList.remove('ml-printing');window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done); setTimeout(function(){try{window.print();}catch(e){}setTimeout(done,1500);},50);
+};
 /* ---------- Badges ----------
    The badge list (config/badges: items {id,name,sec:'pj'|'jr'|'sr'|'pm'|'',group,o,stages,retired}) and each member's badges in
    Members Data (register.badges: {badgeId:{on:'YYYY-MM-DD' or '',st:'Basic'|'Advanced'|'',bOn,n,by,at}}). Every badge has Basic and

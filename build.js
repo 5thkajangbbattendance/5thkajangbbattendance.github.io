@@ -5,6 +5,7 @@
 //   form/index.html        public form      (from form.html)
 //   notices/index.html     notice board     (from notices.html)
 //   leave/index.html       parent leave     (from leave.html)
+//   me/index.html          member login     (from me.html)
 // Run after editing site.html, app.html or uniform.html:  node build.js
 'use strict';
 const fs = require('node:fs');
@@ -63,12 +64,12 @@ const uni = fs.readFileSync(path.join(__dirname, 'uniform.html'), 'utf8').replac
 fs.mkdirSync(path.join(__dirname, 'uniform'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'uniform', 'index.html'),
   shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png"><script>window.BB_ROOT="../"</script>' + sdk(['app', 'firestore'], '../'), uni, 'uniform.html', '#0b1736', { path: 'uniform/' }));
-for (const [src, dir, robots, share] of [['form.html', 'form', true, {}], ['notices.html', 'notices', false, { path: 'notices/' }], ['leave.html', 'leave', false, { path: 'leave/' }]]) {
+for (const [src, dir, robots, share, sdks] of [['form.html', 'form', true, {}], ['notices.html', 'notices', false, { path: 'notices/' }], ['leave.html', 'leave', false, { path: 'leave/' }], ['me.html', 'me', false, { path: 'me/' }, ['app', 'auth', 'firestore']]]) {
   /* The shared calendar (bb-calendar.html) goes in where a page has the comment BB-CALENDAR. */
   let page = fs.readFileSync(path.join(__dirname, src), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
   page = page.replace('<!-- BB-CALENDAR -->', () => fs.readFileSync(path.join(__dirname, 'bb-calendar.html'), 'utf8'));
   fs.mkdirSync(path.join(__dirname, dir), { recursive: true });
   fs.writeFileSync(path.join(__dirname, dir, 'index.html'),
-    shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + sdk(['app', 'firestore'], '../'), page, src, '#0b1736', share));
+    shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + sdk(sdks || ['app', 'firestore'], '../'), page, src, '#0b1736', share));
 }
-console.log('Wrote index.html, attendance/ (with manifest and sw.js), uniform/, form/, notices/ and leave/');
+console.log('Wrote index.html, attendance/ (with manifest and sw.js), uniform/, form/, notices/, leave/ and me/');
