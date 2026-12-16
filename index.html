@@ -89,6 +89,26 @@ svg{flex:none}
 .mnav{border-top:1px solid rgba(255,255,255,.1);padding-block:6px 20px;display:flex;flex-direction:column;gap:2px}
 .mnav a:not(.btn){padding:14px 4px;text-decoration:none;font-weight:600;border-bottom:1px solid var(--line)}
 .hdr .mnav .btn.primary{margin-top:16px;min-height:52px;background:#2f55c4;border:1px solid #6f8ff0;color:#fff!important;font-size:1rem}
+/* Sign in: Members or Staff */
+.hdr-act .signin{display:none;position:relative}
+@media (min-width:1040px){.hdr-act .signin{display:block}}
+.si-chev{width:16px;height:16px;margin-right:-4px;display:none;transition:transform .15s}
+.signin.has-menu .si-chev{display:block}
+.signin.open .si-chev{transform:rotate(180deg)}
+.hdr .hdr-act .btn.primary:hover,.hdr .signin.open .btn.primary{background:#E6EEFA;border-color:#E6EEFA;color:var(--navy)}
+.sign-pop{position:absolute;top:calc(100% + 10px);right:0;min-width:210px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);z-index:var(--z-float)}
+.sign-pop a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:.95rem}
+.sign-pop a:hover,.sign-pop a:focus-visible{background:var(--surface-2)}
+.sign-pop a[hidden]{display:none}
+.si-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);flex:none}
+.si-ic svg{width:18px;height:18px}
+.m-sign{margin-top:18px}
+.m-sign-h{display:block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:10px}
+.m-sign-b{display:flex;gap:10px}
+.m-sign-b .btn{flex:1 1 0;min-height:52px;font-size:1rem}
+.hdr .mnav .m-sign .btn.primary{margin-top:0}
+.hdr .mnav .btn.m-mem{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff!important}
+.hdr .mnav .btn.m-mem[hidden]{display:none}
 
 /* hero */
 .hero{position:relative;color:#fff;background:var(--deep);overflow:hidden}
@@ -478,11 +498,12 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
     <nav class="nav" aria-label="Main"><a href="#about">About</a><a href="#activities">What we do</a><a href="#events">Events</a><a href="#team">Our team</a><a href="#join">Join us</a><a class="nav-n" href="notices/">Notices<span class="nbadge" data-nbadge hidden></span></a><a href="uniform/">Uniform</a><a href="#contact">Contact</a></nav>
     <div class="hdr-act">
       <button class="ibtn" type="button" id="themeBtn" aria-label="Switch between light and dark"></button>
-      <a class="btn sm primary staff" id="staffLink" href="attendance/">Staff sign in</a>
+      <div class="signin" id="signin"><a class="btn sm primary staff" id="staffLink" href="attendance/">Sign in<svg class="si-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+        <div class="sign-pop" id="signPop" hidden><a href="me/" data-mlogin hidden><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Members</a><a href="attendance/"><span class="si-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/></svg></span>Staff</a></div></div>
       <button class="ibtn menu-btn" type="button" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="mdot" id="menuDot" hidden></span></button>
     </div>
   </div>
-  <div class="container mnav" id="mnav" hidden><a href="#about">About</a><a href="#activities">What we do</a><a href="#events">Events</a><a href="#team">Our team</a><a href="#join">Join us</a><a href="notices/">Notice board<span class="nbadge" data-nbadge hidden></span></a><a href="uniform/">Uniform order</a><a href="#contact">Contact</a><a data-mlogin hidden href="me/">Member login</a><a class="btn primary" href="attendance/">Staff sign in</a></div>
+  <div class="container mnav" id="mnav" hidden><a href="#about">About</a><a href="#activities">What we do</a><a href="#events">Events</a><a href="#team">Our team</a><a href="#join">Join us</a><a href="notices/">Notice board<span class="nbadge" data-nbadge hidden></span></a><a href="uniform/">Uniform order</a><a href="#contact">Contact</a><div class="m-sign"><span class="m-sign-h">Sign in</span><div class="m-sign-b"><a class="btn m-mem" data-mlogin hidden href="me/">Members</a><a class="btn primary" href="attendance/">Staff</a></div></div></div>
 </header>
 
 <main id="top" tabindex="-1">
@@ -841,16 +862,25 @@ function loadNotices(){
   }).catch(function(e){console.warn('notices',e&&e.code);});
 }
 /* load */
+/* Sign in: with member login on, the button opens Members / Staff; otherwise it goes straight to Parade HQ. */
+var MLOGIN=false;
+function showMlogin(on){MLOGIN=on;Array.prototype.forEach.call(document.querySelectorAll('[data-mlogin]'),function(x){x.hidden=!on;});var w=$('#signin');w.classList.toggle('has-menu',on);if(on)$('#staffLink').setAttribute('aria-expanded','false');else{$('#staffLink').removeAttribute('aria-expanded');signMenu(false);}}
+function signMenu(open){var w=$('#signin'),p=$('#signPop');p.hidden=!open;w.classList.toggle('open',open);if(MLOGIN)$('#staffLink').setAttribute('aria-expanded',String(open));}
+$('#staffLink').addEventListener('click',function(e){if(!MLOGIN)return;e.preventDefault();signMenu($('#signPop').hidden);if(!$('#signPop').hidden)$('#signPop a:not([hidden])').focus();});
+document.addEventListener('click',function(e){if(!$('#signPop').hidden&&!e.target.closest('#signin'))signMenu(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#signPop').hidden){signMenu(false);$('#staffLink').focus();}});
+$('#signPop').addEventListener('click',function(e){if(e.target.closest('a'))signMenu(false);});
+window.addEventListener('pageshow',function(){signMenu(false);});
 function showLeave(on){Array.prototype.forEach.call(document.querySelectorAll('[data-leave]'),function(el){el.hidden=!on;});}
 function boot(){
   paintSite();
-  if(!LIVE){POSTS=FALLBACK.concat(EXAMPLES);$('#demoFlag').hidden=false;paintPosts();loadNotices();showLeave(true);return;}
+  if(!LIVE){POSTS=FALLBACK.concat(EXAMPLES);$('#demoFlag').hidden=false;paintPosts();loadNotices();showLeave(true);showMlogin(true);return;}
   try{firebase.initializeApp(FBCFG);fs=firebase.firestore();if(FBCFG.emulatorHost)fs.useEmulator(FBCFG.emulatorHost,8080);}catch(e){POSTS=FALLBACK;paintPosts();return;}
   loadNotices();
   /* "Apply for leave" shows only when officers have it open and shown (Parade HQ, Leave requests, Settings). */
   fs.doc('config/leave').get().then(function(d){var c=d.exists?d.data():{};showLeave(c.open!==false&&c.show!==false);}).catch(function(){showLeave(false);});
   /* "Member login" shows once officers turn it on (Parade HQ, Member logins). */
-  fs.doc('config/memberView').get().then(function(d){var on=d.exists&&d.data().on===true;document.querySelectorAll('[data-mlogin]').forEach(function(x){x.hidden=!on;});}).catch(function(){});
+  fs.doc('config/memberView').get().then(function(d){showMlogin(d.exists&&d.data().on===true);}).catch(function(){});
   Promise.all([
     fs.doc('config/site').get().then(function(d){return d.exists?d.data():null;}).catch(function(){return null;}),
     fs.collection('posts').where('published','==',true).get().then(function(q){return q.docs.map(function(d){return Object.assign({id:d.id},d.data());});}).catch(function(){return [];}),
