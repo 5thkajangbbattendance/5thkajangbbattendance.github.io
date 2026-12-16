@@ -199,7 +199,7 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
 var FBCFG=window.BB_FIREBASE_CONFIG;
 var LIVE=!!(FBCFG&&FBCFG.apiKey&&FBCFG.apiKey.indexOf('PASTE')<0&&window.firebase&&window.firebase.firestore&&window.firebase.auth);
 var EMAIL_DOMAIN='@staff.5thkj.app', DEMO_KEY='bb5kj-parade-demo-v3', DEMO_SESSION='bb5kj-me-demo-session';
-var CUT='18:00', POINTS={P:1,L:0.8,H:0.5,E:0.2,A:0}, MCODE={P:'P',L:'LT',H:'H',E:'L',A:'A'}, MSHORT={P:'Present',L:'Late',H:'Half-day',E:'Leave',A:'Absent'};
+var CUT='17:00', POINTS={P:1,L:0.8,H:0.5,E:0.2,A:0}, MCODE={P:'P',L:'LT',H:'H',E:'L',A:'A'}, MSHORT={P:'Present',L:'Late',H:'Half-day',E:'Leave',A:'Absent'};
 var $=function(s,r){return (r||document).querySelector(s);};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
@@ -225,7 +225,7 @@ var DF=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeri
 function utc(iso){return new Date(Date.UTC(+iso.slice(0,4),+iso.slice(5,7)-1,+iso.slice(8,10)));}
 function fmt(iso){return iso&&/^\d{4}-\d\d-\d\d/.test(iso)?DF.format(utc(iso)):'';}
 function klToday(){return new Date(nowMs()+8*3600e3).toISOString().slice(0,10);}
-/* a parade shows once it is dismissed: by hand, or at 6:00 pm on its date unless it was reopened */
+/* a parade shows once it is dismissed: by hand, or at 5:00 pm on its date unless it was reopened */
 function isFinal(d,days){var st=days[d];if(st==='off'||st==='open')return false;if(st==='dismissed')return true;return nowMs()>=Date.parse(d+'T'+CUT+':00+08:00');}
 
 /* ---------- data: Firebase, or the Parade HQ preview's sample data in this browser ---------- */

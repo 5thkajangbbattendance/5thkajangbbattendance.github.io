@@ -101,7 +101,7 @@ Members (and their parents, on the same login) sign in on the website under **Me
 
 **Who can do it.** The Owner and the starting Admin role. Give **Member logins: Change** in a role for anyone else. If you set up roles before this feature arrived, add it to the Admin role yourself.
 
-**Auto-dismiss.** Every parade counts as dismissed at **6:00 pm** on its date. Squad leaders can't change marks after that; logins that run parades still can. **Reopen parade** keeps it open until you dismiss it again. Member pages show a parade only once it is dismissed.
+**Marking hours.** Squad leaders and other markers can mark on **Saturdays from 1:00 pm to 5:00 pm**. At any other time the parade is closed to them. Logins that run parades (Owner, Admin) can always mark, and can press **Open for marking** on Command (or on the Members page) to let squad leaders mark another day or earlier; **Close marking** undoes it. Every parade counts as dismissed at **5:00 pm** on its date; **Reopen parade** keeps it open until you dismiss it again. Leave requests can still be approved or declined ahead of the day. Member pages show a parade only once it is dismissed.
 
 ## Activity log
 

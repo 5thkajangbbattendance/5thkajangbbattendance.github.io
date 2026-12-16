@@ -1071,6 +1071,7 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .ml-code{font-family:Lexend,system-ui,sans-serif;font-weight:700;letter-spacing:.18em}
 .ml-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .btn.danger-t{color:var(--a)}
+.notice.nt-row{align-items:center;justify-content:space-between;flex-wrap:wrap}
 @media (max-width:360px){.bnav a,.bnav button{font-size:.64rem;letter-spacing:-.01em}}
 @media (max-width:760px){
   .ml-row{grid-template-columns:auto minmax(0,1fr);gap:6px 12px;padding:14px}
@@ -2736,9 +2737,15 @@ function nameKey(n){return stripRank(n).toLowerCase().replace(/[.,]/g,' ').repla
 function dispName(p){return (ABBR[p.rank]?ABBR[p.rank]+' ':'')+stripRank(p.name).toUpperCase();}
 function markRec(date,pid){var pd=ST.parades[date];return (pd&&pd.marks&&pd.marks[pid])||null;}
 function markOf(date,pid){var m=markRec(date,pid);return (m&&m.s)||'U';}
-/* Auto-dismiss: a parade counts as dismissed from 6:00 pm (Malaysia time) on its date, unless it was reopened by hand (keepOpen).
+/* Marking hours: squad leaders and other markers can mark on Saturdays from 1:00 pm to 5:00 pm (Malaysia time). Any other time
+   (another day, or before 1 pm) the parade is closed to them until a login that runs parades presses Open for marking (opened).
+   Auto-dismiss: a parade counts as dismissed from 5:00 pm on its date, unless it was reopened by hand (keepOpen).
    firestore.rules has the same lock for logins that don't run parades (with a few hours' grace for marks saved offline). */
-var AUTO_CUT='18:00', AUTO_CUT_LABEL='6:00 pm', AUTO_CUT_SHORT='6 pm';
+var AUTO_CUT='17:00', AUTO_CUT_LABEL='5:00 pm', AUTO_CUT_SHORT='5 pm', OPEN_AT='13:00', OPEN_LABEL='1:00 pm';
+function isSat(date){return new Date(date+'T12:00:00Z').getUTCDay()===6;}
+function openPassed(date){return nowMs()>=Date.parse(date+'T'+OPEN_AT+':00+08:00');}
+/* Closed to squad leaders: not a Saturday after 1 pm, and not opened (or reopened) by hand. */
+function notOpenYet(date){var pd=ST.parades[date];if(pd&&(pd.keepOpen||pd.opened))return false;return !(isSat(date)&&openPassed(date));}
 function cutPassed(date){return nowMs()>=Date.parse(date+'T'+AUTO_CUT+':00+08:00');}
 function autoDismissed(date){var pd=ST.parades[date];if(pd&&(pd.status==='off'||pd.status==='dismissed'||pd.keepOpen))return false;return cutPassed(date);}
 function paradeStatus(date){var pd=ST.parades[date];if(!pd)return null;var st=pd.status||'open';return st==='open'&&autoDismissed(date)?'dismissed':st;}
@@ -2748,8 +2755,10 @@ function countsOn(date,list){var c=zero();list.forEach(function(p){c[markOf(date
 function hasMarks(d){var mk=((ST.parades[d]||{}).marks)||{};return Object.keys(mk).some(function(k){return mk[k]&&mk[k].s&&mk[k].s!=='U';});}
 function emptyParade(d){var pd=ST.parades[d];return !!pd&&(pd.status||'open')==='open'&&!hasMarks(d);}
 function paradeDates(){return Object.keys(ST.parades).filter(function(d){return ST.parades[d].status!=='off'&&!emptyParade(d);}).sort();}
-function canMark(p,date){
+/* forLeave: approving, declining or undoing a leave request — not held back by the marking hours (only by dismissal). */
+function canMark(p,date,forLeave){
   var st=paradeStatus(date); if(st==='off') return false; if(canEdit('run')) return true; if(st==='dismissed'||(!st&&autoDismissed(date))) return false;
+  if(!forLeave&&notOpenYet(date)) return false;
   return marks(groupOf(p));
 }
 function writeMarks(entries,extra){
@@ -2819,7 +2828,7 @@ function mvPart(part,pid){
     out.sort(function(a,b){return (b.at||'').localeCompare(a.at||'');});return {list:out};}
   return {name:stripRank(p.name||''),rank:p.rank||'',squad:p.squad||null,section:DIV_LABEL[divOf(Object.assign({id:pid},p))]||''};
 }
-/* Which parades were dismissed or reopened by hand, or set as parade off (the 6 pm rule does the rest). */
+/* Which parades were dismissed or reopened by hand, or set as parade off (the 5 pm rule does the rest). */
 function mvStatus(){var days={};Object.keys(ST.parades||{}).forEach(function(d){var pd=ST.parades[d];if(pd.status==='off')days[d]='off';else if(pd.status==='dismissed')days[d]='dismissed';else if(pd.keepOpen)days[d]='open';});return {days:days};}
 /* The members a save touched. */
 function mvTouched(ops){
@@ -3740,7 +3749,8 @@ VIEWS.command=function(){
   if(!seesAny()){view.innerHTML=head('Command','')+'<section class="card"><p class="empty">This login does not see any attendance group yet. The Owner can add groups to its role under Staff › Roles › Attendance.</p></section>'+dutyStrip();return;}
   var st=paradeStatus(D)||(autoDismissed(D)?'dismissed':null), pd=ST.parades[D]||{}, all=seen(), c=countsOn(D,all), on=onP(c), posted=all.length, live=D===today(), auto=st==='dismissed'&&autoDismissed(D);
   var bySec={}; SECTIONS.forEach(function(s){bySec[s]=all.filter(function(p){return p.section===s;}).length;});
-  var stLabel=st==='off'?'Parade off':st==='dismissed'?'Dismissed':live?'Live':'Open', stCls=st==='off'?'c-U':st==='dismissed'?'c-E':'c-P';
+  var shut=st!=='off'&&st!=='dismissed'&&notOpenYet(D);
+  var stLabel=st==='off'?'Parade off':st==='dismissed'?'Dismissed':shut?'Closed':live?'Live':'Open', stCls=st==='off'||shut?'c-U':st==='dismissed'?'c-E':'c-P';
   var recent=paradeDates().filter(function(d){return d<=D;}).slice(-8), rc=zero();
   recent.forEach(function(d){var x=countsOn(d,all);for(var k in rc)rc[k]+=x[k];});
   var rate=rateOf(rc), last=recent.length?countsOn(recent[recent.length-1],all):null;
@@ -3760,7 +3770,10 @@ VIEWS.command=function(){
     kpi('changes','Still to mark',String(c.U),c.A+' absent, '+c.E+' on leave')+
     kpi('year','Attendance rate',rate==null?'—':fmtPct(rate),'Last '+plural(recent.length,'parade'),true)+'</div>';
   var acts='';
-  if(canEdit('run')&&st!=='off') acts+=st==='dismissed'?'<button class="btn sm" data-act="reopen">Reopen parade</button>':'<button class="btn sm" data-act="dismiss">Dismiss parade</button>';
+  if(canEdit('run')&&st!=='off'){
+    if(st==='dismissed') acts+='<button class="btn sm" data-act="reopen">Reopen parade</button>';
+    else{if(shut)acts+='<button class="btn sm primary" data-act="openMark">'+ICON.check+'Open for marking</button>';else if(pd.opened&&!(isSat(D)&&openPassed(D)))acts+='<button class="btn sm" data-act="closeMark">Close marking</button>';acts+='<button class="btn sm" data-act="dismiss">Dismiss parade</button>';}
+  }
   if(canSee('report')) acts+='<button class="btn sm" data-act="excel" data-date="'+D+'">'+ICON.dl+'Download report</button>';
   html+='<div class="'+(fullView()?'g-3':'g-2')+'">'+
     '<section class="card"><div class="card-h"><div><h2>Parade today</h2></div><span class="pill '+stCls+'">'+stLabel+(auto?G(' (auto)'):'')+'</span></div>'+
@@ -3792,11 +3805,17 @@ ACT.dismiss=function(){
   });
 };
 ACT.reopen=function(){Store.commit([{path:'parades/'+D,merge:true,data:{status:'open',keepOpen:true}}]).then(function(){toast('Parade reopened');},function(e){toast(e.message);});};
+/* Open for marking: squad leaders can mark this date now, outside Saturday 1 pm to 5 pm (it still dismisses at 5 pm). */
+ACT.openMark=function(){Store.commit([{path:'parades/'+D,merge:true,data:{status:'open',opened:true,openedBy:ME.name,openedAt:new Date().toISOString()}}]).then(function(){toast('Open for marking');},function(e){toast(e.message);});};
+ACT.closeMark=function(){Store.commit([{path:'parades/'+D,merge:true,data:{opened:DEL,openedBy:DEL,openedAt:DEL}}]).then(function(){toast('Marking closed');},function(e){toast(e.message);});};
 
 /* ---------- marking boards (Staff Attendance, Members) ---------- */
 function lockNote(){
   var st=paradeStatus(D)||(autoDismissed(D)?'dismissed':null), pd=ST.parades[D]||{};
   if(st==='off') return '<p class="notice">Parade off: '+esc(pd.reason||'no parade')+'. Marks cannot be taken on this date.</p>';
+  if(st!=='dismissed'&&notOpenYet(D)) return canEdit('run')
+    ?'<div class="notice nt-row"><span>Closed to squad leaders.</span><button class="btn sm" data-act="openMark">Open for marking</button></div>'
+    :'<p class="notice">Marking is open on Saturdays, '+OPEN_LABEL+' to '+AUTO_CUT_LABEL+'.</p>';
   if(st==='dismissed'&&autoDismissed(D)&&!canEdit('run')) return '<p class="notice">This parade was dismissed at '+AUTO_CUT_LABEL+'. Only logins that run parades can change marks now.</p>';
   if(st==='dismissed'&&!canEdit('run')) return '<p class="notice">This parade has been dismissed. Only logins that run parades can change marks now.</p>';
   if(st==='dismissed') return '<p class="notice">This parade has been dismissed. You can still correct marks because you run parades.</p>';
@@ -6018,7 +6037,7 @@ ACT.lvApprove=function(b){var id=b.dataset.id,r=lvGet(id),p=r&&lvWho(r);if(!r)re
 function lvApprove(id,p0){
   var r=lvGet(id), p=p0||(r&&lvWho(r)); if(!r||!p) return;
   var dates=(r.dates||[]).slice().sort(), off=dates.filter(function(d){return paradeStatus(d)==='off';}), use=dates.filter(function(d){return off.indexOf(d)<0;});
-  var no=use.filter(function(d){return !canMark(p,d);});
+  var no=use.filter(function(d){return !canMark(p,d,true);});
   if(no.length) return toast('You cannot mark '+stripRank(p.name)+' on '+no.map(lvDay).join(', ')+'.');
   var marked=use.filter(function(d){var s=markOf(d,p.id);return s!=='U'&&s!=='E';});
   confirmBox('Approve leave?','<p><b>'+esc(dispName(p))+'</b> will be marked <b>Leave</b> on '+esc(use.map(lvDay).join(', ')||'no days')+'.</p>'+
@@ -6035,7 +6054,7 @@ ACT.lvUndo=function(b){
   var id=b.dataset.id, r=lvGet(id), p=r&&r.pid&&ST.people[r.pid]?Object.assign({id:r.pid},ST.people[r.pid]):null; if(!r) return;
   var back=[], kept=[];
   (r.dates||[]).slice().sort().forEach(function(d){var rec=p?markRec(d,p.id):null;if(rec&&rec.leave===id)back.push({date:d,pid:p.id,s:(r.prev&&r.prev[d])||'U'});else if(p&&paradeStatus(d)!=='off')kept.push(d);});
-  var no=back.filter(function(e){return !canMark(p,e.date);});
+  var no=back.filter(function(e){return !canMark(p,e.date,true);});
   if(no.length) return toast('You cannot change '+stripRank(p.name)+'’s mark on '+no.map(function(e){return lvDay(e.date);}).join(', ')+'.');
   confirmBox('Undo this approval?','<p>'+(back.length?'The Leave marks for <b>'+esc(p?dispName(p):'')+'</b> go back to what they were before ('+esc(back.map(function(e){return lvDay(e.date)+': '+STATUS[e.s];}).join(', '))+'). ':'')+'The request goes back to New.</p>'+
     (kept.length?'<p>'+esc(kept.map(lvDay).join(', '))+' was changed by hand since, so it stays as it is.</p>':''),'Undo').then(function(ok){
@@ -6051,7 +6070,7 @@ function lvDecline(id,p0){
   var r=lvGet(id), p=p0||(r&&lvWho(r)); if(!r||!p) return;
   var dates=(r.dates||[]).slice().sort(), use=dates.filter(function(d){return paradeStatus(d)!=='off';});
   var here=use.filter(function(d){var s=markOf(d,p.id);return s==='P'||s==='L'||s==='H';}), abs=use.filter(function(d){return here.indexOf(d)<0;});
-  var no=abs.filter(function(d){return !canMark(p,d);});
+  var no=abs.filter(function(d){return !canMark(p,d,true);});
   if(no.length) return toast('You cannot mark '+stripRank(p.name)+' on '+no.map(lvDay).join(', ')+'.');
   openModal({title:'Decline leave?',
     html:'<p><b>'+esc(dispName(p))+'</b>'+(abs.length?' will be marked <b>Absent</b> on '+esc(abs.map(lvDay).join(', '))+'. Squad leaders can’t change it.':': nothing is marked.')+'</p>'+
@@ -6070,7 +6089,7 @@ function lvDecline(id,p0){
 ACT.lvReopen=function(b){
   var id=b.dataset.id, r=lvGet(id), p=r&&r.pid&&ST.people[r.pid]?Object.assign({id:r.pid},ST.people[r.pid]):null; if(!r) return;
   var back=[]; if(p) (r.dates||[]).slice().sort().forEach(function(d){var rec=markRec(d,p.id);if(rec&&rec.leave===id&&rec.lk)back.push({date:d,pid:p.id,s:(r.prev&&r.prev[d])||'U'});});
-  var no=back.filter(function(e){return !canMark(p,e.date);});
+  var no=back.filter(function(e){return !canMark(p,e.date,true);});
   if(no.length) return toast('You cannot change '+stripRank(p.name)+'’s mark on '+no.map(function(e){return lvDay(e.date);}).join(', ')+'.');
   var save=function(){return writeMarks(back,[{path:'leaveRequests/'+id,merge:true,data:{status:'new',prev:DEL,declineWhy:DEL,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Back in New');},function(e){toast(e.message);});};
   if(!back.length) return save();

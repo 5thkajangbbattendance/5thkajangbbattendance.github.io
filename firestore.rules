@@ -137,21 +137,29 @@ service cloud.firestore {
     match /parades/{date} {
       // Logins that see an attendance group, or have Member profiles (attendance on every profile), can read parades;
       // Run parades can change anything.
-      // Auto-dismiss: a parade counts as dismissed at 6:00 pm Malaysia time on its date (Parade HQ locks it then), unless it was
-      // reopened by hand (keepOpen). Here the lock for other logins comes at midnight, so marks saved offline before 6 pm can still arrive.
-      function cutOf(d) {
+      // Marking hours for other logins: Saturdays from 1:00 pm Malaysia time, or any time after a login that runs parades
+      // pressed Open for marking (opened). Auto-dismiss: a parade counts as dismissed at 5:00 pm on its date (Parade HQ locks it
+      // then), unless it was reopened by hand (keepOpen). Here the lock comes at midnight, so marks saved offline before 5 pm can
+      // still arrive. Leave requests (Leave permission) can mark ahead of the day, but not after the lock.
+      function dayOf(d) {
         let p = d.split('-');
-        return timestamp.date(int(p[0]), int(p[1]), int(p[2])) + duration.value(16, 'h');
+        return timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      }
+      function cutOf(d) { return dayOf(d) + duration.value(16, 'h'); }
+      function openOf(d) { return dayOf(d) + duration.value(5, 'h'); }
+      function hoursOk(d, opened) {
+        return request.time < cutOf(d)
+          && (canWrite('leave') || opened || (dayOf(d).dayOfWeek() == 6 && request.time >= openOf(d)));
       }
       allow read: if seesAny() || canRead('person');
       allow create: if canWrite('run')
         || (isStaff() && request.resource.data.keys().hasOnly(['marks', 'status'])
             && request.resource.data.status == 'open'
-            && request.time < cutOf(date)
+            && hoursOk(date, false)
             && request.resource.data.marks.keys().hasOnly(markable()));
       allow update: if canWrite('run')
         || (isStaff() && resource.data.get('status', 'open') == 'open'
-            && (resource.data.get('keepOpen', false) == true || request.time < cutOf(date))
+            && (resource.data.get('keepOpen', false) == true || hoursOk(date, resource.data.get('opened', false) == true))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks'])
             && request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasOnly(markable()));
       allow delete: if canWrite('run');
