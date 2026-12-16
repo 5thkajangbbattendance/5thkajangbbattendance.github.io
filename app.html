@@ -7154,7 +7154,7 @@ var ROLE_COLOR_NAME={blue:'Blue',green:'Green',amber:'Amber',red:'Red',purple:'P
 /* The roles made by "Set up roles": one for each old duty, so nobody's access changes. */
 function startRoles(){
   var r={
-    admin:{name:'Admin',color:'red',order:1,perms:{command:'see',dates:'see',duty:'change',person:'see',run:'change',leave:'change',reports:'see',roster:'change',promo:'change',badges:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',inv:'manage',staff:'see'},groups:{}},
+    admin:{name:'Admin',color:'red',order:1,perms:{command:'see',dates:'see',duty:'change',person:'see',run:'change',leave:'change',reports:'see',roster:'change',promo:'change',badges:'change',changes:'see',activity:'see',cs:'change',web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change',drive:'change',mlogin:'change',inv:'manage',staff:'see'},groups:{}},
     commander:{name:'Parade Commander',color:'blue',order:2,perms:{command:'see',dates:'see',duty:'see',person:'see',inv:'change'},groups:{officers:'mark',primers:'mark',helper:'mark'}},
     cs:{name:'Community Services',color:'green',order:7,perms:{cs:'change'},groups:{}},
     web:{name:'Website',color:'purple',order:8,perms:{web:'change',notices:'change',enquiries:'change',orders:'change',unisetup:'change'},groups:{}},
@@ -7520,13 +7520,13 @@ function isTS(v){return v&&typeof v==='object'&&v.__ts===1;}
 function logOn(){return MODE!=='firebase'||!!(ST.actCfg&&ST.actCfg.on);}
 var ACT_COLL={leaveRequests:'leave',posts:'web',team:'web',postImages:'web',notices:'notices',forms:'notices',formResponses:'notices',enquiries:'enquiries',orders:'orders',
   uniformItems:'unisetup',uniformRounds:'unisetup',people:'roster',register:'roster',services:'cs',csgroups:'cs',cshours:'cs',parades:'run',duties:'duty',
-  staff:'staff',logins:'staff',roles:'staff',inventoryItems:'inv'};
+  staff:'staff',logins:'staff',roles:'staff',inventoryItems:'inv',memberCodes:'mlogin',memberLogins:'mlogin'};
 var ACT_DOC={'config/leave':['leave','Leave form settings','leaveCfg'],'config/site':['web','Site details','site'],'config/uniform':['unisetup','Uniform ordering','uniCfg'],'config/drive':['drive','Photo storage','drive'],
-  'config/org':['staff','Organisation details','org'],'config/recovery':['staff','Owner recovery key',''],'config/activity':['staff','Activity log','actCfg']};
+  'config/org':['staff','Organisation details','org'],'config/recovery':['staff','Owner recovery key',''],'config/activity':['staff','Activity log','actCfg'],'config/memberView':['mlogin','Member login switch','mvCfg']};
 var ACT_AREA_LABEL={leave:'Leave requests',web:'Website',notices:'Notices & forms',enquiries:'Enquiries',orders:'Uniform orders',unisetup:'Uniform setup',roster:'Roster',cs:'Community Services',
-  run:'Parades',duty:'Duty roster',staff:'Staff & roles',drive:'Photo storage',inv:'Inventory'};
+  run:'Parades',duty:'Duty roster',staff:'Staff & roles',drive:'Photo storage',inv:'Inventory',mlogin:'Member logins'};
 var ACT_ST={leaveRequests:'leave',people:'people',staff:'staff',orders:'orders',posts:'posts',team:'team',notices:'notices',forms:'forms',formResponses:'recentResp',enquiries:'enquiries',
-  uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades',duties:'duties'};
+  uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades',duties:'duties',memberCodes:'mlCodes',memberLogins:'mlLogins'};
 /* Fields that are bookkeeping, not content. */
 var ACT_SKIP={badges:1,rankHistory:1,sectionHistory:1,rankSince:1,lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
   loginChangedAt:1,loginChangedBy:1,order:1,thumb:1,recoveryKey:1,dismissedAt:1,connectedAt:1,connectedBy:1};
@@ -7594,6 +7594,8 @@ function actWhat(coll,id,d){
     case 'staff': return 'Login '+cut(d.name||id,40); case 'logins': return 'Username '+id; case 'roles': return 'Role '+q(d.name);
     case 'team': return 'Our team: '+cut(d.name||id,40); case 'postImages': return 'Post photo'; case 'parades': return 'Parade '+fmtDate(id);
     case 'duties': return id==='settings'?'Duty list':'Duty roster '+fmtDate(id);
+    case 'memberCodes': return 'Member code: '+cut(d.name||((ST.people[d.pid]||{}).name)||id,40);
+    case 'memberLogins': return 'Member login: '+cut(((ST.people[d.pid]||{}).name)||d.username||id,40);
   }
   return coll+'/'+id;
 }

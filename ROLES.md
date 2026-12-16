@@ -46,6 +46,7 @@ Parade HQ then:
 | **Inventory** | See · Change · Change + import · Manage | The stock list. *Change + import* adds CSV import. *Manage* also sets up the Google Sheet. |
 | **Staff board** | See | The Staff page and who holds which role, read-only |
 | **Activity log** | See | Every change made in Parade HQ: who, when, and what changed |
+| **Member logins** | Change | Give members one-time codes, print code slips, turn member logins off or on, and the Member login switch |
 
 **Every page needs its own permission.** Nothing opens just because a role can see an attendance group: Home, Calendar, Duty roster and Member profiles each have their own tick in the **Pages** section at the top of the role editor. A login with a squad and nothing else opens only Members.
 
@@ -89,6 +90,18 @@ All of this is on the **Staff** page.
 - **A parade is one record.** It holds every group's marks for that day, so the database can't hide part of it. Anyone who can see *any* attendance group could technically read that day's whole parade, just as Squad Leaders could before roles. The screens show only their groups, and marking is fully limited to the groups they can mark.
 - **Role changes save in one go.** Parade HQ works out each affected login's combined access and saves it with the role, all or nothing. The database rules read that saved copy, so they never need to add up roles themselves.
 - **A login with no roles** gets only what Everyone gives. It sees "Nothing to open yet" until you give it a role.
+
+## Member login
+
+Members (and their parents, on the same login) sign in on the website under **Member login** (`/me/`) and see only their own record: attendance for dismissed parades, badges, Community Service hours and their leave requests. They can't change anything or see anyone else.
+
+**Turning it on (once).** Publish the latest [firestore.rules](firestore.rules), then open **Records → Member logins** as the Owner and press **Turn on**. Parade HQ prepares every member's page; after that each save keeps them up to date. **Rebuild all** redoes every page if one ever looks out of date.
+
+**Giving logins.** Press **Give code** for one member, or **Codes for … without a login** for a squad, then **Print codes**: A4 slips to cut and hand out. A member types the code once and chooses their own username and password. Codes last 60 days. Forgot the password? Press **New code**: the old login stops working and the member sets up again (the same username is fine). **Turn off** stops a login until you turn it on again; a member set **Not active** on the roster loses access straight away.
+
+**Who can do it.** The Owner and the starting Admin role. Give **Member logins: Change** in a role for anyone else. If you set up roles before this feature arrived, add it to the Admin role yourself.
+
+**Auto-dismiss.** Every parade counts as dismissed at **6:00 pm** on its date. Squad leaders can't change marks after that; logins that run parades still can. **Reopen parade** keeps it open until you dismiss it again. Member pages show a parade only once it is dismissed.
 
 ## Activity log
 
