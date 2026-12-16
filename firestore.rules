@@ -37,8 +37,8 @@ service cloud.firestore {
     // Sees at least one attendance group (so it can read parades).
     function seesWith(x) { return x.see.hasAny(['officers', 'primers', 'helper', 'sq1', 'sq2', 'sq3', 'sq4']); }
     function seesAny() { return isStaff() && (isOwner() || seesWith(acc())); }
-    // Reads the roll: anyone who sees attendance, the roster or Community Services.
-    function readsWith(x) { return seesWith(x) || x.read.hasAny(['roster', 'cs', 'promo']) || x.write.hasAny(['roster', 'cs', 'promo']); }
+    // Reads the roll: anyone who sees attendance, the roster, Community Services, Promotion or Member profiles.
+    function readsWith(x) { return seesWith(x) || x.read.hasAny(['roster', 'cs', 'promo', 'person']) || x.write.hasAny(['roster', 'cs', 'promo']); }
     function readsPeople() { return isStaff() && (isOwner() || readsWith(acc())); }
     // A login that may change Uniform setup but not the Website may change only the payment methods and the Uniform page header.
     function uniSiteEdit() {
@@ -135,8 +135,9 @@ service cloud.firestore {
     }
 
     match /parades/{date} {
-      // Only logins that see an attendance group can read parades; Run parades can change anything.
-      allow read: if seesAny();
+      // Logins that see an attendance group, or have Member profiles (attendance on every profile), can read parades;
+      // Run parades can change anything.
+      allow read: if seesAny() || canRead('person');
       allow create: if canWrite('run')
         || (isStaff() && request.resource.data.keys().hasOnly(['marks', 'status'])
             && request.resource.data.status == 'open'
