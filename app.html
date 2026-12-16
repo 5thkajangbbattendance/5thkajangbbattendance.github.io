@@ -1317,7 +1317,7 @@ button.act-area:hover{filter:brightness(.95);text-decoration:underline}
 .mr-k>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)}
 .mr-k b{font-variant-numeric:tabular-nums}
 .mr-sh{margin:4px 0 0;font-size:var(--text-base)}
-.bd-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.bd-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.bd-filters[hidden],.bd-count[hidden]{display:none}
 .bd-count{margin:0}
 .danger-text{color:var(--a)}
 .div-form .perm-row .lv span{padding:0 10px}
@@ -4866,7 +4866,7 @@ ACT.csBefore=function(b){
   var pid=b.dataset.p, x=ST.cshours[pid]||{}, on=!x.basicsBefore;
   Store.commit([{path:'cshours/'+pid,merge:true,data:{basicsBefore:on?{at:new Date().toISOString(),by:ME.name}:DEL}}]).then(function(){toast(on?ST.people[pid].name+' marked as already having Basics':'Mark removed');},function(er){toast(er.message);});
 };
-var CS={tab:'services',open:null,group:null,q:'',badge:'',rep:'events',fh:'',fb:'',fs:'',sort:'most'};
+var CS={tab:'services',open:null,group:null,q:'',badge:'seniors',rep:'events',fh:'',fb:'',fs:'',sort:'most'};
 function canCS(){return canEdit('cs');}
 function peopleOptions(filter){return roll().filter(filter).map(function(p){return opt(p.id,p.name+' · '+GROUP_LABEL[groupOf(p)],'');}).join('');}
 function allHours(){var h={};roll().forEach(function(p){h[p.id]=hoursOf(p.id);});return h;}
@@ -4937,7 +4937,9 @@ ACT.svDel=function(b){
 ACT.svClose=function(b){Store.commit([{path:'services/'+b.dataset.s,merge:true,data:{status:'closed'}}]).then(function(){CS.open=null;render();toast('Service closed. It is kept under Reports.');},function(e){toast(e.message);});};
 ACT.svReopen=function(b){Store.commit([{path:'services/'+b.dataset.s,merge:true,data:{status:'open'}}]).then(function(){toast('Service reopened');},function(e){toast(e.message);});};
 function badgeList(){
-  var q=CS.q.toLowerCase(), hrs=allHours(), sr=CS.badge==='seniors';
+  var q=CS.q.toLowerCase().trim(), hrs=allHours(), sr=CS.badge==='seniors'&&!q;
+  /* The search bar finds any member by name, whatever tab is open; the tabs list Seniors, Basics or Advanced. */
+  if(q){var hit=roll().filter(function(p){return (p.name+' '+dispName(p)).toLowerCase().indexOf(q)>=0;}).sort(function(a,b){return a.name.localeCompare(b.name);});return {hrs:hrs,list:hit};}
   var list=roll().filter(function(p){
     var h=hrs[p.id],bd=badgeOf(p.id,h);
     if(CS.badge==='basics'&&bd!=='basics')return false; if(CS.badge==='advanced'&&bd!=='advanced')return false;
@@ -4946,7 +4948,7 @@ function badgeList(){
       if(CS.fh==='0'&&h>0||CS.fh==='lt15'&&!(h>0&&h<BASICS)||CS.fh==='15to25'&&!(h>=BASICS&&h<ADVANCED)||CS.fh==='25'&&h<ADVANCED) return false;
       if(CS.fb==='none'&&bd||CS.fb&&CS.fb!=='none'&&bd!==CS.fb) return false;
       if(CS.fs&&groupOf(p)!==CS.fs) return false;
-    } else if(!CS.badge&&!q) return false;
+    }
     return !q||(p.name+' '+dispName(p)).toLowerCase().indexOf(q)>=0;
   });
   if(sr) list.sort(function(a,b){return CS.sort==='az'?a.name.localeCompare(b.name):CS.sort==='least'?hrs[a.id]-hrs[b.id]||a.name.localeCompare(b.name):hrs[b.id]-hrs[a.id]||a.name.localeCompare(b.name);});
@@ -4956,8 +4958,8 @@ function badgeList(){
 function badgeItems(){
   var b=badgeList();
   if(!b.list.length){
-    if(CS.badge==='seniors'&&!roll().some(function(p){return divOf(p)==='sr';})) return '<li class="empty">No one is marked as Senior yet. Set each member’s BB section on the Roster'+(canEdit('roster')?' <button type="button" class="btn sm" data-act="rsDiv">Set BB sections</button>':' (ask the Owner)')+'.</li>';
-    return '<li class="empty">'+(CS.q||CS.badge?'No one matches.':'Type a name to find someone.')+'</li>';
+    if(CS.badge==='seniors'&&!CS.q.trim()&&!roll().some(function(p){return divOf(p)==='sr';})) return '<li class="empty">No one is marked as Senior yet. Set each member’s BB section on the Roster'+(canEdit('roster')?' <button type="button" class="btn sm" data-act="rsDiv">Set BB sections</button>':' (ask the Owner)')+'.</li>';
+    return '<li class="empty">'+(CS.q.trim()?'No member matches “'+esc(CS.q.trim())+'”.':'No one here yet.')+'</li>';
   }
   return b.list.map(function(p){
     var h=b.hrs[p.id], bd=badgeOf(p.id,h), before=!!(ST.cshours[p.id]||{}).basicsBefore, pct=Math.min(100,Math.round(h/ADVANCED*100));
@@ -4971,11 +4973,11 @@ function badgeItems(){
   }).join('');
 }
 function csBadges(){
-  var sr=CS.badge==='seniors', b=sr?badgeList():null, total=sr?roll().filter(function(p){return divOf(p)==='sr';}).length:0;
+  var sr=CS.badge==='seniors'&&!CS.q.trim(), b=sr?badgeList():null, total=sr?roll().filter(function(p){return divOf(p)==='sr';}).length:0;
   var sel=function(id,label,cur,opts){return '<label class="field"><span>'+label+'</span><select class="input" id="'+id+'" data-on="csF">'+opts.map(function(o){return opt(o[0],o[1],cur);}).join('')+'</select></label>';};
-  return '<section class="card"><p class="muted">Search a name, list every Senior, or show who already has Basics or Advanced. Confirmed service hours and hours you add by hand both count. Basics is '+BASICS+' hours. Advanced is '+ADVANCED+'.</p>'+
-    '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="csQ" data-input="csQ" placeholder="'+(sr?'Search the Seniors…':'Search a name…')+'" value="'+esc(CS.q)+'" aria-label="Search a name"></div>'+
-    segHTML('csBadge',[['','Search results'],['seniors','All Seniors'],['basics','Basics'],['advanced','Advanced']],CS.badge)+
+  return '<section class="card">'+
+    '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="csQ" data-input="csQ" placeholder="Search a member…" value="'+esc(CS.q)+'" aria-label="Search a member"></div>'+
+    segHTML('csBadge',[['seniors','Senior'],['basics','Basics'],['advanced','Advanced']],CS.badge)+
     (sr?'<div class="bd-filters">'+sel('csFh','Hours',CS.fh,[['','Any hours'],['0','No hours yet'],['lt15','Under '+BASICS+' h'],['15to25',BASICS+' to '+ADVANCED+' h'],['25',ADVANCED+' h and over']])+
       sel('csFb','Badge',CS.fb,[['','Any badge'],['none','No badge yet'],['basics','Basics'],['advanced','Advanced']])+
       sel('csFs','Squad',CS.fs,[['','All squads'],['sq1','Squad 1'],['sq2','Squad 2'],['sq3','Squad 3'],['sq4','Squad 4']])+
@@ -4985,8 +4987,8 @@ function csBadges(){
 }
 
 ACT.csTab=function(b){CS.tab=b.dataset.v;CS.open=null;CS.group=null;render();};
-ACT.csBadge=function(b){CS.badge=b.dataset.v;render();};
-ON.csQ=function(t){CS.q=t.value;$('#csList').innerHTML=badgeItems();var c=$('#csCount');if(c){var b=badgeList(),tot=roll().filter(function(p){return divOf(p)==='sr';}).length;c.textContent=b.list.length===tot?plural(tot,'Senior'):b.list.length+' of '+plural(tot,'Senior');}};
+ACT.csBadge=function(b){CS.badge=b.dataset.v;CS.q='';render();};
+ON.csQ=function(t){var was=!!CS.q.trim();CS.q=t.value;if(was!==!!CS.q.trim()&&CS.badge==='seniors'){var f=$('.bd-filters'),c=$('#csCount');if(f)f.hidden=!!CS.q.trim();if(c)c.hidden=!!CS.q.trim();if(!f&&!CS.q.trim()){render();return;}}$('#csList').innerHTML=badgeItems();var c=$('#csCount');if(c){var b=badgeList(),tot=roll().filter(function(p){return divOf(p)==='sr';}).length;c.textContent=b.list.length===tot?plural(tot,'Senior'):b.list.length+' of '+plural(tot,'Senior');}};
 ON.csF=function(t){var k={csFh:'fh',csFb:'fb',csFs:'fs',csSort:'sort'}[t.id];if(k)CS[k]=t.value;render();};
 ACT.csHrs=function(b){
   var p=ST.people[b.dataset.p], x=(ST.cshours[b.dataset.p]||{}).entries||{};
@@ -6472,7 +6474,14 @@ function orHint(o){
 function proofText(o){var n=photoList(o,'pay').length;return n?plural(n,'file')+(o.payChecked&&o.payChecked.by?' · checked by '+o.payChecked.by:' · not checked'):'';}
 function handText(o){var t=(o.items||[]).length,n=Object.keys(pickedMap(o)).length,h=photoList(o,'handover').length;return (n||h)?n+' of '+t+' parts'+(h?' · '+plural(h,'photo'):''):'';}
 function driveCard(){
-  var m=photoMode(), d=ST.drive||{};
+  var m=photoMode(), d=ST.drive||{}, own=isOwner();
+  /* The photo storage notes are a setup guide for the Owner. Other logins see nothing here, or (with Photo storage settings)
+     just the status and the buttons. */
+  if(!own){
+    if(!canEdit('drive')||m==='demo') return '';
+    return '<section class="card ordering" id="drvCard"><div class="ordering-h"><div><h2>Photo storage <span class="pill '+(m==='drive'?'c-P':'c-L')+'">'+(m==='drive'?'Google Drive':'Not connected')+'</span></h2></div><div class="row-btns">'+
+      (m==='drive'?'<button class="btn" data-act="drvTest">Test connection</button><button class="btn" data-act="drvConnect">Change link</button><button class="btn danger" data-act="drvOff">Disconnect</button>':'<button class="btn primary" data-act="drvConnect">Connect Google Drive</button>')+'</div></div></section>';
+  }
   if(m==='demo') return '<section class="card"><div><h2>Photo storage</h2><p class="card-s">Payment proofs and handover photos. In this demo they stay in this browser only. In the live app they are saved to Google Drive, one folder per order.</p></div></section>';
   var btns=!canEdit('drive')?'':m==='drive'?'<button class="btn" data-act="drvTest">Test connection</button><button class="btn" data-act="drvConnect">Change link</button><button class="btn danger" data-act="drvOff">Disconnect</button>':'<button class="btn primary" data-act="drvConnect">Connect Google Drive</button>';
   return '<section class="card ordering" id="drvCard"><div class="ordering-h"><div><h2>Photo storage <span class="pill '+(m==='drive'?'c-P':'c-L')+'">'+(m==='drive'?'Google Drive':'Not connected')+'</span></h2><p class="card-s">'+
