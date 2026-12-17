@@ -93,7 +93,7 @@ All of this is on the **Staff** page.
 
 ## Member login
 
-Members (and their parents, on the same login) sign in on the website under **Member login** (`/me/`) and see only their own record: attendance for dismissed parades, badges, Community Service hours and their leave requests. They can't change anything or see anyone else.
+Member login is for **Senior members only** (BB section Senior on the Roster). They (and their parents, on the same login) sign in on the website under **Member login** (`/me/`) and see only their own record: attendance for dismissed parades, badges, Community Service hours and their leave requests. They can't change anything or see anyone else.
 
 **Turning it on (once).** Publish the latest [firestore.rules](firestore.rules), then open **Records → Member logins** as the Owner and press **Turn on**. Parade HQ prepares every member's page; after that each save keeps them up to date. **Rebuild all** redoes every page if one ever looks out of date.
 

@@ -166,7 +166,7 @@ service cloud.firestore {
     }
 
     // ---------- Member login ----------
-    // Members (and their parents) sign in at /me/ to see only their own record. A member login is NOT a staff login:
+    // Senior members (and their parents) sign in at /me/ to see only their own record. A member login is NOT a staff login:
     // it has no staff/{uid} record, so every staff rule above refuses it. It can read only its own copies below.
     // memberCodes/{CODE}: one-time code for one member, made by Member logins staff; anyone can look one up (to show the
     //   name on the set-up screen) but not list them. memberLogins/{uid}: the login made with a code.
@@ -181,7 +181,7 @@ service cloud.firestore {
     }
     function memberOk(pid) {
       let pp = get(/databases/$(database)/documents/people/$(pid)).data;
-      return pp.get('active', true) != false && pp.get('section', '') == 'members';
+      return pp.get('active', true) != false && pp.get('section', '') == 'members' && pp.get('division', '') == 'sr';
     }
     match /config/memberView {
       allow read: if true;

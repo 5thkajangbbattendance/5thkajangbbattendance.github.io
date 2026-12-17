@@ -255,11 +255,11 @@ if(LIVE){
   DB={get:function(p){var db=demo();return wait(db&&db[p]!=null?JSON.parse(JSON.stringify(db[p])):null);},
     /* the same checks the database rules make */
     signupBatch:function(uid,o){var db=demo()||{},c=db['memberCodes/'+o.code],pp=c&&db['people/'+c.pid],cfg=db['config/memberView'];
-      if(!cfg||cfg.on!==true||!c||c.used||!(c.expMs>nowMs())||c.pid!==o.pid||!pp||pp.active===false||pp.section!=='members'||db['memberNames/'+o.username]) return fail('permission-denied');
+      if(!cfg||cfg.on!==true||!c||c.used||!(c.expMs>nowMs())||c.pid!==o.pid||!pp||pp.active===false||pp.section!=='members'||pp.division!=='sr'||db['memberNames/'+o.username]) return fail('permission-denied');
       var at=new Date(nowMs()).toISOString();db['memberLogins/'+uid]={pid:o.pid,username:o.username,code:o.code,active:true,at:at};db['memberNames/'+o.username]={email:o.email,uid:uid};c.used=true;c.uid=uid;save(db);return wait();},
     seen:function(uid){var db=demo();if(db&&db['memberLogins/'+uid]){db['memberLogins/'+uid].lastIn=new Date(nowMs()).toISOString();save(db);}return wait();}};
   /* member parts are read only if the login is active, the member is on the roll and Member login is on, as the rules say */
-  var rawGet=DB.get; DB.get=function(p){var db=demo()||{},m=p.match(/^memberView\/([^/]+)\/parts\//);if(m){var me=db['memberLogins/'+ls(DEMO_SESSION)],pp=db['people/'+m[1]],cfg=db['config/memberView'];if(!me||!me.active||me.pid!==m[1]||!pp||pp.active===false||!cfg||cfg.on!==true)return fail('permission-denied');}return rawGet(p);};
+  var rawGet=DB.get; DB.get=function(p){var db=demo()||{},m=p.match(/^memberView\/([^/]+)\/parts\//);if(m){var me=db['memberLogins/'+ls(DEMO_SESSION)],pp=db['people/'+m[1]],cfg=db['config/memberView'];if(!me||!me.active||me.pid!==m[1]||!pp||pp.active===false||pp.division!=='sr'||!cfg||cfg.on!==true)return fail('permission-denied');}return rawGet(p);};
   var stateCb=null;
   AUTH={signIn:function(email,pw){var db=demo()||{},a=db['memberAuth/'+email];if(!a||a.pw!==pw)return fail('auth/invalid-credential');ls(DEMO_SESSION,a.uid);setTimeout(function(){stateCb&&stateCb(a.uid);},0);return wait(a.uid);},
     create:function(email,pw){var db=demo()||{};if(db['memberAuth/'+email])return fail('auth/email-already-in-use');var uid='m'+rand6()+rand6();db['memberAuth/'+email]={pw:pw,uid:uid};save(db);ls(DEMO_SESSION,uid);return wait(uid);},

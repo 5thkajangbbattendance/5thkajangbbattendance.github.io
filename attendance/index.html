@@ -2793,8 +2793,9 @@ var MV={last:{},pids:{},status:false,t:0,err:'',checked:false,n:0};
 var MV_PARTS=['att','badges','cs','leave','profile'];
 function mvOn(){return !!(ST.mvCfg&&ST.mvCfg.on===true);}
 function mvHash(o){var t=JSON.stringify(o),h=5381;for(var i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return (h>>>0).toString(36)+t.length.toString(36);}
-/* Who gets a member page: people in the roster's Members section who are on the roll. */
-function mvMember(pid){var p=ST.people[pid];return !!p&&p.section==='members'&&p.active!==false;}
+/* Who gets a member page: Senior members on the roll (Member login is for Seniors only). */
+function mlOk(p){return !!p&&p.section==='members'&&p.division==='sr'&&p.active!==false;}
+function mvMember(pid){return mlOk(ST.people[pid]);}
 function mvMembers(){return Object.keys(ST.people||{}).filter(mvMember).sort();}
 function mvReady(part){
   if(part==='att') return !!got.parades;
@@ -4738,13 +4739,14 @@ var ML={sq:'all'}, ML_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', ML_DAYS=60;
 function mlCode(){var a=new Uint32Array(6),out='';try{crypto.getRandomValues(a);}catch(e){for(var i=0;i<6;i++)a[i]=Math.floor(Math.random()*1e9);}for(var j=0;j<6;j++)out+=ML_ABC[a[j]%ML_ABC.length];return ST.mlCodes[out]?mlCode():out;}
 function mlLoginOf(pid){var best=null;Object.keys(ST.mlLogins||{}).forEach(function(k){var l=ST.mlLogins[k];if(l.pid!==pid||l.freed)return;var x=Object.assign({uid:k},l);if(!best||(x.active&&!best.active)||(!!x.active===!!best.active&&String(x.at||'')>String(best.at||'')))best=x;});return best;}
 function mlCodeOf(pid){var best=null;Object.keys(ST.mlCodes||{}).forEach(function(k){var c=ST.mlCodes[k];if(c.pid!==pid||c.used||!(Number(c.expMs)>nowMs()))return;if(!best||String(c.at||'')>String(best.at||''))best=Object.assign({code:k},c);});return best;}
-function mlState(pid){var p=ST.people[pid]||{},l=mlLoginOf(pid),c=mlCodeOf(pid);if(p.active===false)return l?'off':'gone';if(l&&l.active)return 'on';if(c)return 'code';return l?'off':'none';}
+function mlState(pid){var p=ST.people[pid]||{},l=mlLoginOf(pid),c=mlCodeOf(pid);if(!mlOk(p))return l?'off':'gone';if(l&&l.active)return 'on';if(c)return 'code';return l?'off':'none';}
 var ML_LABEL={on:'Has login',code:'Code not used',none:'No login',off:'Turned off'}, ML_CLS={on:'c-P',code:'c-L',none:'c-U',off:'c-A'};
-function mlPeople(){return Object.keys(ST.people||{}).filter(function(k){var p=ST.people[k];return p.section==='members'&&(p.active!==false||mlLoginOf(k));}).map(function(k){return Object.assign({id:k},ST.people[k]);}).sort(byRoll);}
+/* Seniors on the roll, and anyone else who still has a login (left, or no longer a Senior) so it can be turned off. */
+function mlPeople(){return Object.keys(ST.people||{}).filter(function(k){var p=ST.people[k];return p.section==='members'&&(mlOk(p)||mlLoginOf(k));}).map(function(k){return Object.assign({id:k},ST.people[k]);}).sort(byRoll);}
 function mlWhen(ts){var iso=tsISO(ts);if(!iso)return '';var d=klNow(new Date(iso)).date,t=today();if(d===t)return 'Today';if(d===addDays(t,-1))return 'Yesterday';var n=Math.round((Date.parse(t)-Date.parse(d))/864e5);return n>0&&n<7?n+' days ago':fmtDate(d);}
 function mlUrl(){return 'https://5thkajangbbattendance.github.io/me/';}
 VIEWS.mlogins=function(){
-  var on=mvOn(), list=mlPeople(), html=head('Member logins',G('Members sign in on the website to see their own attendance, badges, service hours and leave.'),'');
+  var on=mvOn(), list=mlPeople(), html=head('Member logins',G('Senior members sign in on the website to see their own attendance, badges, service hours and leave.'),'');
   html+='<section class="card ml-switch"><div class="ml-sw-t"><div><h2>Member login is '+(on?'on':'off')+'</h2>'+
     (on?'<p class="card-s">'+(ST.mvCfg.at?'Since '+esc(fmtStamp(ST.mvCfg.at))+(ST.mvCfg.by?' by '+esc(ST.mvCfg.by):''):'')+'</p>':G('<p class="card-s">Publish the latest firestore.rules in Firebase first, then turn it on. Turning it on prepares every member’s page.</p>'))+'</div>'+
     '<div class="row-btns">'+(on?'<button class="btn sm" data-act="mlRebuild">'+ICON.refresh+'Rebuild all</button><button class="btn sm ghost" data-act="mlSwitch" data-v="off">Turn off</button>':'<button class="btn primary sm" data-act="mlSwitch" data-v="on">Turn on</button>')+'</div></div>'+
@@ -4757,7 +4759,7 @@ VIEWS.mlogins=function(){
   html+='<div class="ml-bar">'+segHTML('mlSq',[['all','All']].concat([1,2,3,4].map(function(n){return [String(n),'Squad '+n];})),ML.sq)+
     '<div class="row-btns"><button class="btn sm" data-act="mlPrint" data-v="all"'+(codes?'':' disabled')+'>'+ICON.print+'Print codes'+(codes?' ('+codes+')':'')+'</button>'+
     '<button class="btn primary sm" data-act="mlGiveAll"'+(none?'':' disabled')+'>'+ICON.plus+'Codes for '+(ML.sq==='all'?'everyone':'Squad '+ML.sq)+' without a login'+(none?' ('+none+')':'')+'</button></div></div>';
-  html+='<section class="card ml-list">'+(shown.length?shown.map(mlRow).join(''):'<p class="empty">No members in this squad.</p>')+'</section>';
+  html+='<section class="card ml-list">'+(shown.length?shown.map(mlRow).join(''):'<p class="empty">No Senior members'+(ML.sq==='all'?'':' in this squad')+'.</p>')+'</section>';
   view.innerHTML=html;
 };
 function mlRow(p){
@@ -4765,7 +4767,7 @@ function mlRow(p){
   if(st==='on') acts='<button class="btn sm ghost" data-act="mlNew" data-p="'+esc(p.id)+'">New code</button><button class="btn sm ghost danger-t" data-act="mlOff" data-p="'+esc(p.id)+'">Turn off</button>';
   else if(st==='code') acts='<button class="btn sm ghost" data-act="mlPrint" data-v="'+esc(p.id)+'">'+ICON.print+'Print</button><button class="btn sm ghost" data-act="mlNew" data-p="'+esc(p.id)+'">New code</button>';
   else if(st==='none') acts='<button class="btn sm primary" data-act="mlGive" data-p="'+esc(p.id)+'">Give code</button>';
-  else if(st==='off'&&p.active!==false) acts='<button class="btn sm ghost" data-act="mlOn" data-p="'+esc(p.id)+'">Turn on</button><button class="btn sm ghost" data-act="mlNew" data-p="'+esc(p.id)+'">New code</button>';
+  else if(st==='off'&&mlOk(p)) acts='<button class="btn sm ghost" data-act="mlOn" data-p="'+esc(p.id)+'">Turn on</button><button class="btn sm ghost" data-act="mlNew" data-p="'+esc(p.id)+'">New code</button>';
   var who=st==='code'?'<span class="ml-code">'+esc(c.code)+'</span>':l?'<span class="ml-user">'+esc(l.username||'')+'</span>':'<span class="muted">—</span>';
   var last=l&&l.lastIn?mlWhen(l.lastIn):'';
   return '<div class="ml-row" data-p="'+esc(p.id)+'">'+avatar(p.name)+'<div class="ml-who"><b>'+esc(dispName(p))+'</b><span>Squad '+(p.squad||1)+(divOf(p)?' · '+DIV_LABEL[divOf(p)]:'')+(p.active===false?' · Not active':'')+'</span></div>'+
