@@ -1,0 +1,15 @@
+{
+  "name": "parade-hq-tests",
+  "private": true,
+  "description": "Automatic checks for the website and Parade HQ. See README.md.",
+  "scripts": {
+    "test": "node run.js",
+    "browser": "node run.js browser",
+    "rules": "node run.js rules"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "3.0.4",
+    "firebase": "10.12.5",
+    "firebase-tools": "13.35.1"
+  }
+}
