@@ -71,7 +71,7 @@ test('age goes up on 1 January, not on the birthday', async () => {
 });
 
 test('roster: add a person, then drop them; squads used for marking follow', async () => {
-  const a = await t.open({ go: 'roster' }); await a.act('rsAdd').click();
+  const a = await t.open({ go: 'roster' }); await a.act('rsAdd').click(); await a.dialog();
   await a.page.fill('#pfName', 'Sample New Member'); await a.page.selectOption('#pfSq', '3'); await a.press('save');
   const find = async () => { const db = await a.db(); return Object.keys(db).find(k => k.startsWith('people/') && db[k].name === 'Sample New Member'); };
   const id = (await until(find, 'added')).slice(7); assert.ok((await a.db())['config/rosterIndex'].sq3.includes(id));
@@ -80,7 +80,7 @@ test('roster: add a person, then drop them; squads used for marking follow', asy
 });
 
 test('moving a member to another squad moves who may mark them', async () => {
-  const a = await t.open({ go: 'roster' }); await a.act('rsEdit', '[data-p="p13"]').click(); await a.page.selectOption('#pfSq', '2'); await a.press('save');
+  const a = await t.open({ go: 'roster' }); await a.act('rsEdit', '[data-p="p13"]').click(); await a.dialog(); await a.page.selectOption('#pfSq', '2'); await a.press('save');
   await until(async () => (await a.db())['people/p13'].squad === 2, 'moved'); const i = (await a.db())['config/rosterIndex']; assert.ok(i.sq2.includes('p13') && !i.sq1.includes('p13'));
   await a.as('demo-sq2'); await a.go('members'); assert.equal(await a.page.locator('.row[data-pid="p13"]').count(), 1); await a.ctx.close();
 });

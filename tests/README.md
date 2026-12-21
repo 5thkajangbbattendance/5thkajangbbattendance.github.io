@@ -1,0 +1,43 @@
+# Tests
+
+Automatic checks for Parade HQ, the website, the member page and the database rules. They use sample people and a local copy of Firebase. They never touch the real database, and the browser is cut off from the internet.
+
+```bash
+cd tests && npm install
+```
+
+```bash
+npm test
+```
+
+| Command | What it checks | Needs |
+|---|---|---|
+| `npm test` | Everything | Both below |
+| `npm run browser` | Every page, on a computer and on a phone | Playwright |
+| `npm run rules` | `firestore.rules`, and a full sign-in from start to finish | Playwright, Java 11+ |
+| `node run.js leave` | Only files with "leave" in the name | |
+
+Playwright is not in `package.json`, because the cloud sessions already have it with a matching browser. On another computer, run `npm install -g playwright` and then `npx playwright install chromium`.
+
+## What is where
+
+| File | Checks |
+|---|---|
+| `browser/marking` | Marks, notes, points and the attendance rate |
+| `browser/hours` | Marking opens and closes on time; dismiss, open and reopen |
+| `browser/leave` | Approve, decline, undo |
+| `browser/permissions` | Which pages each login can open |
+| `browser/memberlogin` | Codes, set-up, the member's own page (Seniors only) |
+| `browser/records` | Badges, service hours, age, roster, report, orders |
+| `browser/pages` | Every page opens and fits the screen, light and dark |
+| `browser/website` | Sign in menu, leave form, uniform order |
+| `browser/build` | `node build.js` was run; no roster files in the repo |
+| `rules/access` | Who can read and change each part of the database |
+| `rules/marking` | Marking hours and squads |
+| `rules/public` | What a visitor can send |
+| `rules/member` | A member sees only their own record |
+| `rules/live` | The real pages with real sign-in, from first setup to a revoked login |
+
+## Adding a test
+
+`lib/app.js` opens a page with the clock set to Saturday 19 December 2026, 2:00 pm, and sample data. `lib/rules.js` loads `firestore.rules` into the emulator. Copy a short test from a file above and change it. When something is fixed, add a test that fails without the fix.

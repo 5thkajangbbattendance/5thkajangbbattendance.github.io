@@ -82,6 +82,8 @@ async function start() {
       hash: () => page.evaluate(() => location.hash),
       /* press a pop-up's button */
       press: v => page.locator('.modal-wrap [data-m="' + v + '"]:visible').last().click(),
+      /* a pop-up puts the cursor in its first box a moment after it opens; wait for that before typing in it */
+      dialog: () => page.waitForFunction(() => { const m = [...document.querySelectorAll('.modal-wrap')].pop(); return m && m.contains(document.activeElement); }),
       act: (a, more) => page.locator('#view [data-act="' + a + '"]' + (more || '')).first(),
       async toast(re) { await page.waitForFunction(s => [...document.querySelectorAll('.toast')].some(t => new RegExp(s, 'i').test(t.textContent)), re.source, { timeout: 8000 }); },
       text: s => page.locator(s || '#view').first().innerText(),
