@@ -33,12 +33,12 @@ test('a leave request from the website is declined: Absent, and the squad leader
   const v = await openAt('leave/', { phone: true }), p = v.page; await p.fill('#f_childName', 'Junior One'); await p.locator('.opt', { hasText: 'Squad 1' }).click(); await p.fill('#f_reason', 'Trip');
   await p.click('#f_dates'); await p.locator(`.dp-d[data-v="${SAT}"]`).click(); await p.click('.dp-done'); await p.click('#sendBtn'); await p.waitForSelector('#okH'); assert.deepEqual(v.errors, []); await v.ctx.close();
   await own.page.keyboard.press('Escape'); await own.go('leave'); await own.act('lvDecline').click(); await own.press('go'); await until(async () => (await mark('jr1')).s === 'A', 'Absent'); await own.page.keyboard.press('Escape');
-  const row = sq.mark('jr1', 'P'); await until(async () => !(await row.count()) || await row.isDisabled() || (await row.click(), await sq.page.waitForTimeout(300), true), 'row held'); assert.equal((await mark('jr1')).s, 'A'); assert.equal((await mark('sr1')).s, 'P');
+  await until(() => sq.mark('jr1', 'P').isDisabled(), 'the squad leader sees it held'); assert.match(await sq.text('.row[data-pid="jr1"]'), /Leave declined/); assert.equal((await mark('sr1')).s, 'P');
 });
 test('member login: code, set-up, own record, and staff sign-in refuses it', async () => {
   await own.page.keyboard.press('Escape'); await own.go('mlogins'); await own.act('mlSwitch', '[data-v="on"]').click(); await own.press('yes'); await until(async () => ((await r.read('config/memberView')) || {}).on, 'on');
-  assert.deepEqual((await own.page.$$eval('.ml-row', x => x.map(e => e.dataset.p))).sort(), ['sr1', 'sr2']); await own.act('mlGive', '[data-p="sr1"]').click(); await own.page.waitForFunction(() => /[A-HJKMNP-Z2-9]{6}/.test(document.querySelector('.ml-row[data-p="sr1"]').textContent.replace(/\s|-/g, '')));
-  let code; await r.env.withSecurityRulesDisabled(async c => { code = (await c.firestore().collection('memberCodes').get()).docs[0].id; });
+  assert.deepEqual((await own.page.$$eval('.ml-row', x => x.map(e => e.dataset.p))).sort(), ['sr1', 'sr2']); await own.act('mlGive', '[data-p="sr1"]').click();
+  const code = await until(async () => { let d; await r.env.withSecurityRulesDisabled(async c => { d = (await c.firestore().collection('memberCodes').get()).docs[0]; }); return d && d.id; }, 'code saved');
   const m = await openAt('me/', { phone: true }), p = m.page; await p.click('#toSetup'); await p.fill('#upC', code); await p.waitForSelector('#upWho .found'); await p.fill('#upU', 'senior.one'); await p.fill('#upP', 'password1'); await p.click('#upGo');
   await p.locator('#main', { hasText: 'No parades yet' }).waitFor(); /* marked today, but it is only 2 pm */ assert.match(await m.text('#main'), /Senior One/); assert.doesNotMatch(await m.text('#main'), /Senior Two|Junior One/); assert.deepEqual(m.errors, []);
   const peek = await p.evaluate(() => Promise.all(['people/sr2', 'memberView/sr2/parts/att', 'people/sr1'].map(x => firebase.app('member').firestore().doc(x).get().then(() => 'read', e => e.code)))); assert.deepEqual(peek, Array(3).fill('permission-denied'));

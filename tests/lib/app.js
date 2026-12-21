@@ -51,6 +51,8 @@ async function start() {
     });
     const app = make(page, ctx, errors);
     await page.goto(server.url + (o.path || 'attendance/'));
+    /* the browser draws list rows only as they come on screen, and an undrawn row reads as empty; draw them all */
+    await page.addStyleTag({ content: '*{content-visibility:visible!important}' });
     if (o.edit) { await app.waitReady(); await app.edit(o.edit, o.editArg); }
     if (!o.path) await app.waitReady();
     if (o.as) await app.as(o.as);
