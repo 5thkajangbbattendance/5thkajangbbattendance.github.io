@@ -1437,6 +1437,21 @@ button.act-area:hover{filter:brightness(.95);text-decoration:underline}
 .bk{display:flex;flex-direction:column;gap:10px}.bk p{margin:0}
 .bk-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 .bk-st{font-size:var(--text-sm)}
+.br,.br #brBox{display:flex;flex-direction:column;gap:12px}.br #brBox:empty,.br .bk-st:empty{display:none}
+.br-file{position:relative;overflow:hidden}.br-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.br-file:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.br-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.br-part+.br-part{border-top:1px solid var(--line)}
+.br-part summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;cursor:pointer;list-style:none}
+.br-part summary::-webkit-details-marker{display:none}
+.br-part summary::after{content:"";width:7px;height:7px;flex:none;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 4px 0 2px}
+.br-part[open] summary::after{transform:rotate(-135deg);margin-top:3px}
+.br-part summary b{flex:1 1 96px;min-width:min-content;font-weight:600}
+.br-n{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0;flex:0 1 auto}
+.br-part input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--acc)}
+.br-row{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:9px 12px 9px 24px;border-top:1px solid var(--line);background:var(--surface-2);cursor:pointer}
+.br-row span{min-width:0}.br-row b,.br-row small{display:block;overflow-wrap:anywhere}.br-row b{font-weight:600}.br-row small{color:var(--muted);font-size:.8rem}
+.eq-in{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.eq-in>span:nth-child(2){flex:1;min-width:0}.eq-in b,.eq-in small{display:block;overflow-wrap:anywhere}.eq-in small{color:var(--muted);font-size:.8rem}
 .bk-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border-radius:var(--r-sm);border:1px solid color-mix(in srgb,var(--l) 45%,var(--line));background:color-mix(in srgb,var(--l) 10%,var(--surface));font-size:var(--text-sm);font-weight:600}
 .bk-strip>svg{width:18px;height:18px;color:var(--l);flex:none}
 .bk-strip span{flex:1 1 200px;min-width:0}
@@ -2352,7 +2367,7 @@ var Fire={
     this.persist=this.fs.enablePersistence({synchronizeTabs:true}).then(function(){return true;},function(e){console.warn('offline copy off:',e.code||e);return false;});
     if(navigator.onLine===false) this.fs.disableNetwork().catch(function(){});},
   cached:function(path){return this.fs.doc(path).get({source:'cache'}).then(function(d){return d.exists?d.data():null;},function(){return null;});},
-  conv:function(v){var self=this;if(isDel(v))return firebase.firestore.FieldValue.delete();if(isTS(v))return firebase.firestore.FieldValue.serverTimestamp();if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).forEach(function(k){o[k]=self.conv(v[k]);});return o;}return v;},
+  conv:function(v){var self=this;if(v&&typeof v.__time==='string'&&Object.keys(v).length===1)return firebase.firestore.Timestamp.fromDate(new Date(v.__time));if(isDel(v))return firebase.firestore.FieldValue.delete();if(isTS(v))return firebase.firestore.FieldValue.serverTimestamp();if(v&&typeof v==='object'&&!Array.isArray(v)){var o={};Object.keys(v).forEach(function(k){o[k]=self.conv(v[k]);});return o;}return v;},
   sub:function(coll,cb,opts){
     var q=this.fs.collection(coll); if(opts&&opts.order) q=q.orderBy(opts.order,'desc'); if(opts&&opts.limit) q=q.limit(opts.limit);
     return q.onSnapshot(function(snap){var m={};snap.forEach(function(d){m[d.id]=d.data();});cb(m);},function(e){console.warn('read '+coll,e.code);if(opts&&opts.err)opts.err(e);cb({});});
@@ -2361,18 +2376,19 @@ var Fire={
   get:function(path){return this.fs.doc(path).get().then(function(d){return d.exists?d.data():null;}).catch(function(e){throw friendly(e);});},
   /* Every batch is queued at once, in order. The phone shows the change straight away and keeps it even if the app is closed;
      Firestore sends it when there is signal. netTrack lets the screen carry on instead of waiting for the server. */
-  commit:function(ops){
+  commit:function(ops){var p;try{p=this.write(ops);}catch(e){return Promise.reject(friendly(e));}return netTrack(p);},
+  /* The save itself: finishes only when the server has confirmed it (Restore waits for this). */
+  write:function(ops){
     var self=this, acks=[];
-    try{
       for(var i=0;i<ops.length;i+=450){
         var b=self.fs.batch();
         ops.slice(i,i+450).forEach(function(o){var ref=self.fs.doc(o.path);if(o.del)b.delete(ref);else if(o.merge)b.set(ref,self.conv(o.data),{merge:true});else b.set(ref,self.conv(strip(clone(o.data))));});
         acks.push(b.commit());
       }
-    }catch(e){return Promise.reject(friendly(e));}
-    return netTrack(Promise.all(acks));
+    return Promise.all(acks);
   }
 };
+Local.write=Local.commit; /* the plain save, before the activity log is added to commit below */
 var Store=MODE==='firebase'?Fire:Local;
 var rawCommit=Store.commit.bind(Store);
 Store.commit=function(ops){var r=rawCommit(withLog(ops));mvAfter(ops);return r;};
@@ -5889,6 +5905,10 @@ ACT.wbEdit=function(b){postModal(b.dataset.id);};
 
 /* ---------- Enquiries ---------- */
 var EQ={f:'all'};
+/* The member an enquiry became (kept on the enquiry as joined). */
+function eqMember(e){return e&&e.joined&&ST.people[e.joined]?Object.assign({id:e.joined},ST.people[e.joined]):null;}
+function eqCanAdd(){return canEdit('enquiries')&&canEdit('roster');}
+function divByAge(a){var c=promoCfg();a=+a;return !a?'':a>=c.sr?'sr':a>=c.jr?'jr':'pj';}
 var EQ_LABEL={new:'New',contacted:'Contacted',closed:'Closed'}, EQ_CLS={new:'c-L',contacted:'c-E',closed:'c-U'};
 function tsISO(x){return !x?'':(typeof x==='string'?x:(x.toDate?x.toDate().toISOString():''));}
 function eqList(){return Object.keys(ST.enquiries).map(function(k){return Object.assign({id:k},ST.enquiries[k]);}).sort(function(a,b){return tsISO(b.createdAt).localeCompare(tsISO(a.createdAt));});}
@@ -5900,7 +5920,7 @@ VIEWS.enquiries=function(){
     (window.Notification&&Notification.permission!=='granted'&&Notification.permission!=='denied'?'<div class="notice">'+ICON.alert+'<div><b>Get an alert on this device</b>Show a pop-up when a new enquiry arrives while Parade HQ is open. <button class="btn sm" data-act="eqAlerts" style="margin-top:8px">Turn on alerts</button></div></div>':'')+
     '<section class="card"><div class="card-h">'+segHTML('eqF',[['all','All'],['new','New'],['contacted','Contacted'],['closed','Closed']],EQ.f)+'</div>'+
     (list.length?'<div class="tbl-wrap"><table><thead><tr><th>Parent or guardian</th><th class="hide-sm">Child</th><th>Received</th><th>Status</th><th></th></tr></thead><tbody>'+list.map(function(e){
-      return '<tr><td><div class="cell-person">'+avatar(e.parentName)+'<div><b>'+esc(e.parentName)+'</b><span>'+esc(e.phone)+'</span></div></div></td><td class="hide-sm">'+esc([e.childName,e.age?('age '+e.age):'',e.school].filter(Boolean).join(' · ')||'—')+'</td><td class="muted">'+esc(fmtStamp(tsISO(e.createdAt)))+'</td><td><span class="pill '+(EQ_CLS[e.status||'new'])+'">'+EQ_LABEL[e.status||'new']+'</span></td>'+
+      return '<tr><td><div class="cell-person">'+avatar(e.parentName)+'<div><b>'+esc(e.parentName)+'</b><span>'+esc(e.phone)+'</span></div></div></td><td class="hide-sm">'+esc([e.childName,e.age?('age '+e.age):'',e.school].filter(Boolean).join(' · ')||'—')+'</td><td class="muted">'+esc(fmtStamp(tsISO(e.createdAt)))+'</td><td>'+(eqMember(e)?'<span class="pill c-P">Joined</span>':'<span class="pill '+(EQ_CLS[e.status||'new'])+'">'+EQ_LABEL[e.status||'new']+'</span>')+'</td>'+
         '<td><div class="acts"><button class="ibtn sm" data-act="eqOpen" data-id="'+esc(e.id)+'" aria-label="Open enquiry from '+esc(e.parentName)+'">'+ICON.eye+'</button></div></td></tr>';
     }).join('')+'</tbody></table></div>':'<p class="empty">'+(EQ.f==='all'?'No enquiries yet. When someone fills in the form on the website, it appears here.':EQ.f==='new'?'No new enquiries.':'Nothing here.')+(EQ.f!=='all'?' <button type="button" class="btn sm" data-act="eqF" data-v="all">Show all enquiries</button>':'')+'</p>')+'</section>';
 };
@@ -5940,18 +5960,51 @@ ACT.eqMailTest=function(b){b.disabled=true;driveCall({action:'alertTest',by:ME.n
 ACT.eqMailOff=function(){Store.commit([{path:'config/site',merge:true,data:{alertUrl:'',updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Email alerts are off');},function(e){toast(e.message);});};
 ACT.eqF=function(b){EQ.f=b.dataset.v;render();};
 ACT.eqOpen=function(b){
-  var e=ST.enquiries[b.dataset.id], st=e.status||'new';
+  var e=ST.enquiries[b.dataset.id], st=e.status||'new', mem=eqMember(e);
   var row=function(k,v){return v?'<div><span class="eyebrow">'+k+'</span><p>'+esc(v)+'</p></div>':'';};
   openModal({title:'Enquiry from '+e.parentName,
-    html:'<div class="meta">'+row('Phone',e.phone)+row('Email',e.email)+row('Child',e.childName)+row('Age',e.age)+row('School',e.school)+row('Received',fmtStamp(tsISO(e.createdAt)))+'</div>'+(e.message?'<div class="notice">'+ICON.alert+'<div><b>Message</b>'+esc(e.message)+'</div></div>':'')+
-      '<div class="row-btns"><a class="btn" href="'+waLink(e.phone)+'" target="_blank" rel="noopener">WhatsApp</a>'+(e.email?'<a class="btn" href="mailto:'+esc(e.email)+'">Email</a>':'')+'</div>'+
+    html:(mem?'<div class="eq-in">'+avatar(mem.name,'sm')+'<span><b>'+esc(stripRank(mem.name))+'</b><small>On the roster · '+esc([mem.section==='members'?'Squad '+(mem.squad||1):SECTION_LABEL[mem.section],DIV_LABEL[divOf(mem)]].filter(Boolean).join(' · '))+'</small></span>'+(canSee('person')?'<button type="button" class="btn sm" data-m="prof">Profile</button>':'')+'</div>':'')+'<div class="meta">'+row('Phone',e.phone)+row('Email',e.email)+row('Child',e.childName)+row('Age',e.age)+row('School',e.school)+row('Received',fmtStamp(tsISO(e.createdAt)))+'</div>'+(e.message?'<div class="notice">'+ICON.alert+'<div><b>Message</b>'+esc(e.message)+'</div></div>':'')+
+      '<div class="row-btns"><a class="btn" href="'+waLink(e.phone)+'" target="_blank" rel="noopener">WhatsApp</a>'+(e.email?'<a class="btn" href="mailto:'+esc(e.email)+'">Email</a>':'')+(!mem&&eqCanAdd()?'<button type="button" class="btn" data-m="join">'+ICON.roster+'Add to roster</button>':'')+'</div>'+
       (e.handledBy?'<p class="small muted">Last updated by '+esc(e.handledBy)+' on '+esc(fmtStamp(e.handledAt))+'</p>':''),
-    actions:[{label:'Delete',value:'del',kind:'danger'}].concat(st!=='closed'?[{label:'Mark closed',value:'closed'}]:[{label:'Reopen',value:'new'}]).concat(st!=='contacted'?[{label:'Mark contacted',value:'contacted',kind:'primary'}]:[]),
+    actions:[{label:'Delete',value:'del',kind:'danger'}].concat(st!=='closed'?[{label:'Mark closed',value:'closed'}]:[{label:'Reopen',value:'new'}]).concat(st!=='contacted'&&!mem?[{label:'Mark contacted',value:'contacted',kind:'primary'}]:[]),
     onAction:function(v){
+      if(v==='join'){setTimeout(function(){eqJoin(b.dataset.id);},0);return;}
+      if(v==='prof'){setTimeout(function(){pfGo(mem.id);},0);return;}
       if(v==='del') return confirmBox('Delete this enquiry?','<p>The details from <b>'+esc(e.parentName)+'</b> are deleted for good.</p>','Delete','danger').then(function(ok){if(!ok)return false;return Store.commit([{path:'enquiries/'+b.dataset.id,del:true}]).then(function(){toast('Enquiry deleted');});});
       return Store.commit([{path:'enquiries/'+b.dataset.id,merge:true,data:{status:v,handledBy:ME.name,handledAt:new Date().toISOString()}}]).then(function(){toast('Marked '+EQ_LABEL[v].toLowerCase());});
     }});
 };
+
+/* An enquiry becomes a member: Roster and Members Data are filled in and the enquiry is closed, all in one save. */
+function eqJoin(id){
+  var e=ST.enquiries[id]; if(!e||!eqCanAdd()) return;
+  var age=/^\d{1,2}$/.test(String(e.age||'').trim())?+e.age:'', f=function(l,i,v,t,x){return '<label class="field"><span>'+l+'</span><input class="input" type="'+(t||'text')+'" id="'+i+'" value="'+esc(v||'')+'"'+(x||'')+'></label>';};
+  openModal({title:'Add to roster',
+    html:'<form class="form">'+f('Full name','ejName',e.childName,'text',' maxlength="80"')+
+      '<div class="grid2"><label class="field"><span>Squad</span><select class="input" id="ejSq">'+opt('','Choose…','')+[1,2,3,4].map(function(n){return opt(n,'Squad '+n,'');}).join('')+'</select></label>'+
+      '<label class="field"><span>Rank</span><select class="input" id="ejRank">'+RANKS.members.map(function(r){return opt(r,r,'Recruit');}).join('')+'</select></label></div>'+
+      '<div class="field"><span>BB section'+(age?' <i>(age '+age+')</i>':'')+'</span>'+divPills('ejDiv',divByAge(age))+'</div>'+
+      '<div class="grid2">'+f('Date of birth <i>(optional)</i>','ejDob','','date',' max="'+today()+'"')+'<label class="field"><span>Gender <i>(optional)</i></span><select class="input" id="ejGen">'+['','Male','Female'].map(function(g){return opt(g,g||'—','');}).join('')+'</select></label>'+
+      f('School','ejSch',e.school,'text',' maxlength="100"')+f('Parent / guardian','ejPar',e.parentName,'text',' maxlength="80"')+f('Phone','ejTel',e.phone,'tel',' maxlength="30"')+f('Email','ejMail',e.email,'email',' maxlength="120"')+'</div></form>',
+    actions:[{label:'Cancel',value:'no'},{label:'Add to roster',value:'go',kind:'primary'}],
+    onChange:function(ev,w){if(ev.target.id==='ejDob'){var d=divByAge(ageFrom(ev.target.value)),r=d&&$('input[name=ejDiv][value='+d+']',w);if(r)r.checked=true;}},
+    onAction:function(v,w){
+      if(v!=='go') return;
+      var g=function(i){return $('#'+i,w).value.trim();}, name=stripRank(g('ejName')), dv=$('input[name=ejDiv]:checked',w), now=new Date().toISOString(), dob=g('ejDob');
+      if(!name) throw new Error('Enter the full name.');
+      var same=roll(true).filter(function(p){return nameKey(p.name)===nameKey(name);})[0];
+      if(same) throw new Error(stripRank(same.name)+' is already on the roster'+(same.active===false?' (not active)':'')+'.');
+      if(!g('ejSq')) throw new Error('Choose the squad.');
+      if(!dv||!dv.value) throw new Error('Choose the BB section.');
+      var p={name:name,section:'members',rank:g('ejRank'),squad:+g('ejSq'),squadLeader:false,active:true,division:dv.value}, pid='p'+uid(), upd={}; upd[pid]=p;
+      var reg={englishName:name,rank:p.rank,dob:dob,age:dob?ageFrom(dob):age,gender:g('ejGen'),school:g('ejSch'),parentPhone:g('ejTel'),emergencyContact:g('ejPar'),emergencyEmail:g('ejMail'),relationship:g('ejPar')?'Parent / guardian':''};
+      /* Members Data may already have this name: keep what is there and fill in only the blanks. */
+      var rid=regOf(p), old=rid?ST.register[rid]:null, rec=Object.assign({},old||{});
+      Object.keys(reg).forEach(function(k){if(k==='rank'||rec[k]==null||rec[k]==='')rec[k]=reg[k];});
+      rec.section=regSection(p); rec.updatedAt=now; rec.updatedBy=ME.name;
+      return savePeople(upd,[{path:'register/'+(rid||'r'+uid()),data:rec},{path:'enquiries/'+id,merge:true,data:{status:'closed',joined:pid,handledBy:ME.name,handledAt:now}}]).then(function(){toast(name+' added to Squad '+p.squad);});
+    }});
+}
 
 /* ---------- Leave requests: parents apply on the website (leave/), officers approve here ----------
    Approving marks the member as Leave (E) on those days, with the request's id on each mark, so Undo can put back
@@ -7604,7 +7657,7 @@ var ACT_AREA_LABEL={leave:'Leave requests',web:'Website',notices:'Notices & form
 var ACT_ST={leaveRequests:'leave',people:'people',staff:'staff',orders:'orders',posts:'posts',team:'team',notices:'notices',forms:'forms',formResponses:'recentResp',enquiries:'enquiries',
   uniformItems:'uniformItems',uniformRounds:'rounds',services:'services',csgroups:'csgroups',cshours:'cshours',register:'register',roles:'roles',parades:'parades',duties:'duties',memberCodes:'mlCodes',memberLogins:'mlLogins'};
 /* Fields that are bookkeeping, not content. */
-var ACT_SKIP={badges:1,rankHistory:1,sectionHistory:1,rankSince:1,lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
+var ACT_SKIP={badges:1,rankHistory:1,sectionHistory:1,rankSince:1,lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,joined:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
   loginChangedAt:1,loginChangedBy:1,order:1,thumb:1,recoveryKey:1,dismissedAt:1,connectedAt:1,connectedBy:1};
 var ACT_FIELD={declineWhy:'Decline reason',pid:'Member',dates:'Dates',prev:'Marks before',cutDays:'Last day to apply',cutTime:'Apply by',after:'Explain a missed parade',show:'On the website',note:'Note',status:'Status',title:'Title',name:'Name',published:'Published',body:'Text',desc:'Description',date:'Date',endDate:'End date',price:'Price',
   priceSen:'Price',stock:'Stock',threshold:'Reorder level',section:'Section',category:'Category',squad:'Squad',rank:'Rank',duty:'Duty',active:'Active',
@@ -7906,7 +7959,7 @@ var BK_COLLS=[['people','Roster'],['register','Members Data'],['parades','Parade
   ['posts','Website posts'],['team','Our team'],['notices','Notices'],['forms','Forms'],['formResponses','Form responses'],['enquiries','Enquiries'],['leaveRequests','Leave requests'],
   ['orders','Uniform orders'],['uniformItems','Uniform items'],['uniformRounds','Ordering rounds'],['inventoryItems','Inventory'],['inventoryMeta','Inventory sync'],
   ['staff','Staff'],['roles','Roles'],['logins','Logins'],['activity','Activity log'],['postImages','Post photos']];
-var BK_DOCS=['org','site','uniform','drive','payproof','activity','rosterIndex','owner','leave'];
+var BK_DOCS=['org','site','uniform','drive','payproof','activity','rosterIndex','owner','leave','badges','memberView'];
 var BK_EVERY=30; /* days before the reminder shows */
 function bkPlain(v){
   if(v==null) return v;
@@ -7924,12 +7977,12 @@ function bkGather(progress){
     return Promise.resolve(out);
   }
   var out2={collections:{},config:{},skipped:[]}, n=0;
-  var one=function(c){return Fire.fs.collection(c).get().then(function(snap){var m={};snap.forEach(function(d){m[d.id]=bkPlain(d.data());});out2.collections[c]=m;progress&&progress(++n,BK_COLLS.length);},function(e){out2.collections[c]={};out2.skipped.push(c+' ('+(e.code||e.message)+')');progress&&progress(++n,BK_COLLS.length);});};
+  var one=function(c){return Fire.fs.collection(c).get({source:'server'}).then(function(snap){var m={};snap.forEach(function(d){m[d.id]=bkPlain(d.data());});out2.collections[c]=m;progress&&progress(++n,BK_COLLS.length);},function(e){out2.collections[c]={};out2.skipped.push(c+' ('+(e.code||e.message)+')');progress&&progress(++n,BK_COLLS.length);});};
   /* Usernames can't be listed (on purpose); each one is read by name from the staff board instead. */
   var logins=function(){var m={},names=[];Object.keys(out2.collections.staff||{}).forEach(function(k){var u=(out2.collections.staff[k]||{}).username;if(u&&names.indexOf(u)<0)names.push(u);});
     return Promise.all(names.map(function(u){return Fire.fs.doc('logins/'+u).get().then(function(d){if(d.exists)m[u]=bkPlain(d.data());},function(){});})).then(function(){out2.collections.logins=m;progress&&progress(++n,BK_COLLS.length);});};
   return BK_COLLS.reduce(function(p,c){return p.then(function(){return c[0]==='logins'?logins():one(c[0]);});},Promise.resolve())
-    .then(function(){return Promise.all(BK_DOCS.map(function(id){return Fire.fs.doc('config/'+id).get().then(function(d){if(d.exists)out2.config[id]=bkPlain(d.data());},function(){});}));})
+    .then(function(){return Promise.all(BK_DOCS.map(function(id){return Fire.fs.doc('config/'+id).get({source:'server'}).then(function(d){if(d.exists)out2.config[id]=bkPlain(d.data());},function(e){out2.skipped.push('config/'+id+' ('+(e.code||e.message)+')');});}));})
     .then(function(){return out2;});
 }
 function bkCell(v){
@@ -8008,6 +8061,164 @@ ACT.bkRun=function(){
     }});
 };
 
+/* ---------- put records back from a restore file (Owner) ----------
+   Compares the file with the records in the database now and lists, part by part, what was deleted or changed since that backup.
+   Only what the Owner ticks is written. Nothing is ever deleted, and records added after the backup stay as they are.
+   Logins, roles and the two logs are left out on purpose: putting an old login back would give someone their access back. */
+var BR_SKIP={changes:1,staff:1,roles:1,logins:1,activity:1,inventoryMeta:1};
+var BR_CFG=[['badges','Badge list'],['org','Organisation details'],['site','Site details'],['uniform','Uniform ordering'],['leave','Leave form settings'],['drive','Photo storage'],['payproof','Payment proof link']];
+var BR_NOISE={updatedAt:1,updatedBy:1}, BR_NOISE_IN={'config/org':{lastBackupAt:1,lastBackupBy:1,lastBackupFolder:1},inventoryItems:{by:1,byUid:1}};
+function brObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function brKey(v){return Array.isArray(v)?'['+v.map(brKey).join(',')+']':brObj(v)?'{'+Object.keys(v).filter(function(k){return v[k]!==undefined;}).sort().map(function(k){return JSON.stringify(k)+':'+brKey(v[k]);}).join(',')+'}':JSON.stringify(v===undefined?null:v);}
+function brParse(text){
+  var d; try{d=JSON.parse(String(text).replace(/^\uFEFF/,''));}catch(e){}
+  if(!brObj(d)||!/Parade HQ/.test(d.app||'')||!brObj(d.collections)) throw new Error('This is not a restore file. Choose the one ending in “(restore file).json”, not the Excel file.');
+  if(+d.version>1) throw new Error('This file was made by a newer Parade HQ. Close Parade HQ, open it again, then retry.');
+  return d;
+}
+function brName(c,id,r,bk){
+  var ppl=bk.collections.people||{}, who=(ppl[id]||ST.people[id]||{}).name;
+  if(c==='people') return r.name||id;
+  if(c==='register') return r.englishName||id;
+  if(c==='cshours') return who||id;
+  if(c==='inventoryItems') return r.name||id;
+  if(c==='postImages') return ((bk.collections.posts||{})[id]||{}).title||'Post photo';
+  return actWhat(c,id,r);
+}
+/* What is different, now → in the backup. */
+function brWhat(c,now,old,noise){
+  var ks=Object.keys(Object.assign({},now,old)).filter(function(k){return !BR_NOISE[k]&&!(noise||{})[k]&&brKey(now[k])!==brKey(old[k]);});
+  var out=ks.map(function(k){
+    var a=now[k], b=old[k];
+    if(c==='parades'&&k==='marks'){a=a||{};b=b||{};return plural(Object.keys(Object.assign({},a,b)).filter(function(p){return brKey(a[p])!==brKey(b[p]);}).length,'mark');}
+    if((a&&typeof a==='object')||(b&&typeof b==='object')) return actField(k);
+    return actField(k)+': '+cut(actVal(k,a,{}),40)+' → '+cut(actVal(k,b,{}),40);
+  });
+  return out.slice(0,3).join(' · ')+(out.length>3?' · +'+(out.length-3)+' more':'');
+}
+function brDiff(bk,cur){
+  var skip={}, parts=[]; (cur.skipped||[]).forEach(function(s){skip[String(s).split(' ')[0]]=1;});
+  var part=function(key,label,was,now,path,name,noise){
+    var pt={key:key,label:label,rows:[]};
+    Object.keys(was).forEach(function(id){
+      var r=was[id]; if(!brObj(r)||!id||/\//.test(id)||/^(\.{1,2}|__.*__)$/.test(id)||skip[path(id)]) return;
+      var n=now[id];
+      if(!n){pt.rows.push({path:path(id),id:id,name:name(id,r),data:r,gone:true});return;}
+      var nz=noise||BR_NOISE_IN[path(id)], w=brWhat(key,n,r,nz); if(w) pt.rows.push({path:path(id),id:id,name:name(id,r),data:r,now:n,what:w});
+    });
+    pt.rows.sort(function(a,b){return (b.gone?1:0)-(a.gone?1:0)||(key==='parades'||key==='duties'?String(b.id).localeCompare(a.id):String(a.name).localeCompare(b.name));});
+    if(pt.rows.length) parts.push(pt);
+  };
+  BK_COLLS.forEach(function(c){var k=c[0]; if(BR_SKIP[k]||skip[k]||!brObj(bk.collections[k])) return;
+    part(k,c[1],bk.collections[k],cur.collections[k]||{},function(id){return k+'/'+id;},function(id,r){return brName(k,id,r,bk);},BR_NOISE_IN[k]);});
+  var was={}; BR_CFG.forEach(function(x){if((bk.config||{})[x[0]]) was[x[0]]=bk.config[x[0]];});
+  part('config','Settings',was,cur.config||{},function(id){return 'config/'+id;},function(id){return BR_CFG.filter(function(x){return x[0]===id;})[0][1];});
+  return {parts:parts,skipped:Object.keys(skip).filter(function(k){return !BR_SKIP[k]&&!/^config\/(owner|activity|rosterIndex|memberView)$/.test(k);})};
+}
+/* One part's ticked rows as database writes. */
+function brOps(pt,rows,cur){
+  var now=new Date().toISOString();
+  var ops=rows.map(function(r){
+    var d=clone(r.data);
+    if(pt.key==='inventoryItems'){d.by=ME.name;d.byUid=ME.uid;if(r.now) d.createdAt=r.now.createdAt;}
+    if(r.path==='config/org'&&r.now) Object.keys(BR_NOISE_IN['config/org']).forEach(function(k){delete d[k];if(r.now[k]!==undefined)d[k]=r.now[k];});
+    if(MODE!=='firebase') d=(function un(v){if(Array.isArray(v))return v.map(un);if(!brObj(v))return v;if(typeof v.__time==='string')return v.__time;var o={};Object.keys(v).forEach(function(k){o[k]=un(v[k]);});return o;})(d);
+    return {path:r.path,data:d};
+  });
+  if(pt.key==='people'){var np=clone(ST.people)||{};rows.forEach(function(r){np[r.id]=r.data;});ops.push({path:'config/rosterIndex',data:buildIndex(np)});}
+  if(pt.key==='inventoryItems'){var sy=(cur.collections.inventoryMeta||{}).sync||{};ops.push({path:'inventoryMeta/sync',merge:true,data:{rev:(+sy.rev||0)+1,at:now}});}
+  return ops;
+}
+/* Photos are large: keep each save small enough for the database. */
+function brWrite(ops){
+  var packs=[[]], size=0;
+  ops.forEach(function(o){var n=JSON.stringify(o).length; if(packs[packs.length-1].length&&(size+n>4e6||packs[packs.length-1].length>=400)){packs.push([]);size=0;} packs[packs.length-1].push(o);size+=n;});
+  return packs.reduce(function(p,k){return p.then(function(){return Store.write(k);});},Promise.resolve());
+}
+/* A copy of everything as it is now, before anything is written. */
+function brSafety(cur){
+  if(MODE!=='firebase') return Promise.resolve();
+  var data=Object.assign({app:'5th Kajang BB Parade HQ',version:1,exportedAt:new Date().toISOString(),by:ME.name},cur), name='5th Kajang BB backup '+klNow().date+' '+klNow().time.replace(':','')+' before restore';
+  if(!(ST.drive&&ST.drive.url)){saveFile(name+' (restore file).json',JSON.stringify(data),'application/json','Safety copy downloaded');return Promise.resolve();}
+  return loadXLSX().then(function(X){return driveCall({action:'backupSave',name:name,by:ME.name,xlsx:bkB64(X.write(bkWorkbook(X,data).wb,{type:'array',bookType:'xlsx'})),json:JSON.stringify(data)});})
+    .catch(function(e){throw new Error('The safety copy could not be saved, so nothing was changed. '+bkErr(e));});
+}
+function brSample(){
+  return bkGather().then(function(d){var c=d.collections, ids=Object.keys(c.people||{}).filter(function(k){return c.people[k].section==='members';});
+    c.people.brs1={name:'Sample Deleted Member',section:'members',rank:'Private',squad:2,division:'jr',squadLeader:false,active:true};
+    c.register=c.register||{}; c.register.brs1={section:'Junior',englishName:'Sample Deleted Member',rank:'Private',parentPhone:'012-345 6789'};
+    c.enquiries=c.enquiries||{}; c.enquiries.brs1={parentName:'Sample Deleted Parent',phone:'012-345 6789',childName:'Sample Child',status:'new',source:'website',createdAt:new Date(Date.now()-5*864e5).toISOString()};
+    if(ids[0]) c.people[ids[0]].squad=c.people[ids[0]].squad===4?3:4;
+    return JSON.stringify({app:'5th Kajang BB Parade HQ',version:1,exportedAt:new Date(Date.now()-3*864e5).toISOString(),by:ME.name,collections:c,config:d.config});});
+}
+ACT.brRun=function(){
+  if(!isOwner()) return;
+  var bk=null, cur=null, df=null, folder=(ST.org||{}).lastBackupFolder;
+  var rows=function(w){return $$('.br-ck:checked',w).map(function(c){return c.value.split('|').map(Number);});};
+  var paint=function(w){
+    var n=rows(w).length, go=$('[data-m=go]',w); go.textContent=n?'Restore '+plural(n,'record'):'Restore'; go.disabled=!n;
+    $$('.br-part',w).forEach(function(d){var a=$$('.br-ck',d),k=a.filter(function(c){return c.checked;}).length,h=$('.br-all',d);h.checked=k===a.length;h.indeterminate=k>0&&k<a.length;});
+  };
+  var show=function(w){
+    var gone=0; df.parts.forEach(function(p){p.rows.forEach(function(r){if(r.gone)gone++;});});
+    $('#brBox',w).innerHTML='<p>Backup from <b>'+esc(fmtStamp(bk.exportedAt))+'</b></p>'+
+      (df.skipped.length?'<div class="notice">'+ICON.alert+'<div><b>Could not check everything</b>Not compared: '+esc(df.skipped.map(function(k){var c=BK_COLLS.filter(function(x){return x[0]===k;})[0];return c?c[1]:k;}).join(', '))+'.</div></div>':'')+
+      (df.parts.length?(gone?'<div><button type="button" class="btn sm" data-br="gone">Tick everything deleted ('+gone+')</button></div>':'')+
+        '<div class="br-list">'+df.parts.map(function(p,i){
+          var g=p.rows.filter(function(r){return r.gone;}).length, c=p.rows.length-g;
+          return '<details class="br-part"><summary><input type="checkbox" class="br-all" aria-label="Tick all of '+esc(p.label)+'"><b>'+esc(p.label)+'</b><span class="br-n">'+(g?'<span class="pill c-A">'+g+' deleted</span>':'')+(c?'<span class="pill c-L">'+c+' changed</span>':'')+'</span></summary>'+
+            p.rows.map(function(r,j){return '<label class="br-row"><input type="checkbox" class="br-ck" value="'+i+'|'+j+'"'+(r.gone?' data-gone="1"':'')+'><span><b>'+esc(r.name)+'</b><small>'+(r.gone?'Deleted':esc(r.what))+'</small></span></label>';}).join('')+'</details>';}).join('')+'</div>'
+      :'<p class="empty">'+(df.skipped.length?'No differences in the parts that were checked.':'Nothing to restore. Every record in this backup is still in Parade HQ, unchanged.')+'</p>');
+    var go=$('[data-m=go]',w); go.hidden=!df.parts.length; if(df.parts.length) paint(w);
+  };
+  var load=function(w,text){
+    var st=$('#brSt',w), err=$('[data-err]',w); err.hidden=true; $('#brPick',w).hidden=true; st.textContent='Comparing with the records now…';
+    return Promise.resolve(text).then(function(t){
+      bk=brParse(t); if(MODE==='firebase'&&!NET.on) throw new Error('Restore needs the internet. Try again when you are online.');
+      return bkGather(function(i,n){st.textContent='Comparing with the records now… '+i+' of '+n;});
+    }).then(function(c){cur=c;df=brDiff(bk,cur);st.textContent='';show(w);})
+      .catch(function(e){st.textContent='';$('#brPick',w).hidden=false;err.textContent=e.message||String(e);err.hidden=false;});
+  };
+  openModal({title:'Restore from backup',keepActions:true,
+    html:'<div class="bk br"><div id="brPick"><p>Choose the file ending in <b>(restore file).json</b> from your Backups folder.</p><div class="row-btns" style="margin-top:12px"><label class="btn primary br-file">Choose file<input type="file" id="brFile"></label>'+
+      (folder?'<a class="btn" href="'+esc(folder)+'" target="_blank" rel="noopener">'+ICON.arrowur+'Open Backups folder</a>':'')+(MODE==='demo'?'<button type="button" class="btn" data-br="demo">Try a sample backup</button>':'')+'</div></div><div id="brBox"></div><p class="bk-st" id="brSt" aria-live="polite"></p></div>',
+    actions:[{label:'Close',value:'close'},{label:'Restore',value:'go',kind:'primary'}],
+    onOpen:function(w){$('[data-m=go]',w).hidden=true;},
+    onClick:function(e,w){
+      if(e.target.classList.contains('br-all')){e.stopPropagation();var on=e.target.checked;$$('.br-ck',e.target.closest('.br-part')).forEach(function(c){c.checked=on;});paint(w);return;}
+      var b=e.target.closest('[data-br]'); if(!b) return;
+      if(b.dataset.br==='demo'){load(w,brSample());return;}
+      $$('.br-ck[data-gone]',w).forEach(function(c){c.checked=true;}); paint(w);
+    },
+    onChange:function(e,w){
+      if(e.target.id==='brFile'){var f=e.target.files&&e.target.files[0]; if(!f) return; var t=new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej(new Error('The file could not be opened. Try again.'));};r.readAsText(f);}); load(w,t); e.target.value=''; return;}
+      if(e.target.classList.contains('br-ck')) paint(w);
+    },
+    onAction:function(v,w){
+      if(v!=='go') return;
+      var pick={}; rows(w).forEach(function(x){(pick[x[0]]=pick[x[0]]||[]).push(df.parts[x[0]].rows[x[1]]);});
+      var keys=Object.keys(pick), all=keys.reduce(function(a,k){return a.concat(pick[k]);},[]); if(!all.length) throw new Error('Tick what to put back first.');
+      var g=all.filter(function(r){return r.gone;}).length, c=all.length-g;
+      return confirmBox('Restore '+plural(all.length,'record')+'?','<p>'+keys.map(function(k){return esc(df.parts[k].label)+': <b>'+pick[k].length+'</b>';}).join('<br>')+'</p>'+(g?'<p>'+plural(g,'deleted record')+' will come back.</p>':'')+(c?'<p><b>'+plural(c,'record')+' will be replaced</b> with the version from '+esc(fmtStamp(bk.exportedAt))+'. Changes made to '+(c===1?'it':'them')+' since then are lost.</p>':'')+'<p class="small muted">A safety copy of everything is saved first.</p>','Restore',c?'danger':'primary').then(function(ok){
+        if(!ok) return false;
+        var st=$('#brSt',w), done=[], bad=[], ops=[]; st.textContent='Saving a safety copy…';
+        return brSafety(cur).then(function(){
+          $('#brBox',w).innerHTML='';
+          return keys.reduce(function(p,k){return p.then(function(){
+            var pt=df.parts[k], o=brOps(pt,pick[k],cur), seen={enquiries:seenEnq,orders:seenOrd,leaveRequests:seenLv,formResponses:seenResp}[pt.key]; if(seen) pick[k].forEach(function(r){seen.push(r.id);}); st.textContent='Restoring '+pt.label+'…';
+            return brWrite(o).then(function(){done.push([pt.label,pick[k].length]);ops=ops.concat(o);},function(e){bad.push([pt.label,/permission/.test(e&&e.code||'')?'publish the latest firestore.rules in Firebase, then restore it again':friendly(e).message]);});
+          });},Promise.resolve());
+        }).then(function(){
+          var n=done.reduce(function(a,x){return a+x[1];},0);
+          if(done.length&&logOn()) rawCommit([{path:'activity/'+Date.now().toString(36)+uid(),data:{by:ME.uid,byName:ME.name,at:new Date().toISOString(),ts:MODE==='firebase'?TS:new Date().toISOString(),areas:['staff'],n:1,items:[{area:'staff',what:'Restored from the backup of '+fmtStamp(bk.exportedAt),kind:'edit',p:'',diffs:done.slice(0,12).map(function(x){return {f:x[0],from:'',to:plural(x[1],'record')};})}]}}]).catch(function(){});
+          if(ops.length) mvAfter(ops);
+          st.innerHTML=(n?'<b>Done. '+plural(n,'record')+' restored.</b>':'')+bad.map(function(x){return '<br><span style="color:var(--a)">'+esc(x[0])+' not restored: '+esc(x[1])+'.</span>';}).join('');
+          $('[data-m=go]',w).hidden=true; return false;
+        },function(e){st.textContent='';throw e;});
+      });
+    }});
+};
+
 function openSettings(){
   var t=themeMode(), a=ls('bb-accent')||'navy', org=ST.org||{};
   var html='<div class="field"><span>Theme</span><div class="seg">'+[['system','Match device'],['light','Light'],['dark','Dark']].map(function(o){return '<button type="button" data-theme-opt="'+o[0]+'" aria-pressed="'+(t===o[0])+'">'+o[1]+'</button>';}).join('')+'</div></div>'+
@@ -8019,7 +8230,7 @@ function openSettings(){
   html+='<div class="field"><span>Use as an app</span>'+(iw==='done'?'<small class="g">You are using Parade HQ as an app. It opens from its own icon and keeps working when the signal is weak.</small>':
     '<div class="row-btns"><button type="button" class="btn sm" data-m="install">'+ICON.install+'Install Parade HQ</button></div><small class="g">Puts Parade HQ on your home screen. It opens like an app and keeps working when the signal is weak.</small>')+'</div>';
   if(isOwner()) html+='<form class="form"><label class="field"><span>Organisation name</span><input class="input" id="soName" value="'+esc(org.orgName||'')+'" maxlength="120"></label><div class="grid2"><label class="field"><span>Short code</span><input class="input" id="soCode" value="'+esc(org.code||'5THKJBB')+'" maxlength="20"></label><label class="field"><span>Established</span><input class="input" id="soEst" value="'+esc(org.est||'2020')+'" maxlength="4" inputmode="numeric"></label></div></form>';
-  if(isOwner()){var ba=bkAge();html+='<div class="field"><span>Backup</span><div class="row-btns"><button type="button" class="btn sm" data-m="backup">'+ICON.dl+'Back up to Google Drive</button>'+((ST.org||{}).lastBackupFolder?'<a class="btn sm ghost" href="'+esc(ST.org.lastBackupFolder)+'" target="_blank" rel="noopener">'+ICON.arrowur+'Open Backups folder</a>':'')+'</div><small>'+(ba==null?'No backup yet.':'Last backup '+(ba===0?'today':plural(ba,'day')+' ago')+' by '+esc((ST.org||{}).lastBackupBy||'')+'.')+' Saved in your Google Drive, in “5th Kajang BB · Backups”.</small></div>';}
+  if(isOwner()){var ba=bkAge();html+='<div class="field"><span>Backup</span><div class="row-btns"><button type="button" class="btn sm" data-m="backup">'+ICON.dl+'Back up to Google Drive</button><button type="button" class="btn sm" data-m="restore">'+ICON.refresh+'Restore from backup</button>'+((ST.org||{}).lastBackupFolder?'<a class="btn sm ghost" href="'+esc(ST.org.lastBackupFolder)+'" target="_blank" rel="noopener">'+ICON.arrowur+'Open Backups folder</a>':'')+'</div><small>'+(ba==null?'No backup yet.':'Last backup '+(ba===0?'today':plural(ba,'day')+' ago')+' by '+esc((ST.org||{}).lastBackupBy||'')+'.')+' Saved in your Google Drive, in “5th Kajang BB · Backups”.</small></div>';}
   if(MODE==='firebase'&&isOwner()) html+='<details><summary class="btn sm ghost">Change my password</summary><div class="form" style="margin-top:10px"><label class="field"><span>Current password</span><input class="input" type="password" id="pwCur" autocomplete="current-password"></label><label class="field"><span>New password</span><input class="input" type="password" id="pwNew" autocomplete="new-password"></label><button type="button" class="btn" data-pw="1">Change password</button></div></details>';
   if(MODE==='demo') html+='<div class="field"><span>Preview as (demo only)</span><select class="input" id="viewAs" aria-label="Preview as">'+Object.keys(ST.staff).map(function(k){var s=ST.staff[k];return opt(k,s.name+' · '+roleLine(s),ME.uid);}).join('')+'</select><small>See what each duty can do. Nothing is saved.</small></div><p class="small muted">This demo keeps its data in this browser only. Connect Firebase to share records between staff.</p>';
   openModal({title:'Settings',html:html,
@@ -8034,6 +8245,7 @@ function openSettings(){
       if(e.target.id==='viewAs'){var s=ST.staff[e.target.value];ME={uid:e.target.value,name:s.name,duty:s.duty,squad:s.squad||null,access:s.access||null,roles:s.roles||null};buildNav();route();toast('Previewing as '+s.name);}},
     onAction:function(v,w){
       if(v==='backup'){setTimeout(function(){ACT.bkRun();},0);return;}
+      if(v==='restore'){setTimeout(function(){ACT.brRun();},0);return;}
       if(v==='install'){setTimeout(installNow,0);return;}
       if(v==='close') return;
       if(v==='out') return signOutSafely();

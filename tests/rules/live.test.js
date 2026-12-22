@@ -47,6 +47,24 @@ test('member login: code, set-up, own record, and staff sign-in refuses it', asy
   await own.act('mlOff', '[data-p="sr1"]').click(); await own.press('yes'); await until(async () => { let x; await r.env.withSecurityRulesDisabled(async c => { x = (await c.firestore().collection('memberLogins').get()).docs[0].data().active; }); return x === false; }, 'off');
   await p.reload(); await p.waitForSelector('.msg'); assert.match(await m.text('#main'), /turned off/); await m.ctx.close();
 });
+test('Restore from backup puts deleted records back exactly, dates included, and saves a safety copy first', async () => {
+  const p = own.page, fs = require('node:fs'), when = new Date('2026-11-01T04:05:06.789Z'), T = { __time: when.toISOString() }; await p.keyboard.press('Escape');
+  const inv = { name: 'Belt', section: 'general', category: 'Parts', stock: 5, threshold: 1, priceSen: 100, createdAt: '2026-01-01', updatedAt: '2026-01-01', by: 'Someone', byUid: 'someone' };
+  await r.put({ 'orders/keep': { ref: 'U-KEEP', status: 'ready', createdAt: when }, 'people/later': { name: 'Added Later', section: 'members', squad: 2, active: true } });
+  const jr1 = await r.read('people/jr1'), marks = (await r.read('parades/' + SAT)).marks; assert.ok(marks.sr1.at.toDate || typeof marks.sr1.at === 'string');
+  const bk = { app: '5th Kajang BB Parade HQ', version: 1, exportedAt: when.toISOString(), by: 'Owner', config: { badges: { groups: [], items: [{ id: 'x', name: 'Drill' }] }, owner: { uid: 'intruder' } }, collections: {
+    people: { jr1 }, orders: { keep: { ref: 'U-KEEP', status: 'ready', createdAt: T }, o9: { ref: 'U-9', childName: 'Junior One', status: 'paid', source: 'website', createdAt: T } }, enquiries: { q9: { parentName: 'P', status: 'closed', createdAt: T } },
+    leaveRequests: { l9: { childName: 'Junior One', dates: ['2026-11-07'], status: 'approved', createdAt: T } }, formResponses: { f9: { formId: 'zz', answers: {}, createdAt: T } }, inventoryItems: { i9: inv }, parades: { '2026-10-31': { status: 'dismissed', marks: { jr1: { s: 'P', by: 'x', at: T } } } }, staff: { bad: { duty: 'admin', active: true, name: 'Old' } } } };
+  await r.env.withSecurityRulesDisabled(c => c.firestore().doc('people/jr1').delete());
+  await p.locator('[data-act="settings"]:visible').first().click(); await own.press('restore'); await p.waitForSelector('#brFile', { state: 'attached' });
+  await p.setInputFiles('#brFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bk)) }); await p.waitForSelector('[data-br="gone"]');
+  assert.doesNotMatch(await p.locator('.br-list').innerText(), /U-KEEP|changed|Old/, 'a record with the same date is not called changed'); await p.click('[data-br="gone"]');
+  const dl = p.waitForEvent('download'); await p.locator('.modal-wrap [data-m="go"]').click(); await own.press('yes'); const copy = JSON.parse(fs.readFileSync(await (await dl).path(), 'utf8')); assert.ok(copy.collections.people.later && !copy.collections.people.jr1, 'the safety copy is from before');
+  await p.locator('#brSt', { hasText: 'Done.' }).waitFor(); assert.doesNotMatch(await p.locator('#brSt').innerText(), /not restored/);
+  assert.deepEqual(await r.read('people/jr1'), jr1); for (const k of ['orders/o9', 'enquiries/q9', 'leaveRequests/l9', 'formResponses/f9']) assert.equal((await r.read(k)).createdAt.toDate().getTime(), +when, k);
+  assert.equal((await r.read('parades/2026-10-31')).marks.jr1.at.toDate().getTime(), +when); assert.equal((await r.read('inventoryItems/i9')).stock, 5); assert.equal((await r.read('config/badges')).items.length, 1);
+  assert.equal(await r.read('staff/bad'), undefined); assert.notEqual((await r.read('config/owner')).uid, 'intruder'); const ix = await r.read('config/rosterIndex'); assert.ok(ix.sq1.includes('jr1') && ix.sq2.includes('later')); await own.press('close'); assert.deepEqual(own.errors, []);
+});
 test('revoking a login signs it out at once', async () => {
   const id = (await r.read('logins/squad1')).uid; await own.page.evaluate(i => firebase.firestore().doc('staff/' + i).update({ active: false }), id);
   await sq.page.waitForSelector('#lgForm'); assert.deepEqual(sq.errors, []); assert.deepEqual(own.errors, []);

@@ -99,3 +99,7 @@ test('duties saved without roles are the same in the rules and in Parade HQ', ()
   const rules = {}; for (const m of RULES.matchAll(/d == '(\w+)' \? (\{[^}]*\})/g)) rules[m[1]] = JSON.parse(m[2].replace(/'sq' \+ string\(me\(\)\.get\('squad', 0\)\)/g, "'sq1'").replace(/'/g, '"').replace(/"-"/g, ''));
   for (const d of Object.keys(app)) for (const k of ['read', 'write', 'see', 'mark']) assert.deepEqual([...new Set(app[d][k])].sort(), rules[d][k].slice().sort(), d + ' ' + k);
 });
+test('only the Owner can put back a deleted enquiry, order, leave request or form response as it was', async () => {
+  const old = new Date('2026-10-01T04:00:00Z'), rec = { status: 'closed', source: 'website', createdAt: old, handledBy: 'Owner' };
+  for (const c of ['enquiries', 'orders', 'leaveRequests', 'formResponses']) await onlyFor(['owner'], [null, 'owner', 'admin', 'web', 'uni', 'sq1', 'revoked', 'nothing'], u => r.db(u).doc(`${c}/back-${u}`).set(rec), c);
+});

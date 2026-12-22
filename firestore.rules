@@ -290,6 +290,7 @@ service cloud.firestore {
     // Recruitment form: anyone may send one enquiry with the expected fields and sizes; only Owner, Admin and Website logins can read or handle them.
     function shortText(d, k, max) { return d.get(k, '') is string && d.get(k, '').size() <= max; }
     match /enquiries/{id} {
+      allow create: if isOwner();   // Restore from backup puts a deleted one back
       allow create: if request.resource.data.keys().hasOnly(['parentName', 'phone', 'email', 'childName', 'age', 'school', 'message', 'status', 'source', 'createdAt'])
         && request.resource.data.parentName is string && request.resource.data.parentName.size() > 0 && request.resource.data.parentName.size() <= 80
         && request.resource.data.phone is string && request.resource.data.phone.size() >= 7 && request.resource.data.phone.size() <= 30
@@ -321,6 +322,7 @@ service cloud.firestore {
         && shortText(request.resource.data, 'note', 300);
     }
     match /leaveRequests/{id} {
+      allow create: if isOwner();   // Restore from backup puts a deleted one back
       allow create: if request.resource.data.keys().hasOnly(['childName', 'squad', 'dates', 'reason', 'note', 'parentName', 'phone', 'ref', 'status', 'source', 'createdAt'])
         && request.resource.data.childName is string && request.resource.data.childName.size() > 0 && request.resource.data.childName.size() <= 80
         && request.resource.data.squad in ['sq1', 'sq2', 'sq3', 'sq4', '']
@@ -346,6 +348,7 @@ service cloud.firestore {
     // The Google script link only, so the Uniform page can take payment proofs from parents.
     match /config/payproof { allow read: if true; allow write: if canWrite('drive') && (request.resource == null || (request.resource.data.keys().hasOnly(['url']) && request.resource.data.url is string && request.resource.data.url.matches('https://script[.]google[.]com/macros/s/[A-Za-z0-9_-]+/exec'))); }
     match /orders/{id} {
+      allow create: if isOwner();   // Restore from backup puts a deleted one back
       allow create: if request.resource.data.keys().hasOnly(['kind', 'section', 'childName', 'squad', 'age', 'parentName', 'phone', 'email', 'notes', 'items', 'total', 'ref', 'round', 'payMethod', 'status', 'source', 'createdAt'])
         && shortText(request.resource.data, 'email', 120)
         && shortText(request.resource.data, 'round', 40) && shortText(request.resource.data, 'payMethod', 60) && uniformOpen()
@@ -408,6 +411,7 @@ service cloud.firestore {
         && (get(p).data.get('closesAtMs', 0) == 0 || request.time.toMillis() < get(p).data.get('closesAtMs', 0));
     }
     match /formResponses/{id} {
+      allow create: if isOwner();   // Restore from backup puts a deleted one back
       allow create: if request.resource.data.keys().hasOnly(['formId', 'answers', 'ref', 'createdAt'])
         && request.resource.data.formId is string && request.resource.data.formId.size() > 0 && request.resource.data.formId.size() <= 60
         && formOpen(request.resource.data.formId)
