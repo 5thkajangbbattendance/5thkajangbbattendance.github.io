@@ -33,7 +33,8 @@ test('a leave request from the website is declined: Absent, and the squad leader
   const v = await openAt('leave/', { phone: true }), p = v.page; await p.fill('#f_childName', 'Junior One'); await p.locator('.opt', { hasText: 'Squad 1' }).click(); await p.fill('#f_reason', 'Trip');
   await p.click('#f_dates'); await p.locator(`.dp-d[data-v="${SAT}"]`).click(); await p.click('.dp-done'); await p.click('#sendBtn'); await p.waitForSelector('#okH'); assert.deepEqual(v.errors, []); await v.ctx.close();
   await own.page.keyboard.press('Escape'); await own.go('leave'); await own.act('lvDecline').click(); await own.press('go'); await until(async () => (await mark('jr1')).s === 'A', 'Absent'); await own.page.keyboard.press('Escape');
-  await until(() => sq.mark('jr1', 'P').isDisabled(), 'the squad leader sees it held'); assert.match(await sq.text('.row[data-pid="jr1"]'), /Leave declined/); assert.equal((await mark('sr1')).s, 'P');
+  await until(() => sq.mark('jr1', 'P').isDisabled(), 'the squad leader sees it held'); assert.match(await sq.text('.row[data-pid="jr1"]'), /Leave declined/);
+  const direct = await sq.page.evaluate(d => firebase.firestore().doc('parades/' + d).update({ 'marks.jr1': { s: 'P' } }).then(() => 'saved', e => e.code), SAT); assert.equal(direct, 'permission-denied'); assert.equal((await mark('sr1')).s, 'P');
 });
 test('member login: code, set-up, own record, and staff sign-in refuses it', async () => {
   await own.page.keyboard.press('Escape'); await own.go('mlogins'); await own.act('mlSwitch', '[data-v="on"]').click(); await own.press('yes'); await until(async () => ((await r.read('config/memberView')) || {}).on, 'on');

@@ -307,10 +307,10 @@ function setupScreen(err,keep){
 main.addEventListener('click',function(e){var b=e.target.closest('[data-pw]');if(!b)return;var i=$('#'+b.dataset.pw);var show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';});
 var codeSeq=0;
 function checkCode(v){
-  var code=normCode(v), box=$('#upWho'), my=++codeSeq; S.code=null;
+  var code=normCode(v), box=$('#upWho'), my=++codeSeq; S.code=null; S.wait=null;
   if(code.length<6){box.innerHTML='';return;}
   if(code.length>6){box.innerHTML='<p class="err">A code has 6 letters and numbers.</p>';return;}
-  DB.get('memberCodes/'+code).then(function(c){
+  S.wait=DB.get('memberCodes/'+code).then(function(c){
     if(my!==codeSeq||!$('#upWho')) return;
     if(!c||c.used||!(Number(c.expMs)>nowMs())){box.innerHTML='<p class="err" role="alert">'+(c&&c.used?'This code has already been used.':c?'This code has expired.':'This code doesn’t work.')+' Ask your squad leader for a new one.</p>';return;}
     S.code=Object.assign({code:code},c);
@@ -327,8 +327,10 @@ function doSignIn(){
     return DB.get('logins/'+u).catch(function(){return null;}).then(function(st){var e=new Error(st?'This is a staff login. Staff sign in to Parade HQ.':'Username or password is incorrect.');e.code='x';throw e;});
   }).then(function(){S.busy=false;},function(e){S.busy=false;signInScreen(e.code==='x'?e.message:friendly(e),u);});
 }
-function doSetup(){
+function doSetup(checked){
   if(S.busy) return; var b=$('#upGo'), u=cleanUser($('#upU').value), pw=$('#upP').value, keep={code:$('#upC').value,u:u}, c=S.code;
+  /* the code is still being looked up: finish that first */
+  if(!c&&S.wait&&!checked){busy(b,true,'Checking your code…');S.wait.then(function(){busy(b,false,'Create my login');if($('#fUp'))doSetup(true);});return;}
   if(!c) return setupScreen('Type the code from your slip first.',keep);
   if(!validUser(u)) return setupScreen('Choose a username of 3 to 30 letters or numbers (dots, dashes and _ are fine), starting with a letter or number.',keep);
   if(pw.length<8) return setupScreen('Use a password of at least 8 characters.',keep);

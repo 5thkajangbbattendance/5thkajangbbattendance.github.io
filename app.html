@@ -2082,7 +2082,7 @@ function bbSeed(today){
   db['uniformRounds/r1']={name:'Round 1 · Nov 2026',openedAt:new Date(Date.now()-5*864e5).toISOString(),openedBy:'Owner',openNote:'Orders for the new year are open.',closesAtMs:0,log:[{at:new Date(Date.now()-5*864e5).toISOString(),by:'Owner',action:'Opened',note:'Orders for the new year are open.'}]};
   var DEMO_RECEIPT='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="420" viewBox="0 0 240 420"><rect width="240" height="420" fill="#fff"/><rect width="240" height="70" fill="#1565c0"/><text x="120" y="44" font-family="Arial" font-size="20" fill="#fff" text-anchor="middle">Payment successful</text><text x="120" y="140" font-family="Arial" font-size="34" font-weight="700" fill="#172033" text-anchor="middle">RM 50.60</text><text x="120" y="190" font-family="Arial" font-size="15" fill="#4A5568" text-anchor="middle">To: 5th Kajang BB</text><text x="120" y="220" font-family="Arial" font-size="15" fill="#4A5568" text-anchor="middle">Reference: U-7KQ3M</text><text x="120" y="250" font-family="Arial" font-size="13" fill="#4A5568" text-anchor="middle">(sample receipt)</text></svg>');
   db['orders/o1']={round:'r1',payMethod:"Touch 'n Go eWallet (DuitNow QR)",kind:'member',section:'jr',childName:'Sample Member Ong',squad:'Squad 2',age:'',parentName:'Sample Parent Ong',phone:'012-777 1234',notes:'',items:[{id:'jr-shirt',name:'Junior Shirt',size:'M',detail:'',qty:1,price:39.6},{id:'nametag',name:'Nametag (made externally)',size:'',detail:'ONG',qty:1,price:11}],total:50.6,ref:'U-7KQ3M',status:'new',source:'website',createdAt:new Date(Date.now()-3600e3).toISOString(),payProof:[{id:'demo-parent-proof',name:'TNG receipt.jpg',mime:'image/jpeg',thumb:DEMO_RECEIPT,at:new Date(Date.now()-1800e3).toISOString(),by:'Parent',parent:true}]};
-  db['orders/o2']={round:'r1',payMethod:'Cash',kind:'new',section:'pj',childName:'Sample New Boy',squad:'',age:'7',parentName:'Sample Parent Lim',phone:'016-555 0101',notes:'Can collect on Saturday.',items:[{id:'pj-tee',name:'Pre Junior Brigade Tee',size:'XS',detail:'',qty:2,price:39.6},{id:'cap',name:'Field Service Cap',size:'',detail:'S',qty:1,price:13.75}],total:92.95,ref:'U-P2D8W',status:'paid',source:'website',createdAt:new Date(Date.now()-2*864e5).toISOString(),handledBy:'Owner',handledAt:new Date(Date.now()-864e5).toISOString()};
+  db['orders/o2']={round:'r1',payMethod:'Cash',kind:'new',section:'pj',childName:'Sample New Member',squad:'',age:'7',parentName:'Sample Parent Lim',phone:'016-555 0101',notes:'Can collect on Saturday.',items:[{id:'pj-tee',name:'Pre Junior Brigade Tee',size:'XS',detail:'',qty:2,price:39.6},{id:'cap',name:'Field Service Cap',size:'',detail:'S',qty:1,price:13.75}],total:92.95,ref:'U-P2D8W',status:'paid',source:'website',createdAt:new Date(Date.now()-2*864e5).toISOString(),handledBy:'Owner',handledAt:new Date(Date.now()-864e5).toISOString()};
   db['enquiries/q1']={parentName:'Sample Parent Tan',phone:'012-345 6789',email:'',childName:'Sample Child',age:'8',school:'SJK(C) Yu Hua',message:'Is there a uniform fee for new members?',status:'new',source:'website',createdAt:new Date(Date.now()-5400e3).toISOString()};
   db['enquiries/q2']={parentName:'Sample Parent Lee',phone:'016-222 3344',email:'parent@example.com',childName:'',age:'11',school:'',message:'',status:'contacted',source:'website',createdAt:new Date(Date.now()-3*864e5).toISOString(),handledBy:'Owner',handledAt:new Date(Date.now()-2*864e5).toISOString()};
   (function(){var sq=function(n){return people.filter(function(id){var q=db['people/'+id];return q.section==='members'&&q.squad===n;});},nm=function(id){return db['people/'+id].name;},nx=addDays(lastSat,7),ago=function(h){return new Date(Date.now()-h*36e5).toISOString();};
@@ -2097,7 +2097,7 @@ function bbSeed(today){
   db['forms/f-bbsunday']={title:'BB Sunday 2027 attendance',desc:'BB Sunday service at Kajang Chinese Methodist Church. Members come in full uniform by 8:30 am. Please tell us whether your child can join.',eventDate:'2027-05-09',eventTime:'8:30 am to 12:00 pm',place:'Kajang Chinese Methodist Church',status:'open',closesAtMs:Date.parse(addDays(today,14)+'T23:59:00+08:00'),thanks:'Thank you! See you on BB Sunday.',cover:'',
     questions:[fq('qn','short','Member’s full name',{required:true}),fq('qs','dropdown','Squad',{required:true,options:['Squad 1','Squad 2','Squad 3','Squad 4','Primer','Officer']}),fq('qa','choice','Will your child attend?',{required:true,options:['Yes, will attend','No, cannot attend']}),fq('qr','long','If not, please tell us why'),fq('qp','short','Parent or guardian’s name',{required:true}),fq('qph','phone','WhatsApp number',{required:true})],
     createdAt:new Date(Date.now()-3*864e5).toISOString(),createdBy:'Owner',updatedAt:nowIso,updatedBy:'Owner'};
-  [['Sample Boy Tan','Squad 1','Yes, will attend','','Sample Parent Tan','012-300 1001'],['Sample Boy Lee','Squad 2','Yes, will attend','','Sample Parent Lee','012-300 1002'],['Sample Boy Wong','Squad 2','No, cannot attend','Family trip','Sample Parent Wong','012-300 1003'],['Sample Boy Lim','Squad 3','Yes, will attend','','Sample Parent Lim','012-300 1004'],['Sample Boy Ng','Squad 4','Yes, will attend','','Sample Parent Ng','012-300 1005']].forEach(function(r,i){
+  [['Sample Member Tan','Squad 1','Yes, will attend','','Sample Parent Tan','012-300 1001'],['Sample Member Lee','Squad 2','Yes, will attend','','Sample Parent Lee','012-300 1002'],['Sample Member Wong','Squad 2','No, cannot attend','Family trip','Sample Parent Wong','012-300 1003'],['Sample Member Lim','Squad 3','Yes, will attend','','Sample Parent Lim','012-300 1004'],['Sample Member Ng','Squad 4','Yes, will attend','','Sample Parent Ng','012-300 1005']].forEach(function(r,i){
     var a={qn:r[0],qs:r[1],qa:r[2],qp:r[4],qph:r[5]};if(r[3])a.qr=r[3];db['formResponses/fr'+i]={formId:'f-bbsunday',answers:a,ref:'F-SMPL'+i,createdAt:new Date(Date.now()-(5-i)*36e5).toISOString()};});
   db['forms/f-camp']={title:'Annual Camp 2027 registration',desc:'Three days of camping, games and devotion. Details and the camp fee will be shared soon.',eventDate:'2027-06-10',eventTime:'',place:'',status:'draft',closesAtMs:0,thanks:'',cover:'',
     questions:[fq('c1','section','About the member'),fq('c2','short','Member’s full name',{required:true}),fq('c3','number','Age',{required:true}),fq('c4','agree','I give permission for my child to attend this camp.',{required:true})],createdAt:new Date(Date.now()-864e5).toISOString(),createdBy:'Owner',updatedAt:nowIso,updatedBy:'Owner'};
@@ -2652,7 +2652,7 @@ function accessSummary(a){
   if(se.length) out.push('Sees '+se.join(', '));
   return out.length?out.join('. ')+'.':'Can\u2019t open any page yet. Add a role to give access.';
 }
-function onData(key){got[key]=true;CSB=null;if(/^(register|services|cshours|badgeCfg|people)$/.test(key))csSyncSoon();mvCheckSoon();if(!ready&&got.people&&got.parades&&got.org&&got.staff){ready=true;buildNav();route();return;}if(ready&&!(key==='forms'&&currentPage==='forms'&&ROUTE_ARG&&FM.tab==='questions'&&FM.id===ROUTE_ARG))scheduleRender();}
+function onData(key){got[key]=true;CSB=null;if(/^(register|services|cshours|badgeCfg|people)$/.test(key))csSyncSoon();if(key==='parades')heldSyncSoon();mvCheckSoon();if(!ready&&got.people&&got.parades&&got.org&&got.staff){ready=true;buildNav();route();heldSyncSoon();return;}if(ready&&!(key==='forms'&&currentPage==='forms'&&ROUTE_ARG&&FM.tab==='questions'&&FM.id===ROUTE_ARG))scheduleRender();}
 function scheduleRender(){
   var a=document.activeElement, typing=a&&view.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='date'&&!(a.dataset.pp&&!a.value);
   if(a&&a.dataset&&a.dataset.pp&&!a.value&&!typing) PP_FOCUS=a.id; /* an empty name search box: redraw now and keep the cursor in it */
@@ -2761,7 +2761,7 @@ function canMark(p,date,forLeave){
   return marks(groupOf(p));
 }
 function writeMarks(entries,extra){
-  var ops=[], byDate={}, now=new Date().toISOString(), n=0;
+  var ops=[], byDate={}, now=new Date().toISOString(), n=0, holds=false;
   entries.forEach(function(e){
     var prev=markOf(e.date,e.pid), cur=markRec(e.date,e.pid)||{}; if(prev===e.s&&(!e.set||cur.set===e.set)&&(e.leave?(cur.leave===e.leave&&!cur.lk===!e.lk):!cur.lk)) return;
     var p=ST.people[e.pid]||{name:''};
@@ -2773,12 +2773,37 @@ function writeMarks(entries,extra){
     else ['leave','why'].forEach(function(k){if(k in cur)rec[k]=DEL;});
     if(e.lk) rec.lk=true; else if('lk' in cur) rec.lk=DEL;   /* Absent from a declined leave request: only logins that handle leave can change it */
     byDate[e.date].marks[e.pid]=rec;
+    var hold=heldMark(e), was=isHeld(e.date,e.pid);
+    if(hold!==was&&canLeave()){holds=true;(byDate[e.date].held=byDate[e.date].held||{})[e.pid]=hold?true:DEL;}
     if(prev!==e.s) ops.push({path:'changes/'+uid()+n,data:{date:e.date,pid:e.pid,name:p.name,group:p.section?GROUP_LABEL[groupOf(p)]:'',from:prev,to:e.s,at:now,by:ME.uid,byName:ME.name}});
     n++;
   });
   if(!n&&!(extra&&extra.length)) return Promise.resolve(0);
-  Object.keys(byDate).forEach(function(d){ops.unshift({path:'parades/'+d,merge:true,data:byDate[d]});});
-  return Store.commit(ops.concat(extra||[])).then(function(){return n;});
+  var send=function(){return Store.commit(Object.keys(byDate).map(function(d){return {path:'parades/'+d,merge:true,data:byDate[d]};}).concat(ops,extra||[]));};
+  return send().catch(function(e){
+    /* rules from before held marks turn the list away for logins that don't run parades: save the marks without it */
+    if(!holds||canEdit('run')||!/permission-denied/.test(e.code||'')) throw e;
+    Object.keys(byDate).forEach(function(d){delete byDate[d].held;}); return send();
+  }).then(function(){return n;});
+}
+/* Leave, and Absent from a declined request, are held: only logins that handle leave can change them. parades/{date}.held lists those
+   people ({pid:true}) so firestore.rules can refuse anyone else. heldSync puts the list right for today and later (or a reopened
+   parade), for example for leave marked before the list existed. */
+function isHeld(date,pid){var h=(ST.parades[date]||{}).held;return !!(h&&h[pid]);}
+function heldFixes(){
+  var from=today(), ops=[];
+  Object.keys(ST.parades||{}).forEach(function(d){
+    var pd=ST.parades[d], mk=pd.marks||{}, h=pd.held||{}, fix={}; if(d<from&&!pd.keepOpen) return;
+    Object.keys(mk).forEach(function(k){if(heldMark(mk[k])&&!h[k])fix[k]=true;});
+    Object.keys(h).forEach(function(k){if(h[k]&&!heldMark(mk[k]))fix[k]=DEL;});
+    if(Object.keys(fix).length) ops.push({path:'parades/'+d,merge:true,data:{held:fix}});
+  });
+  return ops;
+}
+var heldT=0, heldOff=false;
+function heldSyncSoon(){
+  if(heldOff||!ready||!canEdit('run')||!canLeave()) return;
+  clearTimeout(heldT); heldT=setTimeout(function(){var ops=heldFixes();if(ops.length)rawCommit(ops).catch(function(e){heldOff=true;console.warn('held marks',e&&e.message);});},1500);
 }
 /* ---------- Member login: each member's private copy ----------
    A parade document holds the whole company's marks, so a member can't be allowed to read it. Each member gets a copy
@@ -5928,7 +5953,7 @@ ACT.eqOpen=function(b){
 };
 
 /* ---------- Leave requests: parents apply on the website (leave/), officers approve here ----------
-   Approving marks the boy as Leave (E) on those days, with the request's id on each mark, so Undo can put back
+   Approving marks the member as Leave (E) on those days, with the request's id on each mark, so Undo can put back
    exactly the marks it changed. A mark changed by hand afterwards loses that id and is left alone. */
 var LV={f:'new',q:''};
 var LV_REASON={sick:'Sick',school:'School',family:'Family matter',church:'Church activity',other:'Other'};
@@ -5949,13 +5974,13 @@ function lvScore(r,p){
   return s+(r.squad&&groupOf(p)===r.squad?5:0);
 }
 function lvCands(r){return roll().map(function(p){return {p:p,s:lvScore(r,p)};}).filter(function(x){return x.s>0;}).sort(function(a,b){return b.s-a.s;});}
-/* The boy a request is for: the one an officer chose, or a single clear match. */
+/* The member a request is for: the one an officer chose, or a single clear match. */
 function lvWho(r){
   if(r.pid&&ST.people[r.pid]) return Object.assign({id:r.pid},ST.people[r.pid]);
   if(r.pid) return null;
   var c=lvCands(r); if(!c.length||c[0].s<60||(c[1]&&c[1].s===c[0].s)) return null; return c[0].p;
 }
-/* A login that sees only some groups sees only requests for boys in them. */
+/* A login that sees only some groups sees only requests for members in them. */
 function lvSees(r){if(fullView()||!seesAny())return true;var p=lvWho(r);if(p)return sees(groupOf(p));return r.squad?sees(r.squad):false;}
 function lvGet(id){var r=(ST.leave||{})[id];return r?Object.assign({id:id},r):null;}
 function lvList(){return Object.keys(ST.leave||{}).map(lvGet).filter(lvSees).sort(function(a,b){return tsISO(b.createdAt).localeCompare(tsISO(a.createdAt));});}
@@ -5996,7 +6021,7 @@ function lvCard(r){
   var st=r.status||'new', p=lvWho(r), ed=canEdit('leave'), picked=!!(r.pid&&p), dates=(r.dates||[]).slice().sort();
   var who=p?'<div class="lv-who">'+avatar(p.name)+'<div class="grow"><b>'+(canSee('person')&&pfOk(p.id)?'<a href="#person/'+esc(p.id)+'">'+esc(dispName(p))+'</a>':esc(dispName(p)))+'</b><small>'+esc(GROUP_LABEL[groupOf(p)]+' · '+(picked?'chosen by an officer':'matched by name'))+'</small></div>'+(ed&&st==='new'?'<button class="btn sm ghost" data-act="lvPick" data-id="'+esc(r.id)+'">Change</button>':'')+'</div>'+
       (r.squad&&groupOf(p)!==r.squad?'<p class="lv-flag">'+ICON.alert+'The parent chose '+esc(LV_SQ[r.squad])+'.</p>':'')
-    :'<div class="lv-who warn">'+ICON.alert+'<div class="grow"><b>'+(r.pid?'That member is no longer in the roll':'Which boy is this?')+'</b><small>'+(lvCands(r).length?'More than one name is close. Choose the right one.':'No name in the roll matches.')+'</small></div>'+(ed&&st==='new'?'<button class="btn sm" data-act="lvPick" data-id="'+esc(r.id)+'">Choose</button>':'')+'</div>';
+    :'<div class="lv-who warn">'+ICON.alert+'<div class="grow"><b>'+(r.pid?'That member is no longer in the roll':'Which member is this?')+'</b><small>'+(lvCands(r).length?'More than one name is close. Choose the right one.':'No name in the roll matches.')+'</small></div>'+(ed&&st==='new'?'<button class="btn sm" data-act="lvPick" data-id="'+esc(r.id)+'">Choose</button>':'')+'</div>';
   var days='<ul class="lv-days">'+dates.map(function(d){
     var off=paradeStatus(d)==='off', s=p?markOf(d,p.id):'U', rec=p?markRec(d,p.id):null, mine=rec&&rec.leave===r.id;
     return '<li><b>'+esc(lvDay(d))+'</b>'+(off?'<span class="pill c-U">Parade off</span>':p&&(s!=='U'||st==='approved')?pill(s):'')+(st==='approved'&&p&&!off&&!mine&&s!=='E'?'<span class="lv-late">changed by hand</span>':'')+'</li>';}).join('')+'</ul>';
@@ -6017,13 +6042,13 @@ ACT.lvF=function(b){LV.f=b.dataset.v;render();};
 ON.lvQ=function(t){LV.q=t.value;$('#lvList').innerHTML=lvItems(lvList());};
 ACT.lvCopy=function(){copyText(lvLink(),'Link copied. Share it with parents.');};
 ACT.lvReopenForm=function(){Store.commit([{path:'config/leave',merge:true,data:{open:true,updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Parents can apply for leave online again');},function(e){toast(e.message);});};
-/* Choose the boy a request is for. then(p) continues with the one chosen (Approve uses this). */
+/* Choose the member a request is for. then(p) continues with the one chosen (Approve uses this). */
 function lvPick(id,then){
   var r=lvGet(id); if(!r) return;
   var cands=lvCands(r).slice(0,6).map(function(x){return x.p;}), all=roll().filter(function(p){return p.section==='members'||p.section==='primers';});
   var btn=function(p){return '<button type="button" data-m="p:'+esc(p.id)+'"><span><b>'+esc(dispName(p))+'</b><small>'+esc(GROUP_LABEL[groupOf(p)]+(p.rank?' · '+p.rank:''))+'</small></span></button>';};
   var list=function(q){q=lvKey(q);var src=q?all.filter(function(p){return lvKey(stripRank(p.name)+' '+p.name).indexOf(q)>=0;}):cands.length?cands:all;return src.length?src.slice(0,40).map(btn).join(''):'<p class="empty">No one matches.</p>';};
-  openModal({title:'Which boy is this?',keepActions:true,
+  openModal({title:'Which member is this?',keepActions:true,
     html:'<p class="small">The parent wrote <b>'+esc(r.childName)+'</b>'+(r.squad?' ('+esc(LV_SQ[r.squad])+')':'')+'.'+(cands.length?' Closest names first.':'')+'</p><input class="input" type="search" id="lvPq" placeholder="Search the roll" aria-label="Search the roll"><div class="lv-pick" id="lvPl">'+list('')+'</div>',
     actions:[{label:'Cancel',value:'close'}],
     onInput:function(e,w){if(e.target.id==='lvPq')$('#lvPl',w).innerHTML=list(e.target.value);},
@@ -7675,7 +7700,7 @@ function actEntry(ops){
     if(coll==='changes'||coll==='activity'||o.path==='config/rosterIndex'||o.path==='config/owner') return;
     if(!doc&&!ACT_COLL[coll]) return;
     var old=actPrev(coll,id,o.path);
-    if(coll==='parades'&&!o.del&&o.data&&Object.keys(o.data).every(function(k){return k==='marks'||(k==='status'&&o.data.status==='open'&&!old);})) return; /* marks: see Changes */
+    if(coll==='parades'&&!o.del&&o.data&&Object.keys(o.data).every(function(k){return k==='marks'||k==='held'||(k==='status'&&o.data.status==='open'&&!old);})) return; /* marks: see Changes */
     var area=doc?doc[0]:ACT_COLL[coll], kind=o.del?'delete':(old||doc?'edit':'add'), diffs=[];
     if(!o.del&&o.data&&o.path!=='config/recovery'&&coll!=='logins'&&coll!=='postImages'){
       var nd=o.data, keys=Object.keys(nd); if(!o.merge&&old) keys=keys.concat(Object.keys(old).filter(function(k){return !(k in nd);}));

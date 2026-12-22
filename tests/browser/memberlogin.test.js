@@ -70,7 +70,7 @@ test('a code works once only, and a wrong or expired code is refused', async () 
 test('a taken username and a short password are refused', async () => {
   const a = await on(), c1 = await give(a, 'p13'), c2 = await give(a, 'p17'), m = await phone(a);
   await setup(m, c1); await m.page.waitForSelector('#attPct'); await out(m);
-  await setup(m, c2, 'hannah'); await m.page.waitForSelector('#fUp > .err'); assert.match(await m.text('#fUp > .err'), /taken/); await m.page.waitForSelector('#upWho .found');   /* the code is checked again after an error */
+  await setup(m, c2, 'hannah'); await m.page.waitForSelector('#fUp > .err'); assert.match(await m.text('#fUp > .err'), /taken/);
   await m.page.fill('#upU', 'levi'); await m.page.fill('#upP', 'short'); await m.page.click('#upGo');
   await m.page.waitForFunction(() => /at least 8/.test((document.querySelector('#fUp > .err') || {}).textContent || '')); await a.ctx.close();
 });
@@ -103,6 +103,13 @@ test('today\'s mark shows on the member\'s page only after the parade is dismiss
   const n = await days(m); assert.doesNotMatch(await m.text('#att .days'), /19 Dec/);
   await a.ctx.clock.setSystemTime(at(SAT, '17:00')); await m.page.reload(); await m.page.waitForSelector('#attPct');
   assert.equal(await days(m), n + 1); assert.match(await m.text('#att .days'), /19 Dec/); await a.ctx.close();
+});
+
+test('pressing Create while the code is still being checked waits for the check', async () => {
+  const a = await on(), code = await give(a, 'p13'), m = await phone(a); await m.page.click('#toSetup'); await m.page.fill('#upU', 'hannah'); await m.page.fill('#upP', 'password1');
+  await m.page.evaluate(c => { const i = document.querySelector('#upC'); i.value = c; i.dispatchEvent(new Event('input')); document.querySelector('#upGo').click(); }, code); await m.page.waitForSelector('#attPct');
+  const b = await staff(a), n = await phone(b); await out(n); await n.page.click('#toSetup'); await n.page.fill('#upU', 'x.y'); await n.page.evaluate(() => { const i = document.querySelector('#upC'); i.value = 'ZZZZZZ'; i.dispatchEvent(new Event('input')); document.querySelector('#upGo').click(); });
+  await n.page.waitForSelector('#fUp > .err'); await n.page.waitForSelector('#upWho .err'); assert.match(await n.text('#upWho'), /doesn’t work/); await a.ctx.close();
 });
 
 test('while Member login is off, the page says so', async () => {

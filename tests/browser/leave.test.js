@@ -99,3 +99,16 @@ test('squad leaders have no Leave requests page', async () => {
   await a.page.evaluate(() => { location.hash = 'leave'; }); await a.page.waitForFunction(() => location.hash !== '#leave');
   assert.equal(await a.page.locator('[data-lv]').count(), 0); await a.ctx.close();
 });
+
+test('held people are listed on the parade, follow the marks, and older leave is added by itself', async () => {
+  const held = async a => Object.keys(((await a.db())['parades/' + SAT] || {}).held || {}).sort().join();
+  const a = await t.open({ go: 'leave', edit: db => { const x = db['parades/2026-12-19'] = db['parades/2026-12-19'] || { status: 'open', marks: {} }; x.marks.p27 = { s: 'E' }; x.held = { p30: true }; } });
+  await until(async () => await held(a) === 'p27', 'older leave added, a stale name taken off');
+  await card(a, 'lv1', 'lvDecline').click(); await a.press('go'); await until(async () => await held(a) === 'p27,p29', 'declined'); await shut(a);
+  await a.go('members'); await a.mark('p29', 'P').click(); await until(async () => await held(a) === 'p27', 'marked Present by an officer');
+  assert.equal((await rec(a)).s, 'P'); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('the wording is neutral when a name needs choosing', async () => {
+  const a = await t.open({ go: 'leave' }); await a.page.waitForSelector('[data-lv="lv2"]'); assert.match(await a.text(), /Which member is this\?/); assert.doesNotMatch(await a.text(), /\bboy\b/i); await a.ctx.close();
+});

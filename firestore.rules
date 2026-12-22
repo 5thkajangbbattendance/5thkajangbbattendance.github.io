@@ -151,17 +151,25 @@ service cloud.firestore {
         return request.time < cutOf(d)
           && (canWrite('leave') || opened || (dayOf(d).dayOfWeek() == 6 && request.time >= openOf(d)));
       }
+      // held {member id: true}: people on Leave, or Absent because their leave was declined. Only Leave requests logins
+      // (and Run parades) can change those marks or this list.
+      function heldKeys(d) { return d.get('held', {'-': true}).keys(); }
       allow read: if seesAny() || canRead('person');
       allow create: if canWrite('run')
-        || (isStaff() && request.resource.data.keys().hasOnly(['marks', 'status'])
+        || (isStaff() && request.resource.data.keys().hasOnly(canWrite('leave') ? ['marks', 'status', 'held'] : ['marks', 'status'])
+            && (!('held' in request.resource.data) || request.resource.data.held.keys().hasOnly(markable()))
             && request.resource.data.status == 'open'
             && hoursOk(date, false)
             && request.resource.data.marks.keys().hasOnly(markable()));
       allow update: if canWrite('run')
         || (isStaff() && resource.data.get('status', 'open') == 'open'
             && (resource.data.get('keepOpen', false) == true || hoursOk(date, resource.data.get('opened', false) == true))
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks'])
-            && request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasOnly(markable()));
+            && request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasOnly(markable())
+            && (canWrite('leave')
+                ? (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks', 'held'])
+                   && request.resource.data.get('held', {}).diff(resource.data.get('held', {})).affectedKeys().hasOnly(markable()))
+                : (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks'])
+                   && !request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasAny(heldKeys(resource.data)))));
       allow delete: if canWrite('run');
     }
 
@@ -296,7 +304,7 @@ service cloud.firestore {
 
     // Parent leave: anyone may send a leave request with the expected fields while online leave is open (config/leave says so,
     // or has never been set up). Only logins with Leave requests can read or handle them. Approving writes the Leave marks
-    // through the parade rules above, so a login can only approve for boys it may mark.
+    // through the parade rules above, so a login can only approve for members it may mark.
     function leaveOpen() {
       let p = /databases/$(database)/documents/config/leave;
       return !exists(p) || get(p).data.get('open', true) == true;
