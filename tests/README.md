@@ -30,6 +30,7 @@ Playwright is not in `package.json`, because the cloud sessions already have it 
 | `browser/memberlogin` | Codes, set-up, the member's own page (Seniors only) |
 | `browser/records` | Badges, service hours, age, roster, report, orders |
 | `browser/pages` | Every page opens and fits the screen, light and dark |
+| `browser/status` | Closing and opening the website; the "having trouble" screen |
 | `browser/website` | Sign in menu, leave form, uniform order |
 | `browser/build` | `node build.js` was run; no roster files in the repo |
 | `rules/access` | Who can read and change each part of the database |

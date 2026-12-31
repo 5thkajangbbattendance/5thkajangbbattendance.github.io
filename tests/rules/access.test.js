@@ -18,7 +18,7 @@ const READ = {
   'services/s1': ['owner', 'admin', 'pc', 'sq1', 'cs'], 'cshours/sr1': ['owner', 'admin', 'pc', 'sq1', 'cs'], 'csgroups/g1': ['owner', 'admin', 'pc', 'sq1', 'cs'], 'config/drive': ['owner', 'admin', 'web', 'uni'],
   'uniformRounds/r1': ['owner', 'admin', 'web', 'uni'], 'formResponses/f1': ['owner', 'admin', 'web'], 'inventoryItems/i1': ['owner', 'admin', 'pc', 'sq1', 'uni'], 'roles/x': STAFF, 'staff/admin': STAFF,
   'config/org': STAFF, 'config/activity': STAFF, 'config/badges': STAFF, 'config/rosterIndex': STAFF, 'config/recovery': [], 'posts/draft': ['owner', 'admin', 'web'], 'posts/live': ALL, 'notices/draft': ['owner', 'admin', 'web'], 'notices/live': ALL,
-  'config/owner': ALL, 'config/site': ALL, 'config/uniform': ALL, 'config/leave': ALL, 'config/memberView': ALL, 'config/payproof': ALL, 'team/t': ALL, 'uniformItems/u': ALL, 'forms/f': ALL, 'logins/x': ALL, 'memberCodes/ABCDEF': ALL, 'memberNames/x': ALL,
+  'config/owner': ALL, 'config/site': ALL, 'config/status': ALL, 'config/uniform': ALL, 'config/leave': ALL, 'config/memberView': ALL, 'config/payproof': ALL, 'team/t': ALL, 'uniformItems/u': ALL, 'forms/f': ALL, 'logins/x': ALL, 'memberCodes/ABCDEF': ALL, 'memberNames/x': ALL,
   'memberLogins/m1': ['owner', 'admin'], 'memberView/sr1/parts/att': [], 'memberView/_status': STAFF, 'memberView/_index': ['owner', 'admin'], 'anything/else': []
 };
 for (const [p, who] of Object.entries(READ)) test('read ' + p, () => onlyFor(who, ALL, u => r.db(u).doc(p).get(), 'read ' + p));

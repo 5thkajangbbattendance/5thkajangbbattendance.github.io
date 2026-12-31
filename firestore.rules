@@ -295,6 +295,11 @@ service cloud.firestore {
 
     // ---- Public website ----
     // Anyone can read published posts and the site details; only Owner, Admin and Website logins can change them.
+    // Website open or closed (Parade HQ, Website page). Every visitor's page reads it; only the Owner can change it.
+    match /config/status { allow get: if true;
+      allow write: if isOwner() && request.resource != null
+        && request.resource.data.keys().hasOnly(['on', 'kind', 'title', 'text', 'until', 'phone', 'at', 'by'])
+        && request.resource.data.on is bool; }
     match /config/site { allow read: if true; allow write: if canWrite('web') || uniSiteEdit(); }
     match /posts/{id} {
       allow read: if resource.data.published == true || canRead('web');

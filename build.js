@@ -12,6 +12,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const FIREBASE = 'https://cdn.jsdelivr.net/npm/firebase@10.12.5';
 const sdk = (names, prefix) => names.map(n => `<script src="${FIREBASE}/firebase-${n}-compat.js"></script>`).join('') + `<script src="${prefix}firebase-config.js"></script>`;
+/* Public pages: the website status script (bb-status.js) comes first, so its notices show even when the Firebase files do not load. */
+const status = fs.readFileSync(path.join(__dirname, 'bb-status.js'), 'utf8');
+const publicSdk = (names, prefix) => `<script src="${prefix}firebase-config.js"></script><script>\n${status}</script>` + names.map(n => `<script src="${FIREBASE}/firebase-${n}-compat.js"></script>`).join('');
 const SITE_URL = 'https://5thkajangbbattendance.github.io/';
 const attr = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 /* The page's own <title> and description move up into <head>, with the preview tags WhatsApp, Facebook and search engines read. */
@@ -32,7 +35,7 @@ const shell = (head, body, note, color, share) => {
 
 const site = fs.readFileSync(path.join(__dirname, 'site.html'), 'utf8');
 fs.writeFileSync(path.join(__dirname, 'index.html'),
-  shell('<link rel="icon" href="bb-crest.png"><link rel="apple-touch-icon" href="bb-crest.png">' + sdk(['app', 'firestore'], ''), site, 'site.html', '#0b1736', { title: 'The 5th Kajang Boys’ Brigade', path: '' }));
+  shell('<link rel="icon" href="bb-crest.png"><link rel="apple-touch-icon" href="bb-crest.png">' + publicSdk(['app', 'firestore'], ''), site, 'site.html', '#0b1736', { title: 'The 5th Kajang Boys’ Brigade', path: '' }));
 
 const app = fs.readFileSync(path.join(__dirname, 'app.html'), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
 fs.mkdirSync(path.join(__dirname, 'attendance'), { recursive: true });
@@ -63,13 +66,13 @@ fs.writeFileSync(path.join(__dirname, 'attendance', 'sw.js'),
 const uni = fs.readFileSync(path.join(__dirname, 'uniform.html'), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
 fs.mkdirSync(path.join(__dirname, 'uniform'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'uniform', 'index.html'),
-  shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png"><script>window.BB_ROOT="../"</script>' + sdk(['app', 'firestore'], '../'), uni, 'uniform.html', '#0b1736', { path: 'uniform/' }));
+  shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png"><script>window.BB_ROOT="../"</script>' + publicSdk(['app', 'firestore'], '../'), uni, 'uniform.html', '#0b1736', { path: 'uniform/' }));
 for (const [src, dir, robots, share, sdks] of [['form.html', 'form', true, {}], ['notices.html', 'notices', false, { path: 'notices/' }], ['leave.html', 'leave', false, { path: 'leave/' }], ['me.html', 'me', false, { path: 'me/' }, ['app', 'auth', 'firestore']]]) {
   /* The shared calendar (bb-calendar.html) goes in where a page has the comment BB-CALENDAR. */
   let page = fs.readFileSync(path.join(__dirname, src), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
   page = page.replace('<!-- BB-CALENDAR -->', () => fs.readFileSync(path.join(__dirname, 'bb-calendar.html'), 'utf8'));
   fs.mkdirSync(path.join(__dirname, dir), { recursive: true });
   fs.writeFileSync(path.join(__dirname, dir, 'index.html'),
-    shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + sdk(sdks || ['app', 'firestore'], '../'), page, src, '#0b1736', share));
+    shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + publicSdk(sdks || ['app', 'firestore'], '../'), page, src, '#0b1736', share));
 }
 console.log('Wrote index.html, attendance/ (with manifest and sw.js), uniform/, form/, notices/, leave/ and me/');

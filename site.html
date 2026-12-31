@@ -776,8 +776,9 @@ $('#joinForm').addEventListener('submit',function(e){
   var done=function(){$('#joinCard').innerHTML='<div class="ok"><span class="ic">'+ICON.check+'</span><h3>Thank you, '+esc(data.parentName)+'!</h3><p style="color:var(--muted)">We have your details. An officer will contact you at '+esc(data.phone)+' soon. You are also welcome to visit us on a Saturday.</p></div>';};
   if(v('jfWebsite')) return done();
   btn.disabled=true; btn.textContent='Sending…';
-  if(!LIVE){setTimeout(done,500);return;}
-  var save=fs.collection('enquiries').add(Object.assign({},data,{status:'new',source:'website',createdAt:firebase.firestore.FieldValue.serverTimestamp()})).then(function(){return true;},function(e){console.warn('enquiry save',e&&e.code);return false;});
+  if(!LIVE&&!window.BB_LIVE){setTimeout(done,500);return;}
+  /* fs is missing when the Firebase files did not load: go straight to "send it another way". */
+  var save=!fs?Promise.resolve(false):fs.collection('enquiries').add(Object.assign({},data,{status:'new',source:'website',createdAt:firebase.firestore.FieldValue.serverTimestamp()})).then(function(){return true;},function(e){console.warn('enquiry save',e&&e.code);return false;});
   /* Email alert: the company's own Google script emails the officers straight away (set up under Parade HQ → Enquiries). */
   var mail=Promise.resolve(false);
   save.then(function(ok){if(ok&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(SITE.alertUrl||''))
@@ -874,6 +875,7 @@ window.addEventListener('pageshow',function(){signMenu(false);});
 function showLeave(on){Array.prototype.forEach.call(document.querySelectorAll('[data-leave]'),function(el){el.hidden=!on;});}
 function boot(){
   paintSite();
+  if(!LIVE&&window.BB_LIVE){POSTS=FALLBACK;paintPosts();showLeave(false);return;}   /* the Firebase files did not load (bb-status.js says so): never show the samples */
   if(!LIVE){POSTS=FALLBACK.concat(EXAMPLES);$('#demoFlag').hidden=false;paintPosts();loadNotices();showLeave(true);showMlogin(true);return;}
   try{firebase.initializeApp(FBCFG);fs=firebase.firestore();if(FBCFG.emulatorHost)fs.useEmulator(FBCFG.emulatorHost,8080);}catch(e){POSTS=FALLBACK;paintPosts();return;}
   loadNotices();

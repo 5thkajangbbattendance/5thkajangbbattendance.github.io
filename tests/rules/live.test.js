@@ -56,6 +56,12 @@ test('member login: code, set-up, own record, and staff sign-in refuses it', asy
   await own.act('mlOff', '[data-p="sr1"]').click(); await own.press('yes'); await until(async () => { let x; await r.env.withSecurityRulesDisabled(async c => { x = (await c.firestore().collection('memberLogins').get()).docs[0].data().active; }); return x === false; }, 'off');
   await p.reload(); await p.waitForSelector('.msg'); assert.match(await m.text('#main'), /turned off/); await m.ctx.close();
 });
+test('the Owner closes the website: visitors see the notice on a real page, and it opens again by itself', async () => {
+  const p = own.page; await p.keyboard.press('Escape'); const v = await openAt('uniform/', { phone: true }), q = v.page; await q.waitForSelector('#panel'); assert.equal(await q.locator('#bbst').count(), 0);
+  await own.go('website'); await own.act('wsClose').click(); await own.dialog(); await p.fill('#wsX', 'Back soon <b>'); await own.press('go'); await until(async () => ((await r.read('config/status')) || {}).on, 'closed');
+  await own.page.waitForSelector('.ws-card.on'); await q.reload(); await q.waitForSelector('#bbst'); assert.match(await q.innerText('#bbst'), /maintenance[^]*Back soon <b>/i); assert.equal(await q.evaluate(() => document.body.inert), true);
+  await own.act('wsOpen').click(); await until(async () => (await r.read('config/status')).on === false, 'open'); await q.clock.runFor(125000); await q.waitForSelector('#bbst', { state: 'detached' }); assert.equal(await q.evaluate(() => document.body.inert), false); assert.deepEqual(v.errors, []); await v.ctx.close();
+});
 test('Restore from backup puts deleted records back exactly, dates included, and saves a safety copy first', async () => {
   const p = own.page, fs = require('node:fs'), when = new Date('2026-11-01T04:05:06.789Z'), T = { __time: when.toISOString() }; await p.keyboard.press('Escape');
   const inv = { name: 'Belt', section: 'general', category: 'Parts', stock: 5, threshold: 1, priceSen: 100, createdAt: '2026-01-01', updatedAt: '2026-01-01', by: 'Someone', byUid: 'someone' };

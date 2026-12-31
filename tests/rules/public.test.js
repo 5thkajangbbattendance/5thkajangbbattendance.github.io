@@ -1,7 +1,7 @@
 /* What a visitor can send from the website: only the right fields, only while it is open, never read back. */
 'use strict';
 const { test, before, after, beforeEach } = require('node:test');
-const { open, yes, no, now, only } = require('../lib/rules');
+const { open, onlyFor, yes, no, now, only } = require('../lib/rules');
 let r, v; before(async () => { r = await open('public'); }); after(() => r.stop());
 beforeEach(async () => { await r.reset({ 'config/uniform': { open: true, roundId: 'r1' }, 'forms/open': { status: 'open' }, 'forms/shut': { status: 'closed' }, 'forms/late': { status: 'open', closesAtMs: Date.now() - 1000 } }); v = r.db(null); });
 const leave = x => Object.assign({ childName: 'A', squad: 'sq1', dates: ['2026-12-26'], reason: 'Exam', note: '', parentName: '', phone: '', ref: 'LV1', status: 'new', source: 'website', createdAt: now() }, x);
@@ -37,4 +37,11 @@ test('inventory: right fields only, in your own name', async () => {
   const item = x => Object.assign({ name: 'Belt', section: 'general', category: 'Belt', stock: 1, threshold: 0, priceSen: 100, uom: 'pcs', createdAt: 'a', updatedAt: 'a', by: 'x', byUid: 'uni' }, x), c = r.db('uni').collection('inventoryItems'), d = c.doc('i');
   await yes(d.set(item())); await yes(d.update({ stock: 5 })); await no(d.update({ stock: -1 })); await no(d.update({ stock: 1.5 })); await no(d.update({ createdAt: 'b' })); await no(c.add(item({ byUid: 'owner' }))); await no(c.add(item({ section: 'x' }))); await no(c.add(item({ extra: 1 }))); await no(v.collection('inventoryItems').add(item()));
   const see = Object.assign(only({ read: ['inv'] })); await r.put({ 'staff/see': see }); await yes(r.db('see').doc('inventoryItems/i').get()); await no(r.db('see').doc('inventoryItems/i').update({ stock: 9, byUid: 'see' })); await yes(d.delete());
+});
+
+test('website status: anyone can read it, only the Owner can change it', async () => {
+  const S = { on: true, kind: 'maint', title: 'Maintenance', text: '', until: '', phone: '', at: 'x', by: 'Owner' };
+  await onlyFor(['owner'], ['owner', 'admin', 'pc', 'sq1', 'cs', 'web', 'uni', 'nothing', 'revoked', null], u => r.db(u).doc('config/status').set(S), 'close the website');
+  await yes(r.db(null).doc('config/status').get()); const o = r.db('owner').doc('config/status');
+  await no(o.set({ ...S, extra: 1 })); await no(o.set({ ...S, on: 'yes' })); await no(o.delete()); await yes(o.set({ on: false, at: 'x', by: 'Owner' }));
 });
