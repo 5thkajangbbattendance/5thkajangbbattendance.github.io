@@ -112,3 +112,39 @@ test('held people are listed on the parade, follow the marks, and older leave is
 test('the wording is neutral when a name needs choosing', async () => {
   const a = await t.open({ go: 'leave' }); await a.page.waitForSelector('[data-lv="lv2"]'); assert.match(await a.text(), /Which member is this\?/); assert.doesNotMatch(await a.text(), /\bboy\b/i); await a.ctx.close();
 });
+
+/* Department Oversight: nine pages, no attendance group. Leave requests on its own is enough to decide a request. */
+const DEPT = { read: ['person', 'leave', 'duty', 'roster', 'cs', 'inv', 'enquiries', 'orders', 'unisetup'], write: ['leave', 'duty', 'roster', 'cs', 'inv', 'enquiries', 'orders', 'unisetup'], see: [], mark: [] };
+const dept = access => ({ edit: (db, x) => {
+  db['roles/everyone'] = { name: 'Everyone', perms: {}, groups: {}, order: 99 };
+  db['roles/dept'] = { name: 'Department Oversight', order: 1, perms: { leave: 'change' }, groups: {} };
+  db['roles/sq2l'] = { name: 'Squad 2 Leader', order: 2, perms: {}, groups: { sq2: 'mark' } }; Object.assign(db['staff/demo-sq2'], { roles: ['sq2l'], access: { read: [], write: [], see: ['sq2'], mark: ['sq2'] } });
+  db['staff/dept'] = { username: 'dept', name: 'Dept Officer', duty: 'custom', active: true, roles: ['dept'], access: x };
+}, editArg: access || DEPT, as: 'dept', go: 'leave' });
+
+test('Leave requests on its own can approve and undo, with no attendance page in the menu', async () => {
+  const a = await t.open(dept()); assert.deepEqual((await a.nav()).filter(x => ['members', 'desk', 'set', 'command'].includes(x)), []);
+  await card(a, 'lv1', 'lvApprove').click(); await a.press('yes'); await until(async () => (await rec(a)).s === 'E', 'marked Leave');
+  assert.equal((await rec(a)).byName, 'Dept Officer'); assert.equal((await a.db())['parades/' + SAT].held.p29, true); await shut(a);
+  await a.act('lvF', '[data-v="approved"]').click(); await card(a, 'lv1', 'lvUndo').click(); await a.press('yes'); await until(async () => (await rec(a)).s === 'U', 'undone');
+  assert.equal(((await a.db())['parades/' + SAT].held || {}).p29, undefined); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+test('Leave requests on its own can decline and send back to New; the squad leader stays locked out in between', async () => {
+  const a = await t.open(dept()); await card(a, 'lv1', 'lvDecline').click(); await a.press('go'); await until(async () => (await rec(a)).s === 'A', 'Absent'); assert.equal((await rec(a)).lk, true); await shut(a);
+  await a.as('demo-sq2'); await a.go('members'); assert.equal(await a.mark('p29', 'P').isDisabled(), true);
+  await a.as('dept'); await a.go('leave'); await a.act('lvF', '[data-v="declined"]').click(); await card(a, 'lv1', 'lvReopen').click(); await a.press('yes'); await until(async () => (await rec(a)).s === 'U', 'cleared'); await a.ctx.close();
+});
+test('a login with only Leave requests finds the member and approves on a phone', async () => {
+  const a = await t.open(Object.assign(dept({ read: ['leave'], write: ['leave'], see: [], mark: [] }), { phone: true }));
+  assert.match(await a.text('[data-lv="lv1"]'), /ABIGAIL TEO KAR MUN/); await card(a, 'lv1', 'lvApprove').click(); await a.press('yes'); await until(async () => (await rec(a)).s === 'E', 'Leave');
+  assert.deepEqual(await a.sticksOut(), []); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+test('a login that sees one squad decides leave for that squad only', async () => {
+  let a = await t.open(dept({ read: ['leave'], write: ['leave'], see: ['sq2'], mark: [] })); assert.equal(await a.page.locator('[data-lv="lv2"]').count(), 0);
+  await card(a, 'lv1', 'lvApprove').click(); await a.press('yes'); await until(async () => (await rec(a)).s === 'E', 'Leave'); await a.ctx.close();
+  a = await t.open(dept({ read: ['leave'], write: ['leave'], see: ['sq1'], mark: ['sq1'] })); assert.equal(await a.page.locator('[data-lv="lv1"]').count(), 0); await a.ctx.close();
+});
+test('approving still waits for nothing but the lock: a dismissed parade is refused, and See has no buttons', async () => {
+  let a = await t.open(Object.assign(dept(), { at: at(SAT, '17:30') })); await card(a, 'lv1', 'lvApprove').click(); await a.toast(/You cannot mark/); assert.equal((await rec(a)).s, 'U'); await a.ctx.close();
+  a = await t.open(dept({ read: ['leave', 'person'], write: [], see: [], mark: [] })); await a.page.waitForSelector('[data-lv="lv1"]'); assert.equal(await a.page.locator('[data-act="lvApprove"],[data-act="lvDecline"]').count(), 0); await a.ctx.close();
+});

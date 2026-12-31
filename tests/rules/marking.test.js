@@ -60,3 +60,30 @@ test('a parade may be created with held marks only by a leave login, for its own
   const r = await at(SAT + 'T14:00', { 'staff/lv': only({ read: ['leave'], write: ['leave'], see: ['sq1'], mark: ['sq1'] }), 'staff/lvall': only(all) }), d = { status: 'open', marks: { sr1: { s: 'E' } }, held: { sr1: true } };
   await no(r.db('sq1').doc(P).set(d)); await no(r.db('lv').doc(P).set(Object.assign({}, d, { held: { sr1: true, sr2: true } }))); await yes(r.db('lv').doc(P).set(d)); await yes(r.db('lvall').doc('parades/2026-12-26').set({ status: 'open', marks: { sr2: { s: 'E' } } })); await yes(r.db('lvall').doc('parades/2027-01-02').set(d));
 });
+
+const lone = { 'staff/lone': only({ read: ['leave'], write: ['leave'] }) }, on = (pid, s = 'E') => Object.assign({ ['held.' + pid]: true }, m(pid, s));
+test('Leave requests on its own marks leave for anyone, and takes it back', async () => {
+  let r = await at('2026-12-16T10:00', lone), d = r.db('lone').doc(P);
+  await no(d.set({ status: 'open', marks: { sr1: { s: 'E' } } })); await no(d.set({ status: 'open', marks: { sr1: { s: 'E' }, sr2: { s: 'P' } }, held: { sr1: true } })); await no(d.set({ status: 'open', marks: { sr1: { s: 'E' } }, held: { sr1: true, sr2: true } })); await no(d.set({ status: 'locked', marks: { sr1: { s: 'E' } }, held: { sr1: true } }));
+  await yes(d.set({ status: 'open', marks: { sr1: { s: 'E' } }, held: { sr1: true } })); await yes(d.update(on('sr2'))); await yes(d.update(on('off1', 'A')));
+  await yes(d.update(Object.assign({ 'held.sr1': DEL }, m('sr1', 'U')))); await no(d.update(m('sr1', 'P')));
+});
+test('Leave requests on its own cannot do ordinary marking, change the list alone, or touch the parade', async () => {
+  const r = await at(SAT + 'T14:00', Object.assign(day({ marks: { sr1: { s: 'P' }, sr2: { s: 'U' }, jr1: { s: 'E' } }, held: { jr1: true } }), lone)), d = r.db('lone').doc(P);
+  for (const x of [m('sr1', 'A'), m('sr2'), { 'marks.sr1': DEL }, { 'held.sr2': true }, { 'held.jr1': DEL }, Object.assign(on('sr2'), m('sr1', 'A')), Object.assign(on('sr2'), { 'held.jr1': DEL }), Object.assign(on('sr2'), { opened: true }), { marks: {} }, { status: 'locked' }, { note: 'x' }]) await no(d.update(x));
+  await no(d.delete()); await yes(d.update(on('sr2')));
+});
+test('Leave requests on its own stops at the lock, a parade off, and a switched-off login', async () => {
+  for (const [t, o] of [['2026-12-20T00:00', {}], [SAT + 'T14:00', { status: 'off' }], [SAT + 'T14:00', { status: 'dismissed' }]]) await no((await at(t, Object.assign(day(o), lone))).db('lone').doc(P).update(on('sr1')));
+  await no((await at(SAT + 'T14:00', Object.assign(day(), { 'staff/lone': Object.assign({}, lone['staff/lone'], { active: false }) }))).db('lone').doc(P).update(on('sr1')));
+  await no((await at(SAT + 'T14:00', Object.assign(day(), { 'staff/lone': only({ read: ['leave'] }) }))).db('lone').doc(P).update(on('sr1')));
+});
+test('a leave login that sees only one squad decides leave for that squad only', async () => {
+  const r = await at(SAT + 'T14:00', Object.assign(day(), { 'staff/lone': only({ read: ['leave'], write: ['leave'], see: ['sq1'] }) })), d = r.db('lone').doc(P);
+  await yes(d.update(on('sr1'))); await no(d.update(on('sr2'))); await no(d.update(on('off1'))); await no(d.update(m('jr1')));
+  await no(r.db('lone').doc('parades/2026-12-26').set({ status: 'open', marks: { sr2: { s: 'E' } }, held: { sr2: true } })); await yes(r.db('lone').doc('parades/2026-12-26').set({ status: 'open', marks: { sr1: { s: 'E' } }, held: { sr1: true } }));
+});
+test('Leave requests on its own reads what it needs: the roll and the parades, and nothing about members beyond that', async () => {
+  const r = await at(SAT + 'T14:00', Object.assign(day(), lone, { 'staff/look': only({ read: ['leave'] }), 'register/r1': { name: 'x' } })), get = (u, p) => r.db(u).doc(p).get();
+  await yes(get('lone', P)); await yes(get('lone', 'people/sr1')); await no(get('lone', 'register/r1')); await no(r.db('lone').doc('people/sr1').update({ rank: 'x' })); await no(get('look', P)); await no(get('nothing', P));
+});

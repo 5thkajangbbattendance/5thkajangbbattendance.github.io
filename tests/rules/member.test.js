@@ -41,5 +41,6 @@ test('only Member logins staff make codes and turn logins off; only they switch 
 test('copies: each login writes only the part it looks after, for people it marks', async () => {
   const w = (u, pid, part) => r.db(u).doc('memberView/' + pid + '/parts/' + part).set({ x: 1 });
   await yes(w('sq1', 'sr1', 'att')); await no(w('sq1', 'sr2', 'att')); for (const p of ['badges', 'cs', 'leave', 'profile', 'other']) await no(w('sq1', 'sr1', p)); await yes(w('cs', 'sr1', 'cs')); await no(w('cs', 'sr1', 'att')); for (const p of ['att', 'badges', 'cs', 'leave', 'profile']) await yes(w('admin', 'sr1', p)); await no(w('admin', 'sr1', 'other'));
+  await r.put({ 'staff/lone': only({ read: ['leave'], write: ['leave'] }) }); await yes(w('lone', 'sr1', 'att')); await yes(w('lone', 'sr2', 'leave')); for (const p of ['badges', 'cs', 'profile']) await no(w('lone', 'sr1', p));
   await r.put({ 'config/memberView': { on: false } }); await no(w('admin', 'sr1', 'att'));
 });

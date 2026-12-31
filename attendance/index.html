@@ -2534,7 +2534,7 @@ var AREAS=[
   {id:'duty',label:'Duty roster',page:1,help:'Who is on duty each Saturday, with WhatsApp sharing. Change: fill in and edit the roster and the duty list.',levels:['see','change']},
   {id:'person',label:'Member profiles',page:1,help:'One page per member, and the search box at the top: every member, with rank, squad and attendance. Members Data, badges, service hours, leave and orders show only with those permissions too.',levels:['see']},
   {id:'run',label:'Run parades',help:'Open, dismiss and reopen parades, parade-off days, Set Marks, and correct marks after dismissal. Includes marking every group.',levels:['change']},
-  {id:'leave',label:'Leave requests',help:'Leave that parents apply for on the website. Change: approve (marks the child as on Leave), decline, and the leave form settings.',levels:['see','change']},
+  {id:'leave',label:'Leave requests',help:'Leave that members and parents apply for on the website. Change: approve (marks the member as on Leave), decline (marks them Absent), and the leave form settings. No attendance group is needed.',levels:['see','change']},
   {id:'reports',label:'Reports',help:'The Report page, Excel and print, for every group. (Each member’s year is on Member profiles.)',levels:['see']},
   {id:'roster',label:'Roster & members data',help:'Roster, Members Data and the register.',levels:['see','change']},
   {id:'promo',label:'Promotion',help:'The Promotion page. See: ranks, sections by age and past promotions. Change: promote ranks and move members up a BB section.',levels:['see','change']},
@@ -2679,14 +2679,14 @@ function scheduleRender(){
 document.addEventListener('focusout',function(){if(pendingRender)setTimeout(function(){if(pendingRender&&!document.querySelector('.modal-wrap')){pendingRender=false;render();}},150);});
 function startSubs(){
   unsubs.push(Store.subDoc('config/org',function(v){ST.org=v||{};paintOrg();onData('org');}));
-  var anyG=seesAny(), ppl=anyG||can('roster')||can('cs')||can('promo')||can('person'), colls=ppl?['people','services','csgroups','cshours']:[];
-  if(anyG||can('person')) colls.splice(1,0,'parades'); else {ST.parades={};got.parades=true;}
+  var anyG=seesAny(), ppl=anyG||can('roster')||can('cs')||can('promo')||can('person')||canEdit('leave'), colls=ppl?['people','services','csgroups','cshours']:[];
+  if(anyG||can('person')||canEdit('leave')) colls.splice(1,0,'parades'); else {ST.parades={};got.parades=true;}
   if(!ppl){ST.people={};got.people=true;}
   unsubs.push(Store.sub('roles',function(m){ST.roles=m;onData('roles');if(ready)buildNav();}));
   unsubs.push(Store.subDoc('config/activity',function(v){ST.actCfg=v||null;onData('actCfg');}));
   unsubs.push(Store.subDoc('config/memberView',function(v){ST.mvCfg=v||null;onData('mvCfg');}));
   if(can('activity')) unsubs.push(Store.sub('activity',function(m){ST.activity=m;onData('activity');},{order:'ts',limit:500}));
-  colls.forEach(function(c){unsubs.push(Store.sub(c,function(m){ST[c]=m;onData(c);}));});
+  ST.parErr=false; colls.forEach(function(c){unsubs.push(Store.sub(c,function(m){ST[c]=m;onData(c);},c==='parades'?{err:function(){ST.parErr=true;}}:undefined));});
   unsubs.push(Store.sub('staff',function(m){ST.staff=m;var mine=m[ME.uid];if(!mine&&MODE==='firebase'&&ready&&ME.duty!=='owner'){Auth.signOut().then(function(){location.reload();});return;}if(mine&&MODE==='firebase'){if(mine.active===false){Auth.signOut().then(function(){location.reload();});return;}var changed=mine.duty!==ME.duty||(mine.squad||null)!==ME.squad||accKey(mine.access)!==accKey(ME.access);ME.name=mine.name;ME.roles=mine.roles||null;if(changed&&ready){toast('Your access was changed. Reloading…');setTimeout(function(){location.reload();},1200);return;}}
   else if(mine&&ME.uid!=='demo-owner'&&ME.duty!=='owner'){var ch2=accKey(mine.access)!==accKey(ME.access)||(mine.roles||[]).join()!==(ME.roles||[]).join();ME.access=mine.access||null;ME.roles=mine.roles||null;if(ch2&&ready){buildNav();route();}}onData('staff');}));
   if(can('roster')||can('promo')||can('badges')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
@@ -2771,11 +2771,12 @@ function countsOn(date,list){var c=zero();list.forEach(function(p){c[markOf(date
 function hasMarks(d){var mk=((ST.parades[d]||{}).marks)||{};return Object.keys(mk).some(function(k){return mk[k]&&mk[k].s&&mk[k].s!=='U';});}
 function emptyParade(d){var pd=ST.parades[d];return !!pd&&(pd.status||'open')==='open'&&!hasMarks(d);}
 function paradeDates(){return Object.keys(ST.parades).filter(function(d){return ST.parades[d].status!=='off'&&!emptyParade(d);}).sort();}
-/* forLeave: approving, declining or undoing a leave request — not held back by the marking hours (only by dismissal). */
+/* forLeave: approving, declining or undoing a leave request — not held back by the marking hours (only by dismissal), and
+   Leave requests > Change is enough for every member whose requests the login sees (lvSees); it need not mark their group. */
 function canMark(p,date,forLeave){
   var st=paradeStatus(date); if(st==='off') return false; if(canEdit('run')) return true; if(st==='dismissed'||(!st&&autoDismissed(date))) return false;
   if(!forLeave&&notOpenYet(date)) return false;
-  return marks(groupOf(p));
+  return marks(groupOf(p))||(!!forLeave&&canEdit('leave')&&(sees(groupOf(p))||!seesAny()));
 }
 function writeMarks(entries,extra){
   var ops=[], byDate={}, now=new Date().toISOString(), n=0, holds=false;
@@ -2847,7 +2848,7 @@ function mvReady(part){
 }
 function mvWritable(part,pid){
   var p=ST.people[pid]; if(!p) return false;
-  if(part==='att') return canEdit('run')||marks(groupOf(p));
+  if(part==='att') return !ST.parErr&&(canEdit('run')||marks(groupOf(p))||canEdit('leave'));
   if(part==='badges') return canEdit('badges')||canEdit('roster');
   if(part==='cs') return canEdit('cs');
   if(part==='leave') return canEdit('leave');

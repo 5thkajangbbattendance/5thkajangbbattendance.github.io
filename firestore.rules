@@ -37,8 +37,8 @@ service cloud.firestore {
     // Sees at least one attendance group (so it can read parades).
     function seesWith(x) { return x.see.hasAny(['officers', 'primers', 'helper', 'sq1', 'sq2', 'sq3', 'sq4']); }
     function seesAny() { return isStaff() && (isOwner() || seesWith(acc())); }
-    // Reads the roll: anyone who sees attendance, the roster, Community Services, Promotion or Member profiles.
-    function readsWith(x) { return seesWith(x) || x.read.hasAny(['roster', 'cs', 'promo', 'person']) || x.write.hasAny(['roster', 'cs', 'promo']); }
+    // Reads the roll: anyone who sees attendance, the roster, Community Services, Promotion or Member profiles, or decides leave.
+    function readsWith(x) { return seesWith(x) || x.read.hasAny(['roster', 'cs', 'promo', 'person']) || x.write.hasAny(['roster', 'cs', 'promo', 'leave']); }
     function readsPeople() { return isStaff() && (isOwner() || readsWith(acc())); }
     // A login that may change Uniform setup but not the Website may change only the payment methods and the Uniform page header.
     function uniSiteEdit() {
@@ -58,15 +58,16 @@ service cloud.firestore {
            && request.resource.data.get('round', '') == get(p).data.get('roundId', ''));
     }
     function idx() { return get(/databases/$(database)/documents/config/rosterIndex).data; }
-    // The people this login may mark: everyone in the groups its access can mark.
-    function markable() {
-      let m = acc().mark;
+    // Everyone in these attendance groups.
+    function peopleIn(m) {
       let i = idx();
       return ('officers' in m ? i.get('officers', ['-']) : ['-']).concat('primers' in m ? i.get('primers', ['-']) : ['-'])
         .concat('helper' in m ? i.get('helper', ['-']) : ['-']).concat('sq1' in m ? i.get('sq1', ['-']) : ['-'])
         .concat('sq2' in m ? i.get('sq2', ['-']) : ['-']).concat('sq3' in m ? i.get('sq3', ['-']) : ['-'])
         .concat('sq4' in m ? i.get('sq4', ['-']) : ['-']);
     }
+    // The people this login may mark: everyone in the groups its access can mark.
+    function markable() { return peopleIn(acc().mark); }
     function noOwnerYet() { return !exists(/databases/$(database)/documents/config/owner); }
     function recoveryOk(key) {
       return key != '' && exists(/databases/$(database)/documents/config/recovery)
@@ -135,7 +136,7 @@ service cloud.firestore {
     }
 
     match /parades/{date} {
-      // Logins that see an attendance group, or have Member profiles (attendance on every profile), can read parades;
+      // Logins that see an attendance group, have Member profiles (attendance on every profile) or decide leave can read parades;
       // Run parades can change anything.
       // Marking hours for other logins: Saturdays from 1:00 pm Malaysia time, or any time after a login that runs parades
       // pressed Open for marking (opened). Auto-dismiss: a parade counts as dismissed at 5:00 pm on its date (Parade HQ locks it
@@ -154,21 +155,38 @@ service cloud.firestore {
       // held {member id: true}: people on Leave, or Absent because their leave was declined. Only Leave requests logins
       // (and Run parades) can change those marks or this list.
       function heldKeys(d) { return d.get('held', {'-': true}).keys(); }
-      allow read: if seesAny() || canRead('person');
+      // Leave requests > Change is enough to approve, decline or undo, without marking any group: a login that sees some
+      // groups decides for the people in them, one that sees none decides for everyone. It can only change the mark of
+      // someone who is on the held list before or after the save, and the list only together with that mark, so it can't
+      // do ordinary marking. who: the people whose marks change.
+      function decides(who) {
+        return canWrite('leave') && (!seesWith(acc()) || who.hasOnly(peopleIn(acc().see)));
+      }
+      function leaveOnly(a, b) {
+        let who = b.marks.diff(a.get('marks', {})).affectedKeys();
+        let list = b.get('held', {}).diff(a.get('held', {})).affectedKeys();
+        return decides(who) && who.hasOnly(heldKeys(a).concat(heldKeys(b))) && list.difference(who).size() == 0;
+      }
+      allow read: if seesAny() || canRead('person') || canWrite('leave');
       allow create: if canWrite('run')
         || (isStaff() && request.resource.data.keys().hasOnly(canWrite('leave') ? ['marks', 'status', 'held'] : ['marks', 'status'])
-            && (!('held' in request.resource.data) || request.resource.data.held.keys().hasOnly(markable()))
             && request.resource.data.status == 'open'
             && hoursOk(date, false)
-            && request.resource.data.marks.keys().hasOnly(markable()));
+            && (((!('held' in request.resource.data) || request.resource.data.held.keys().hasOnly(markable()))
+                 && request.resource.data.marks.keys().hasOnly(markable()))
+                || (decides(request.resource.data.marks.keys())
+                    && request.resource.data.marks.keys().hasOnly(heldKeys(request.resource.data))
+                    && heldKeys(request.resource.data).hasOnly(request.resource.data.marks.keys()))));
       allow update: if canWrite('run')
         || (isStaff() && resource.data.get('status', 'open') == 'open'
             && (resource.data.get('keepOpen', false) == true || hoursOk(date, resource.data.get('opened', false) == true))
-            && request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasOnly(markable())
             && (canWrite('leave')
                 ? (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks', 'held'])
-                   && request.resource.data.get('held', {}).diff(resource.data.get('held', {})).affectedKeys().hasOnly(markable()))
+                   && ((request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasOnly(markable())
+                        && request.resource.data.get('held', {}).diff(resource.data.get('held', {})).affectedKeys().hasOnly(markable()))
+                       || leaveOnly(resource.data, request.resource.data)))
                 : (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks'])
+                   && request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasOnly(markable())
                    && !request.resource.data.marks.diff(resource.data.get('marks', {})).affectedKeys().hasAny(heldKeys(resource.data)))));
       allow delete: if canWrite('run');
     }
@@ -245,7 +263,7 @@ service cloud.firestore {
     match /memberView/{pid}/parts/{part} {
       allow read: if isMember() && mlDoc().data.pid == pid && memberOk(pid) && mvOnNow();
       allow write: if mvOnNow() && part in ['att', 'badges', 'cs', 'leave', 'profile'] && (
-        part == 'att' ? (canWrite('run') || (isStaff() && pid in markable()))
+        part == 'att' ? (canWrite('run') || canWrite('leave') || (isStaff() && pid in markable()))
         : part == 'badges' ? (canWrite('badges') || canWrite('roster'))
         : part == 'cs' ? canWrite('cs')
         : part == 'leave' ? canWrite('leave')
@@ -304,8 +322,8 @@ service cloud.firestore {
     }
 
     // Parent leave: anyone may send a leave request with the expected fields while online leave is open (config/leave says so,
-    // or has never been set up). Only logins with Leave requests can read or handle them. Approving writes the Leave marks
-    // through the parade rules above, so a login can only approve for members it may mark.
+    // or has never been set up). Only logins with Leave requests can read or handle them. Approving and declining write
+    // the marks through the parade rules above (decides and leaveOnly).
     function leaveOpen() {
       let p = /databases/$(database)/documents/config/leave;
       return !exists(p) || get(p).data.get('open', true) == true;

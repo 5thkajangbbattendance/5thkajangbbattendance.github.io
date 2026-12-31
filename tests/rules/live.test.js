@@ -36,6 +36,15 @@ test('a leave request from the website is declined: Absent, and the squad leader
   await until(() => sq.mark('jr1', 'P').isDisabled(), 'the squad leader sees it held'); assert.match(await sq.text('.row[data-pid="jr1"]'), /Leave declined/);
   const direct = await sq.page.evaluate(d => firebase.firestore().doc('parades/' + d).update({ 'marks.jr1': { s: 'P' } }).then(() => 'saved', e => e.code), SAT); assert.equal(direct, 'permission-denied'); assert.equal((await mark('sr1')).s, 'P');
 });
+test('a login with Leave requests and no attendance group takes the decline back and approves it, but cannot mark', async () => {
+  const p = own.page; await p.keyboard.press('Escape'); await own.go('staff'); await own.act('stNew').click(); await own.dialog(); await p.fill('#nsName', 'Dept'); await p.fill('#nsUser', 'dept'); await p.fill('#nsPass', 'password1'); await own.press('go');
+  const uid = await until(async () => { let d; await r.env.withSecurityRulesDisabled(async c => { d = (await c.firestore().collection('staff').where('username', '==', 'dept').get()).docs[0]; }); return d && d.id; }, 'login made'); await p.keyboard.press('Escape');
+  await r.put({ ['staff/' + uid]: { username: 'dept', name: 'Dept', duty: 'custom', active: true, access: { read: ['leave', 'person'], write: ['leave'], see: [], mark: [] } } });
+  const d = await signIn('dept', 'password1'); await d.waitReady(); await d.go('leave'); await d.act('lvF', '[data-v="declined"]').click(); await d.act('lvReopen').click(); await d.press('yes'); await until(async () => (await mark('jr1')).s === 'U', 'taken back');
+  await d.act('lvF', '[data-v="new"]').click(); await d.act('lvApprove').click(); await d.press('yes'); await until(async () => (await mark('jr1')).s === 'E', 'Leave in the database'); assert.equal((await mark('sr1')).s, 'P');
+  for (const x of [{ 'marks.sr1': { s: 'A' } }, { 'marks.sr2': { s: 'P' } }]) assert.equal(await d.page.evaluate(([day, y]) => firebase.firestore().doc('parades/' + day).update(y).then(() => 'saved', e => e.code), [SAT, x]), 'permission-denied');
+  assert.deepEqual(d.errors, []); await d.ctx.close();
+});
 test('member login: code, set-up, own record, and staff sign-in refuses it', async () => {
   await own.page.keyboard.press('Escape'); await own.go('mlogins'); await own.act('mlSwitch', '[data-v="on"]').click(); await own.press('yes'); await until(async () => ((await r.read('config/memberView')) || {}).on, 'on');
   assert.deepEqual((await own.page.$$eval('.ml-row', x => x.map(e => e.dataset.p))).sort(), ['sr1', 'sr2']); await own.act('mlGive', '[data-p="sr1"]').click();
