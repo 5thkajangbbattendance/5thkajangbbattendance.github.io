@@ -2676,7 +2676,20 @@ function scheduleRender(){
   if(document.querySelector('.modal-wrap')||typing||DRAG){pendingRender=true;return;}
   render();
 }
-document.addEventListener('focusout',function(){if(pendingRender)setTimeout(function(){if(pendingRender&&!document.querySelector('.modal-wrap')){pendingRender=false;render();}},150);});
+document.addEventListener('focusout',function(){if(pendingRender)setTimeout(function(){if(pendingRender&&!document.querySelector('.modal-wrap')&&!keepOf(document.activeElement)){pendingRender=false;render();}},150);});
+/* A form on the page itself (data-keep="its name"): once someone starts filling it in, a redraw keeps it exactly as it is and
+   refreshes everything around it. keepDone(el) when it is saved or reset, so the next redraw brings a fresh one. */
+var KEPT=[];
+function keepOf(el){return el&&el.closest&&view.contains(el)?el.closest('[data-keep]'):null;}
+function keepDone(el){var f=keepOf(el);if(f)KEPT=KEPT.filter(function(x){return x!==f;});return f;}
+function keepOn(f){if(f&&KEPT.indexOf(f)<0)KEPT.push(f);}
+['input','change','click'].forEach(function(t){document.addEventListener(t,function(e){if(t!=='click'||(e.target.closest&&e.target.closest('[data-act]')))keepOn(keepOf(e.target));},true);});
+function keepBack(was){
+  KEPT=was.filter(function(f){
+    var n=$$('[data-keep]',view).filter(function(x){return x.dataset.keep===f.dataset.keep;})[0]; if(!n) return false;
+    if(n!==f) n.replaceWith(f); return true;
+  });
+}
 function startSubs(){
   unsubs.push(Store.subDoc('config/org',function(v){ST.org=v||{};paintOrg();onData('org');}));
   var anyG=seesAny(), ppl=anyG||can('roster')||can('cs')||can('promo')||can('person')||canEdit('leave'), colls=ppl?['people','services','csgroups','cshours']:[];
@@ -3273,7 +3286,7 @@ function invFrameSize(){var f=$('#invFrame');if(!f)return;var bn=$('#bnav'),bh=b
   f.style.height=Math.max(420,Math.floor(window.innerHeight-f.getBoundingClientRect().top-bh-12))+'px';}
 window.addEventListener('resize',function(){if(currentPage==='inventory')invFrameSize();});
 new MutationObserver(function(){document.querySelectorAll('#view input:not([autocomplete]),#view textarea:not([autocomplete]),.modal-wrap input:not([autocomplete]),.modal-wrap textarea:not([autocomplete])').forEach(function(e){if(/^(checkbox|radio|file|date|hidden|range|color)$/.test(e.type))return;e.setAttribute('autocomplete','off');if(e.type==='email')e.setAttribute('spellcheck','false');});}).observe(document.body,{childList:true,subtree:true});
-function render(){pendingRender=false;if(!ME||!ready)return;(VIEWS[currentPage]||VIEWS.none)();bkStrip();lockView(view);ppRefocus();}
+function render(){pendingRender=false;if(!ME||!ready)return;var was=KEPT.filter(function(f){return view.contains(f);}),at=keepOf(document.activeElement)&&document.activeElement;(VIEWS[currentPage]||VIEWS.none)();keepBack(was);if(at&&view.contains(at))at.focus({preventScroll:true});bkStrip();lockView(view);ppRefocus();}
 /* The Owner sees a backup reminder on every page while the last backup is over 30 days old (or there is none). */
 function bkStrip(){
   if(!isOwner()||currentPage==='command'||$('.bk-strip',view)) return;
@@ -3831,14 +3844,14 @@ VIEWS.command=function(){
   html+='<div class="g-2"><section class="card"><div class="card-h"><div><h2>Formation</h2></div>'+(canSee('report')?'<a class="btn sm" href="#report">Full report</a>':'')+'</div><ul class="bars">'+bars+'</ul></section>';
   if(canEdit('run')) html+=st==='off'
     ?'<section class="card deep"><div><h2>Parade off</h2><p class="card-s">'+fmtLong(D)+' is set as no parade ('+esc(pd.reason||'')+'). It is left out of reports and awards.</p></div><div><button class="btn sec" data-act="cancelOff">Cancel parade off</button></div></section>'
-    :'<section class="card deep"><div><h2>Parade off</h2><p class="g card-s">For a public holiday, school holiday or any date with no parade. Pick the date above, then write the reason.</p></div><input class="input" id="offReason" placeholder="Public holiday, school holiday…" maxlength="120" aria-label="Reason for parade off"><div><button class="btn primary" data-act="setOff">Set this date off</button></div></section>';
+    :'<section class="card deep"><div><h2>Parade off</h2><p class="g card-s">For a public holiday, school holiday or any date with no parade. Pick the date above, then write the reason.</p></div><input class="input" id="offReason" data-keep="off-'+D+'" placeholder="Public holiday, school holiday…" maxlength="120" aria-label="Reason for parade off"><div><button class="btn primary" data-act="setOff">Set this date off</button></div></section>';
   else html+='<section class="card deep"><div><h2>Your '+(roleNames(ME).length>1?'roles':'role')+'</h2><p class="card-s">'+esc(dutyLine())+'. '+esc(accessSummary(myAccess()))+'</p></div>'+(take?'<div><a class="btn primary" href="'+take+'">Take attendance</a></div>':'')+'</section>';
   view.innerHTML=html+'</div>';
 };
 ACT.award=function(b){AW=b.dataset.v;render();};
 ACT.setOff=function(){
   var r=$('#offReason').value.trim(); if(!r){toast('Write the reason first, such as "Public holiday".');(window.matchMedia&&matchMedia('(pointer:fine)').matches&&$('#offReason').focus());return;}
-  Store.commit([{path:'parades/'+D,merge:true,data:{status:'off',reason:r.slice(0,120)}}]).then(function(){toast(fmtDate(D)+' set as parade off');},function(e){toast(e.message);});
+  keepDone($('#offReason')); Store.commit([{path:'parades/'+D,merge:true,data:{status:'off',reason:r.slice(0,120)}}]).then(function(){toast(fmtDate(D)+' set as parade off');},function(e){toast(e.message);});
 };
 ACT.cancelOff=function(){Store.commit([{path:'parades/'+D,merge:true,data:{status:'open',reason:DEL}}]).then(function(){toast('Parade off cancelled');},function(e){toast(e.message);});};
 ACT.dismiss=function(){
@@ -5425,7 +5438,7 @@ ACT.csAddH=function(b){
   var pid=b.dataset.p, row=b.closest('[data-badge]'), hi=$('[data-f=h]',row), ni=$('[data-f=note]',row), h=Math.round((+hi.value||0)*100)/100;
   if(!(h>0)){toast('Enter the number of hours first.');hi.focus();return;}
   var e={}; e['e'+uid()]={h:h,note:ni.value.trim().slice(0,100),at:new Date().toISOString(),by:ME.name};
-  Store.commit([{path:'cshours/'+pid,merge:true,data:{entries:e}}]).then(function(){toast('Added '+h+' h for '+ST.people[pid].name);},function(er){toast(er.message);});
+  var f=keepDone(hi); Store.commit([{path:'cshours/'+pid,merge:true,data:{entries:e}}]).then(function(){toast('Added '+h+' h for '+ST.people[pid].name);},function(er){keepOn(f);toast(er.message);});
 };
 ACT.csBefore=function(b){
   var pid=b.dataset.p, x=ST.cshours[pid]||{}, on=!x.basicsBefore;
@@ -5450,7 +5463,7 @@ VIEWS.cs=function(){
 function csServices(){
   var open=Object.keys(ST.services).filter(function(k){return ST.services[k].status!=='closed';}).sort(function(a,b){return (ST.services[a].date||'').localeCompare(ST.services[b].date||'');});
   var leaders=roll().filter(function(p){return p.section==='officers'||p.section==='primers';});
-  return (canCS()?'<section class="card"><p class="eyebrow">New service</p><div class="grid2"><label class="field"><span>Name</span><input class="input" id="svName" maxlength="80" placeholder="Old folks home visit"></label><label class="field"><span>Date</span><input class="input" type="date" id="svDate" value="'+D+'"></label>'+
+  return (canCS()?'<section class="card" data-keep="service"><p class="eyebrow">New service</p><div class="grid2"><label class="field"><span>Name</span><input class="input" id="svName" maxlength="80" placeholder="Old folks home visit"></label><label class="field"><span>Date</span><input class="input" type="date" id="svDate" value="'+D+'"></label>'+
     '<label class="field"><span>Place</span><input class="input" id="svPlace" maxlength="100"></label><label class="field"><span>Hours each</span><input class="input" type="number" id="svHours" min="0.5" max="24" step="0.5" value="2"></label></div>'+
     '<div class="field"><span>Officers in charge</span><div class="pick" style="max-height:220px">'+leaders.map(function(p){return '<button type="button" data-act="svOff" data-p="'+esc(p.id)+'" aria-pressed="false"><span><b>'+esc(dispName(p))+'</b></span></button>';}).join('')+'</div></div>'+
     '<label class="field"><span>Note</span><textarea class="input" id="svNote" rows="2"></textarea></label><div><button class="btn primary" data-act="svCreate">Open service</button></div></section>':'')+
@@ -5460,7 +5473,7 @@ ACT.svOff=function(b){b.setAttribute('aria-pressed',String(b.getAttribute('aria-
 ACT.svCreate=function(){
   var name=$('#svName').value.trim(); if(!name){toast('Enter the service name.');return;}
   var offs=$$('[data-act="svOff"][aria-pressed="true"]').map(function(b){return b.dataset.p;}), id='s'+uid();
-  Store.commit([{path:'services/'+id,data:{name:name,date:$('#svDate').value||D,place:$('#svPlace').value.trim(),hours:+$('#svHours').value||2,officers:offs,note:$('#svNote').value.trim(),status:'open',att:{}}}]).then(function(){CS.open=id;render();toast('Service opened');},function(e){toast(e.message);});
+  var f=keepDone($('#svName')); Store.commit([{path:'services/'+id,data:{name:name,date:$('#svDate').value||D,place:$('#svPlace').value.trim(),hours:+$('#svHours').value||2,officers:offs,note:$('#svNote').value.trim(),status:'open',att:{}}}]).then(function(){CS.open=id;render();toast('Service opened');},function(e){keepOn(f);toast(e.message);});
 };
 ACT.svOpen=function(b){CS.open=b.dataset.s;CS.tab='services';render();window.scrollTo(0,0);};
 ACT.svBack=function(){CS.open=null;render();};
@@ -5533,7 +5546,7 @@ function badgeItems(){
       '<div class="bd-bar" role="img" aria-label="'+h+' of '+ADVANCED+' hours"><span style="width:'+pct+'%"></span><i style="left:'+(BASICS/ADVANCED*100)+'%" title="Basics"></i></div>'+
       '<div class="bd-acts"><button class="btn sm" data-act="csMember" data-p="'+esc(p.id)+'">'+ICON.report+'Report</button>'+
       (canCS()?(before||(h<BASICS&&!inf.fromGiven)?'<button class="btn sm'+(before?' primary':'')+'" data-act="csBefore" data-p="'+esc(p.id)+'" aria-pressed="'+before+'">'+(before?ICON.check:'')+'Already has Basics</button>':'')+
-        '<span class="bd-add"><input class="input" type="number" min="0.25" max="100" step="0.25" data-f="h" placeholder="Hours" aria-label="Hours to add for '+esc(stripRank(p.name))+'"><input class="input" data-f="note" maxlength="100" placeholder="What for (optional)" aria-label="What the hours were for"><button class="btn sm" data-act="csAddH" data-p="'+esc(p.id)+'">Add hours</button></span>':'')+
+        '<span class="bd-add" data-keep="hours-'+esc(p.id)+'"><input class="input" type="number" min="0.25" max="100" step="0.25" data-f="h" placeholder="Hours" aria-label="Hours to add for '+esc(stripRank(p.name))+'"><input class="input" data-f="note" maxlength="100" placeholder="What for (optional)" aria-label="What the hours were for"><button class="btn sm" data-act="csAddH" data-p="'+esc(p.id)+'">Add hours</button></span>':'')+
       '</div>'+bdEntries(p)+'</li>';
   }).join('');
 }
@@ -5564,10 +5577,10 @@ ACT.csHrs=function(b){
 };
 function csGroups(){
   var gs=Object.keys(ST.csgroups).sort(function(a,b){return ST.csgroups[a].name.localeCompare(ST.csgroups[b].name);});
-  return (canCS()?'<section class="card"><p class="eyebrow">New group</p><div class="grid2"><label class="field"><span>Name</span><input class="input" id="grName" maxlength="60"></label><label class="field"><span>Description</span><input class="input" id="grDesc" maxlength="140"></label></div><div><button class="btn primary" data-act="grCreate">Open group</button></div></section>':'')+
+  return (canCS()?'<section class="card" data-keep="group"><p class="eyebrow">New group</p><div class="grid2"><label class="field"><span>Name</span><input class="input" id="grName" maxlength="60"></label><label class="field"><span>Description</span><input class="input" id="grDesc" maxlength="140"></label></div><div><button class="btn primary" data-act="grCreate">Open group</button></div></section>':'')+
     '<section class="card"><p class="eyebrow">Groups</p>'+(gs.length?'<ul class="list">'+gs.map(function(k){var g=ST.csgroups[k];return '<li><button type="button" class="li" data-act="grOpen" data-g="'+k+'"><span class="grow"><span class="nm">'+esc(g.name)+'</span><br><span class="sub">'+plural((g.members||[]).length,'member')+(g.description?' · '+esc(g.description):'')+'</span></span>'+ICON.right+'</button></li>';}).join('')+'</ul>':'<p class="empty">No groups yet. Open a group, then add the people who serve together.</p>')+'</section>';
 }
-ACT.grCreate=function(){var n=$('#grName').value.trim();if(!n){toast('Enter the group name.');return;}var id='g'+uid();Store.commit([{path:'csgroups/'+id,data:{name:n,description:$('#grDesc').value.trim(),members:[]}}]).then(function(){CS.group=id;render();toast('Group opened');},function(e){toast(e.message);});};
+ACT.grCreate=function(){var n=$('#grName').value.trim();if(!n){toast('Enter the group name.');return;}var id='g'+uid(),f=keepDone($('#grName'));Store.commit([{path:'csgroups/'+id,data:{name:n,description:$('#grDesc').value.trim(),members:[]}}]).then(function(){CS.group=id;render();toast('Group opened');},function(e){keepOn(f);toast(e.message);});};
 ACT.grOpen=function(b){CS.group=b.dataset.g;render();};
 ACT.grBack=function(){CS.group=null;render();};
 function csGroup(id){
@@ -5839,7 +5852,7 @@ function heroChipRow(c){c=c||{icon:'info',text:''};return '<div class="hero-chip
 function heroPanel(){
   var h=(ST.site||{}).uniformHero||HERO_DEFAULT;
   return '<section class="card"><div class="card-h"><div><h2>Uniform page header</h2><p class="g card-s">The navy box at the top of the Uniform page. Change the wording and add or remove the small tags.</p></div>'+(ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'Open the page</a>':'')+'</div>'+
-    '<form class="form" id="heroForm"><div class="grid2"><label class="field"><span>Small heading</span><input class="input" id="hEy" maxlength="40" value="'+esc(h.eyebrow||'')+'" placeholder="Uniform"></label><label class="field"><span>Title</span><input class="input" id="hTi" maxlength="60" value="'+esc(h.title||'')+'" placeholder="Order uniform parts"></label></div>'+
+    '<form class="form" id="heroForm" data-keep="hero"><div class="grid2"><label class="field"><span>Small heading</span><input class="input" id="hEy" maxlength="40" value="'+esc(h.eyebrow||'')+'" placeholder="Uniform"></label><label class="field"><span>Title</span><input class="input" id="hTi" maxlength="60" value="'+esc(h.title||'')+'" placeholder="Order uniform parts"></label></div>'+
     '<label class="field"><span>Description</span><textarea class="input" id="hTx" rows="3" maxlength="300" placeholder="Choose the parts for your member…">'+esc(h.text||'')+'</textarea></label>'+
     '<div class="field"><span>Tags</span><div class="hero-chips" id="hChips">'+(h.chips||[]).map(heroChipRow).join('')+'</div><div class="row-btns"><button class="btn sm" type="button" data-act="heroAdd">'+ICON.plus+'Add tag</button></div></div>'+
     '<div class="row-btns"><button class="btn primary" type="button" data-act="heroSave">Save header</button><button class="btn ghost" type="button" data-act="heroReset">Reset to the original wording</button></div></form></section>';
@@ -5849,9 +5862,9 @@ ACT.heroRm=function(b){b.closest('.hero-chip').remove();};
 ACT.heroSave=function(){
   var t=$('#hTi').value.trim(); if(!t){toast('Enter a title.');return;}
   var chips=$$('#hChips .hero-chip').map(function(r){return {icon:$('[data-h=icon]',r).value,text:$('[data-h=text]',r).value.trim()};}).filter(function(c){return c.text;});
-  Store.commit([{path:'config/site',merge:true,data:{uniformHero:{eyebrow:$('#hEy').value.trim(),title:t,text:$('#hTx').value.trim(),chips:chips},updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Header saved. The Uniform page shows it straight away.');},function(e){toast(e.message);});
+  var f=keepDone($('#hTi')); Store.commit([{path:'config/site',merge:true,data:{uniformHero:{eyebrow:$('#hEy').value.trim(),title:t,text:$('#hTx').value.trim(),chips:chips},updatedAt:new Date().toISOString(),updatedBy:ME.name}}]).then(function(){toast('Header saved. The Uniform page shows it straight away.');},function(e){keepOn(f);toast(e.message);});
 };
-ACT.heroReset=function(){confirmBox('Reset the header?','<p>The header goes back to the original wording and tags.</p>','Reset').then(function(ok){if(!ok)return;Store.commit([{path:'config/site',merge:true,data:{uniformHero:HERO_DEFAULT}}]).then(function(){toast('Header reset');render();},function(e){toast(e.message);});});};
+ACT.heroReset=function(){confirmBox('Reset the header?','<p>The header goes back to the original wording and tags.</p>','Reset').then(function(ok){if(!ok)return;keepDone($('#hTi'));Store.commit([{path:'config/site',merge:true,data:{uniformHero:HERO_DEFAULT}}]).then(function(){toast('Header reset');render();},function(e){toast(e.message);});});};
 
 function shrinkImage(file,max,quality){
   return new Promise(function(res,rej){

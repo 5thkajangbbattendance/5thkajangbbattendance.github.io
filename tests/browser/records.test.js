@@ -103,3 +103,37 @@ test('names with symbols are shown as text, never run as code', async () => {
   for (const id of ['members', 'leave', 'enquiries', 'orders', 'orders/o1', 'roster', 'notices', 'person', 'person/p13', 'report', 'command']) { await a.go(id); await a.page.waitForTimeout(60); }
   assert.equal(await a.page.evaluate(() => window.__hit), undefined); await a.ctx.close();
 });
+
+/* Someone else's save (or the app's own start-up) redraws the page. What is half typed in a form on the page must stay. */
+const others = (a, path, data) => a.page.evaluate(([p, d]) => window.testCommit([{ path: p, merge: true, data: d }]), [path, data]);
+/* opens the page with the app's own save within reach of the test */
+const openShared = async o => {
+  const a = await t.open(o), line = 'var rawCommit=Store.commit.bind(Store);';
+  await a.page.route(u => u.pathname.endsWith('/attendance/'), async x => { const q = await x.fetch(), b = await q.text(); assert.ok(b.includes(line)); await x.fulfill({ response: q, body: b.replace(line, line + 'window.testCommit=rawCommit;') }); });
+  await a.page.reload(); await a.waitReady(); if (o.as) await a.as(o.as); if (o.go) await a.go(o.go); return a;
+};
+const CS = { edit: db => {
+  db['roles/everyone'] = { name: 'Everyone', perms: {}, groups: {}, order: 99 }; db['roles/cs'] = { name: 'Community Service', order: 1, perms: { cs: 'change' }, groups: {} };
+  db['staff/csr'] = { username: 'csr', name: 'CS Officer', duty: 'custom', active: true, roles: ['cs'], access: { read: ['cs'], write: ['cs'], see: [], mark: [] } };
+}, as: 'csr', go: 'cs' };
+for (const phone of [false, true]) test('a half-filled New service survives other saves' + (phone ? ' (phone)' : ''), async () => {
+  const a = await openShared(Object.assign({ phone }, CS)), p = a.page, v = s => p.inputValue(s);
+  await p.fill('#svName', 'Park clean-up'); await p.waitForTimeout(1500); await p.click('#svPlace'); await p.waitForTimeout(300);
+  assert.equal(await v('#svName'), 'Park clean-up'); assert.equal(await p.evaluate(() => document.activeElement.id), 'svPlace', 'the cursor stays in the next box');
+  await p.fill('#svPlace', 'Taman Prima'); await others(a, 'services/other', { name: 'Another service', date: SAT, hours: 2, officers: [], status: 'open', att: {} });
+  await a.act('svOff').click(); await p.waitForTimeout(300); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(300);
+  assert.match(await a.text(), /Another service/, 'the rest of the page is up to date'); assert.equal(await v('#svName'), 'Park clean-up'); assert.equal(await v('#svPlace'), 'Taman Prima'); assert.equal(await a.act('svOff').getAttribute('aria-pressed'), 'true');
+  await a.act('svCreate').click(); await p.waitForSelector('#svFind'); const s = Object.values(await a.db()).find(x => x && x.name === 'Park clean-up'); assert.equal(s.place, 'Taman Prima'); assert.equal(s.officers.length, 1);
+  await a.act('svBack').click(); assert.equal(await v('#svName'), '', 'a new form starts empty'); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+test('half-typed hours, a new group and the Uniform page header survive other saves, and clear once saved', async () => {
+  const a = await openShared(CS), p = a.page, blur = async () => { await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(300); }; await p.waitForTimeout(1500);
+  await a.act('csTab', '[data-v="badges"]').click(); const id = await p.locator('.bd-row').nth(3).getAttribute('data-badge'), hrs = async () => Object.values((await a.db())['cshours/' + id].entries).reduce((n, e) => n + e.h, 0), h = p.locator(`[data-badge="${id}"] [data-f="h"]`); await h.fill('3'); await others(a, 'cshours/' + id, { entries: { zz: { h: 1, note: '', at: '2026-12-01T00:00:00Z', by: 'x' } } }); await blur();
+  assert.equal(await h.inputValue(), '3'); const before = await hrs(); await a.act('csAddH', `[data-p="${id}"]`).click(); await a.toast(/Added 3 h/); await blur(); assert.equal(await hrs(), before + 3); assert.equal(await h.inputValue(), '', 'empty again, so it is not added twice');
+  await a.act('csTab', '[data-v="groups"]').click(); await p.fill('#grName', 'Helpers'); await others(a, 'csgroups/other', { name: 'Other group', members: [] }); await blur(); assert.equal(await p.inputValue('#grName'), 'Helpers'); assert.match(await a.text(), /Other group/);
+  await a.act('grCreate').click(); await until(async () => Object.values(await a.db()).some(x => x && x.name === 'Helpers' && x.members), 'group saved'); await a.act('grBack').click(); assert.equal(await p.inputValue('#grName'), ''); await a.ctx.close();
+  const b = await openShared({ as: 'demo-uni', go: 'unisetup' }), q = b.page, bl = async () => { await q.evaluate(() => document.activeElement.blur()); await q.waitForTimeout(300); }; await q.waitForTimeout(1500);
+  await q.fill('#hTi', 'Order here'); await b.act('heroAdd').click(); await q.locator('.hero-chip [data-h="text"]').last().fill('New tag'); await others(b, 'uniformItems/zz', { name: 'Zed Cap', price: 1, order: 99, active: true }); await bl();
+  assert.equal(await q.inputValue('#hTi'), 'Order here'); assert.equal(await q.locator('.hero-chip [data-h="text"]').last().inputValue(), 'New tag'); await b.act('heroSave').click(); await b.toast(/Header saved/); await bl(); assert.equal((await b.db())['config/site'].uniformHero.title, 'Order here');
+  await b.act('heroReset').click(); await b.press('yes'); await b.toast(/Header reset/); await bl(); assert.equal(await q.inputValue('#hTi'), 'Order uniform parts'); assert.deepEqual(b.errors, []); await b.ctx.close();
+});
