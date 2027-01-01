@@ -51,6 +51,18 @@ test('the company’s picture counts everyone, and names nobody', async () => {
   await a.ctx.close();
 });
 
+test('Member profiles has the button too, with a list to pick the company or any member', async () => {
+  const a = await t.open({ edit: known, go: 'person' }); await a.act('yrCo').click(); await drawn(a);
+  const db = await a.db(), people = await a.page.$$eval('.yrv-w option', o => o.map(x => x.value)); assert.equal(people[0], ''); assert.equal(people.length, 3, 'the company, and the two with marks');
+  assert.equal(await a.page.$eval('.yrv-w option[value="p13"]', o => o.parentNode.label + ': ' + o.textContent), 'Squad 1: ' + db['people/p13'].name);
+  await change(a, () => a.page.selectOption('.yrv-w', 'p13')); assert.match(await alt(a), /^Hannah Siow Hui Min, 2026 Year in Review: 4 parades out of 5, 70% attendance/);
+  await change(a, () => a.page.selectOption('.yrv-y', '2025')); assert.match(await alt(a), /^Hannah Siow Hui Min, 2025/);
+  const other = people.find(x => x && x !== 'p13'); await change(a, () => a.page.selectOption('.yrv-w', other));   /* this member has marks in 2026 only */
+  assert.match(await alt(a), /, 2026 Year in Review: 4 parades out of 4, 100% attendance/); assert.equal(await a.page.locator('.yrv-y').isVisible(), false);
+  const [file] = await Promise.all([a.page.waitForEvent('download'), a.page.click('[data-yr="save"]')]); assert.match(file.suggestedFilename(), /^[a-z-]+-2026\.png$/); assert.doesNotMatch(file.suggestedFilename(), /kajang|hannah/);
+  await change(a, () => a.page.selectOption('.yrv-w', '')); assert.match(await alt(a), /^2026 Year in Review: 5 parades/); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
 test('shape, colour, saving and sharing', async () => {
   const a = await t.open({ edit: known, go: 'person/p13' });
   await a.page.evaluate(() => { navigator.canShare = () => true; navigator.share = d => { window.shared = [d.files[0].name, d.files[0].type, d.files[0].size > 20000, Object.keys(d)]; return Promise.resolve(); }; });
@@ -150,12 +162,13 @@ test('the phone’s Back button closes the live screen', async () => {
 test('both fit every screen', async () => {
   const bad = [];
   for (const [w, h] of [[1920, 1080], [1366, 768], [1024, 768], [844, 390], [820, 1180], [390, 844], [320, 568]]) {
-    const a = await t.open({ phone: w < 1000 ? { width: w, height: h } : undefined, go: 'person/p13' }), p = a.page, at = w + 'x' + h + ': ';
+    const a = await t.open({ phone: w < 1000 ? { width: w, height: h } : undefined, go: 'person' }), p = a.page, at = w + 'x' + h + ': ';
     if (w >= 1000) await p.setViewportSize({ width: w, height: h });
-    await p.evaluate(() => { navigator.canShare = () => true; }); await a.act('yrMe').click(); await drawn(a);
+    await p.evaluate(() => { navigator.canShare = () => true; }); await a.act('yrCo').click(); await drawn(a);
     bad.push(...await p.evaluate(() => {
       const box = s => document.querySelector(s).getBoundingClientRect(), out = [], i = box('.yrv img'), c = box('.yrv-l'), f = box('.yrv-f'), H = innerHeight;
       if (i.height < 180) out.push('picture is only ' + Math.round(i.height) + ' high'); if (c.bottom > f.top + 1 && c.right > f.left) out.push('colours under the buttons'); if (f.bottom > H + 1) out.push('buttons off the screen');
+      const all = box('.yrv-b'); for (const e of document.querySelectorAll('.yrv-c select:not([hidden]),.yrv-c button')) { const q = e.getBoundingClientRect(); if (q.right > all.right + 1 || q.left < all.left || q.height > 60) out.push((e.textContent || e.title).slice(0, 14) + ' is out of place'); }
       const p = box('.yrv-p'); if (i.bottom > p.bottom + 1 || i.right > p.right + 1) out.push('picture sticks out'); return out;
     }).then(x => x.map(y => at + y)));
     await p.keyboard.press('Escape'); await a.go('command'); await a.act('liveScr').click(); await p.waitForSelector('.lsc-m');

@@ -3580,7 +3580,7 @@ VIEWS.person=function(){
         pfStat('Without Members Data',noMd,noMd?(PF.md==='nomd'?'showing only them · tap to show everyone':'tap to see who'):'everyone has a record',noMd?'warn':'ok',noMd?'pfNoMd':'',PF.md==='nomd')+pfStat('Not on the Roster',off,off?'tap to see them':'every record matches',off?'warn':'ok',off?'pfOffGo':'')+'</div>';
     }
     view.innerHTML=head('Member profiles',G('Everything about each member on one page: attendance, rank, badges, service'+(mdOn?' and Members Data':'')+'.'),
-        canEdit('roster')?'<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>':'')+
+        yrCoBtn()+(canEdit('roster')?'<button class="btn" data-act="mdImport">'+ICON.dl+'Import Excel</button><button class="btn primary" data-act="mdNew">'+ICON.plus+'New record</button>':''))+
       (mdOn?regDriftNote():'')+stats+
       '<section class="card pf-dirc"><div class="pf-tools">'+
         '<div class="searchbox">'+ICON.search+'<input class="input" type="search" id="pfQ" data-input="pfQ" placeholder="'+(mdOn?'Search by English or Chinese name…':'Search a name…')+'" aria-label="Search a name" value="'+esc(PF.q)+'"></div>'+
@@ -3960,10 +3960,15 @@ function yrMember(pid,y){
     marks:pfAtt(pid,y).list.filter(function(x){return x.s!=='U';}), hours:can('cs')?csEvents(pid):null, hoursAll:can('cs')?hoursOf(pid):0, badges:bl, badgesAll:rid?bgTotal(regBadges(ST.register[rid])):0});
 }
 function yrYearsOf(pid){return yrList(yrDates().filter(function(d){return markOf(d,pid)!=='U';}));}
-function yrShow(ys,data,file){if(ys.length)BBReview.open({years:ys,year:yrFirst(ys),data:data,crest:ROOT+'bb-crest.png',file:file,toast:toast,save:function(n,b){saveFile(n,b,'image/png','Picture saved');}});}
+function yrOf(pid){var ys=yrYearsOf(pid);return {years:ys,year:yrFirst(ys),data:function(y){return yrMember(pid,y);},file:stripRank(ST.people[pid].name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'member'};}
+function yrShow(o){if(o.years.length)BBReview.open(Object.assign({crest:ROOT+'bb-crest.png',toast:toast,save:function(n,b){saveFile(n,b,'image/png','Picture saved');}},o));}
 function yrCoBtn(){return fullView()&&yrDates().length?'<button type="button" class="btn" data-act="yrCo">'+ICON.image+'Year in Review</button>':'';}
-ACT.yrCo=function(){if(fullView())yrShow(yrList(yrDates()),yrCompany,'5th-kajang-bb');};
-ACT.yrMe=function(b){var pid=b.dataset.p,p=ST.people[pid];if(p&&pfOk(pid)&&pfAttOk(groupOf(p)))yrShow(yrYearsOf(pid),function(y){return yrMember(pid,y);},stripRank(p.name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'member');};
+/* The company first, then everyone with a mark, for logins that see profiles. */
+ACT.yrCo=function(){
+  if(!fullView()) return; var ys=yrList(yrDates());
+  yrShow({years:ys,year:yrFirst(ys),data:yrCompany,file:'5th-kajang-bb',who:canSee('person')?{of:yrOf,list:[['','Whole company','']].concat(pfPool().filter(function(p){return yrYearsOf(p.id).length;}).map(function(p){return [p.id,stripRank(p.name),GROUP_LABEL[groupOf(p)]];}))}:null});
+};
+ACT.yrMe=function(b){var pid=b.dataset.p,p=ST.people[pid];if(p&&pfOk(pid)&&pfAttOk(groupOf(p)))yrShow(yrOf(pid));};
 
 /* ---------- Live parade screen: numbers only (no names), for a TV or projector. It follows every mark as it is saved. ---------- */
 var LSC={el:null,d:'',was:{},hot:{},html:'',full:false,lock:null,tick:0,idle:0,min:''};
