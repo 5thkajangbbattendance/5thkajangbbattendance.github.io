@@ -37,7 +37,9 @@ const site = fs.readFileSync(path.join(__dirname, 'site.html'), 'utf8');
 fs.writeFileSync(path.join(__dirname, 'index.html'),
   shell('<link rel="icon" href="bb-crest.png"><link rel="apple-touch-icon" href="bb-crest.png">' + publicSdk(['app', 'firestore'], ''), site, 'site.html', '#0b1736', { title: 'The 5th Kajang Boys’ Brigade', path: '' }));
 
-const app = fs.readFileSync(path.join(__dirname, 'app.html'), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
+/* The Year in Review pictures (bb-review.js) go in where a page has the comment BB-REVIEW: Parade HQ and the member page. */
+const review = page => page.replace('<!-- BB-REVIEW -->', () => '<script>\n' + fs.readFileSync(path.join(__dirname, 'bb-review.js'), 'utf8') + '</script>');
+const app = review(fs.readFileSync(path.join(__dirname, 'app.html'), 'utf8')).replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
 fs.mkdirSync(path.join(__dirname, 'attendance'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'attendance', 'index.html'),
   shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../img/app/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">' +
@@ -71,6 +73,7 @@ for (const [src, dir, robots, share, sdks] of [['form.html', 'form', true, {}], 
   /* The shared calendar (bb-calendar.html) goes in where a page has the comment BB-CALENDAR. */
   let page = fs.readFileSync(path.join(__dirname, src), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
   page = page.replace('<!-- BB-CALENDAR -->', () => fs.readFileSync(path.join(__dirname, 'bb-calendar.html'), 'utf8'));
+  page = review(page);
   fs.mkdirSync(path.join(__dirname, dir), { recursive: true });
   fs.writeFileSync(path.join(__dirname, dir, 'index.html'),
     shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + publicSdk(sdks || ['app', 'firestore'], '../'), page, src, '#0b1736', share));

@@ -29,6 +29,11 @@ test('the Owner makes a Squad 1 login, and it can sign in and mark only Squad 1'
 });
 test('a wrong password is refused', async () => { const a = await signIn('squad1', 'nope-nope'); await a.page.waitForSelector('#lgErr:not([hidden])'); assert.match(await a.text('#lgErr'), /\S/); await a.ctx.close(); });
 
+test('the live screen follows the squad leader’s marks as they are saved', async () => {
+  const p = own.page, on = n => until(async () => await p.innerText('.lsc-on') === String(n), n + ' on parade'); await p.keyboard.press('Escape'); await own.go('command'); await own.act('liveScr').click(); await on(1);
+  await sq.mark('sr1', 'A').click(); await on(0); await p.waitForSelector('.lsc-g [data-g="sq1"].hit'); await sq.mark('sr1', 'P').click(); await on(1);
+  assert.equal(await p.innerText('.lsc-g [data-g="sq1"] .lsc-gs'), '1 to mark'); assert.equal(await sq.page.locator('[data-act="liveScr"]').count(), 0); await p.keyboard.press('Escape'); await p.waitForSelector('.lsc', { state: 'detached' });
+});
 test('a leave request from the website is declined: Absent, and the squad leader cannot change it', async () => {
   const v = await openAt('leave/', { phone: true }), p = v.page; await p.fill('#f_childName', 'Junior One'); await p.locator('.opt', { hasText: 'Squad 1' }).click(); await p.fill('#f_reason', 'Trip');
   await p.click('#f_dates'); await p.locator(`.dp-d[data-v="${SAT}"]`).click(); await p.click('.dp-done'); await p.click('#sendBtn'); await p.waitForSelector('#okH'); assert.deepEqual(v.errors, []); await v.ctx.close();

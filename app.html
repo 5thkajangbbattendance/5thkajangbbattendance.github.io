@@ -1997,6 +1997,51 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .lv-set{display:flex;flex-direction:column;gap:14px}
 .lv-set .check{align-items:flex-start}.lv-set .check input{margin-top:2px;flex:none}
 .lv-set .check b{display:block;font-weight:600}.lv-set .check small{display:block;color:var(--muted);font-size:.8rem}
+/* ---------- Live parade screen: fills a TV or projector; everything is sized from --u, 1/100 of a 16:9 screen ---------- */
+.lsc{--u:min(1vw,1.778vh);--b:#0B1530;--c:#14213F;--i:#fff;--m:#AEBBD6;--n:#2A3A5E;--go:#F4B63F;--P:#46C486;--L:#A9DC7C;--H:#9FABC0;--E:#F2A25C;--A:#FF8078;--U:#2C3C60;
+  position:fixed;inset:0;z-index:var(--z-modal);background:var(--b);color:var(--i);display:flex;flex-direction:column;gap:calc(var(--u)*1.6);padding:calc(var(--u)*2) calc(var(--u)*2.4) calc(var(--u)*2.2);overflow:auto;font-variant-numeric:tabular-nums}
+.lsc.lt{--b:#F3F6FB;--c:#fff;--i:#14264F;--m:#4B5A78;--n:#D3DBE8;--go:#A16207;--P:#1F8A55;--L:#79B447;--H:#8B96A8;--E:#DB7A2A;--A:#CB3030;--U:#E2E8F1}
+.lsc .s-P{--sc:var(--P)}.lsc .s-L{--sc:var(--L)}.lsc .s-H{--sc:var(--H)}.lsc .s-E{--sc:var(--E)}.lsc .s-A{--sc:var(--A)}.lsc .s-U{--sc:var(--U)}
+.lsc b,.lsc h1{font-family:var(--fd);font-weight:700}
+.lsc-h{display:flex;align-items:center;gap:calc(var(--u)*1.2);flex:none}
+.lsc-cr{width:calc(var(--u)*5);height:calc(var(--u)*5);border-radius:50%;background:#fff 50% 26%/216% no-repeat;flex:none}   /* only the anchor, not the wording under it */
+.lsc-h h1{font-size:max(15px,calc(var(--u)*2.1));color:var(--i);line-height:1.15}.lsc-h p{font-size:max(13px,calc(var(--u)*1.5));color:var(--m);line-height:1.3}
+.lsc-r{margin-left:auto;display:flex;align-items:center;gap:calc(var(--u)*1.4)}
+.lsc-st{display:inline-flex;align-items:center;gap:.55em;border-radius:99px;padding:.4em 1em;font-weight:700;font-size:max(13px,calc(var(--u)*1.5));background:var(--c);white-space:nowrap}
+.lsc-st i{width:.65em;height:.65em;border-radius:50%;background:var(--m)}.lsc-st.on i{background:var(--P);animation:lscB 2s ease-in-out infinite}.lsc-st.off i{background:var(--A)}
+@keyframes lscB{50%{opacity:.35}}
+.lsc-ck{font:700 max(20px,calc(var(--u)*3.2))/1 var(--fd);white-space:nowrap}
+.lsc-bt{display:flex;gap:6px}.lsc-bt button{width:max(44px,calc(var(--u)*3));height:max(44px,calc(var(--u)*3));border-radius:50%;border:0;background:var(--c);color:var(--i);display:grid;place-items:center;cursor:pointer;padding:0}.lsc-bt svg{width:45%;height:45%}.lsc :focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.lsc.idle{cursor:none}.lsc.idle .lsc-bt{opacity:0}.lsc-bt{transition:opacity .3s}
+.lsc-m{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,35fr) minmax(0,65fr);gap:calc(var(--u)*2)}
+.lsc-t{background:var(--c);border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*2.4);display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*1.2);min-width:0}
+.lsc-t p{font:600 max(16px,calc(var(--u)*2.7))/1.25 var(--fd);margin-top:calc(var(--u)*1.4)}.lsc-t em{font:600 max(16px,calc(var(--u)*2.7))/1.25 var(--fd);color:var(--go)}
+.lsc .lsc-on{display:block;font-size:calc(var(--u)*17);line-height:.8;letter-spacing:-.03em;margin-left:-.03em}.lsc .lsc-on.w{font-size:calc(var(--u)*13.5)}
+.lsc-bar{display:flex;gap:2px;height:calc(var(--u)*1.1);border-radius:99px;overflow:hidden;background:var(--U)}.lsc-bar span{background:var(--sc);min-width:0}
+.lsc-k{list-style:none;margin:calc(var(--u)*1.8) 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*.8) calc(var(--u)*2.4)}
+.lsc-k li{display:flex;align-items:center;gap:.6em;font-size:max(14px,calc(var(--u)*1.75));color:var(--m);white-space:nowrap}.lsc-k i{width:.7em;height:.7em;border-radius:50%;background:var(--sc);flex:none}.lsc-k .s-U i{box-shadow:inset 0 0 0 2px var(--m)}.lsc-k b{margin-left:auto;color:var(--i)}
+.lsc-g{display:flex;flex-direction:column;gap:calc(var(--u)*1.4);min-width:0;min-height:0}
+.lsc-g ul{list-style:none;margin:0;padding:0;display:grid;gap:calc(var(--u)*1.4);flex:1;grid-template-columns:repeat(var(--k),minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}.lsc-g .sq{flex:2.5}
+.lsc-g li{background:var(--c);border-radius:calc(var(--u)*1.4);padding:calc(var(--u)*1.5) calc(var(--u)*1.8);display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*.5);min-width:0;position:relative;box-shadow:inset 0 0 0 0 var(--P)}
+.lsc-gh{display:flex;align-items:center;justify-content:space-between;gap:.6em}.lsc-gh b{font-size:max(15px,calc(var(--u)*2));white-space:nowrap}
+.lsc-gs{font-size:max(12px,calc(var(--u)*1.4));color:var(--m);white-space:nowrap;display:inline-flex;align-items:center;gap:.35em}.lsc-gs svg{width:1.25em;height:1.25em;stroke-width:3}.ok .lsc-gs{color:var(--P);font-weight:700}
+.lsc-n{display:flex;align-items:baseline;gap:calc(var(--u)*.7);line-height:1}.lsc-n b{font-size:calc(var(--u)*6.4);letter-spacing:-.02em}.lsc-n span{font:600 calc(var(--u)*2.4) var(--fd);color:var(--m)}.lsc-n em{margin-left:auto;font:600 calc(var(--u)*2.4) var(--fd);color:var(--m)}
+.lsc-g .st .lsc-n b{font-size:calc(var(--u)*4)}.lsc-g .st .lsc-n span,.lsc-g .st .lsc-n em{font-size:calc(var(--u)*1.9)}.lsc-g .st .lsc-gh b{font-size:max(14px,calc(var(--u)*1.7))}.lsc-g .st li{padding:calc(var(--u)*1.1) calc(var(--u)*1.5)}.lsc-g .st .lsc-bar{height:calc(var(--u)*.7)}
+.lsc-g li.hit{animation:lscH 1.6s ease-out}@keyframes lscH{0%,30%{box-shadow:inset 0 0 0 calc(var(--u)*.35) var(--go)}100%{box-shadow:inset 0 0 0 0 var(--go)}}
+.lsc-no{flex:1;display:grid;place-content:center;text-align:center;gap:calc(var(--u)*1)}.lsc-no b{font-size:max(32px,calc(var(--u)*7));line-height:1.1}.lsc-no p{font-size:max(17px,calc(var(--u)*2.6));color:var(--m)}
+html.lsc-on-page,html.lsc-on-page body{overflow:hidden}
+@media (max-aspect-ratio:1/1){ /* phones and tablets held upright: one column that scrolls */
+  .lsc{--u:min(1.9vw,10px);padding:max(14px,env(safe-area-inset-top,0px)) 14px max(18px,env(safe-area-inset-bottom,0px));gap:14px}
+  .lsc-h{flex-wrap:wrap;gap:10px}.lsc-cr{width:46px;height:46px}.lsc-h>div:nth-child(2){flex:1;min-width:0}.lsc-r{margin:0;width:100%;gap:12px}.lsc-bt{margin-left:auto}.lsc-st{font-size:14px}.lsc-ck{font-size:22px}
+  .lsc-m{display:flex;flex-direction:column;gap:12px;flex:none}.lsc-g{gap:12px}.lsc-t,.lsc-g li,.lsc-g .st li{border-radius:12px;padding:16px;gap:12px}
+  .lsc-g ul,.lsc-g .sq{gap:12px;flex:none;grid-auto-rows:auto}.lsc-g .st{grid-template-columns:minmax(0,1fr)}
+  .lsc-g .lsc-gh{flex-wrap:wrap;gap:0 8px}.lsc-g .lsc-n b,.lsc-g .st .lsc-n b{font-size:38px}.lsc-g .lsc-n span,.lsc-g .lsc-n em,.lsc-g .st .lsc-n span,.lsc-g .st .lsc-n em{font-size:16px}.lsc-g .lsc-bar,.lsc-g .st .lsc-bar,.lsc-bar{height:9px}
+  .lsc .lsc-on,.lsc .lsc-on.w{font-size:96px}.lsc-t p{font-size:20px;margin-top:14px}.lsc-t em{font-size:20px}.lsc-k{gap:8px 24px;margin-top:14px}
+}
+@media (min-aspect-ratio:1/1){.lsc-g .st .lsc-gs span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lsc-g .st .lsc-gs svg{width:1.7em;height:1.7em}}   /* small tiles: the tick says it */
+@media (min-width:600px) and (max-aspect-ratio:1/1){.lsc-g .st{grid-template-columns:repeat(var(--k),minmax(0,1fr))}.lsc .lsc-on{font-size:150px}.lsc-g .lsc-n b{font-size:60px}}
+@media (max-width:350px) and (max-aspect-ratio:1/1){.lsc-g .sq{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.lsc *,.lsc li.hit{animation:none!important;transition:none!important}}
 </style>
 
 <a class="skip" href="#view">Skip to content</a>
@@ -2029,6 +2074,7 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 </div>
 <nav class="bnav" id="bnav" aria-label="Main"></nav>
 
+<!-- BB-REVIEW -->
 <script id="bb-seed">
 /* Demo sample data (invented names), generated relative to "today" (YYYY-MM-DD, Malaysia time). Returns a flat map of "collection/id" -> document. */
 var UNI_DEFAULT=[{"id":"pj-tee","name":"Pre Junior Brigade Tee","group":"custom","sections":["pj"],"price":39.6,"sizes":"2XS, XS, S, M, L, XL, 2XL, 3XL, 4XL","ask":"","chart":"img/uniform/brigade-tee-sizes.jpg","photo":"","note":"","available":true,"hidden":false,"order":0},{"id":"jr-shirt","name":"Junior Shirt","group":"custom","sections":["jr"],"price":39.6,"sizes":"2XS, XS, S, M, L, XL, 2XL, 3XL","ask":"","chart":"img/uniform/junior-shirt-sizes.jpg","photo":"","note":"","available":true,"hidden":false,"order":1},{"id":"sr-shirt","name":"Senior Shirt","group":"custom","sections":["sr"],"price":39.6,"sizes":"2XS, XS, S, M, L, XL, 2XL, 3XL","ask":"","chart":"img/uniform/senior-shirt-sizes.jpg","photo":"","note":"","available":true,"hidden":false,"order":2},{"id":"sr-tee","name":"Senior Brigade Tee (Navy Blue)","group":"custom","sections":["sr"],"price":0,"sizes":"2XS, XS, S, M, L, XL, 2XL, 3XL","ask":"","chart":"img/uniform/senior-tee-sizes.jpg","photo":"","note":"New","available":true,"hidden":true,"order":3},{"id":"sr-trouser","name":"Senior Trouser","group":"custom","sections":["sr"],"price":39.6,"sizes":"24\", 26\", 28\", 30\", 32\", 34\", 36\", 38\", 40\", 42\", 44\"","ask":"","chart":"img/uniform/senior-trouser-sizes.jpg","photo":"","note":"Sizes are the waist in inches.","available":true,"hidden":false,"order":4},{"id":"sr-belt","name":"Leather Belt","group":"custom","sections":["sr"],"price":41.0,"sizes":"","ask":"","chart":"","photo":"img/uniform/leather-belt.png","note":"","available":true,"hidden":false,"order":5},{"id":"cap","name":"Field Service Cap","group":"custom","sections":["pj","jr","sr"],"price":13.75,"sizes":"","ask":"Cap size","chart":"","photo":"","note":"","available":true,"hidden":false,"order":6},{"id":"sr-boots","name":"Leather Boots","group":"custom","sections":["sr"],"price":170.0,"sizes":"UK 5 (EU 39), UK 6 (EU 40), UK 7 (EU 41), UK 8 (EU 42), UK 9 (EU 43), UK 10 (EU 44), UK 11 (EU 45), UK 12 (EU 46), UK 13 (EU 47)","ask":"","chart":"img/uniform/boots-sizes.jpg","photo":"","note":"","available":true,"hidden":false,"order":7},{"id":"jr-badge","name":"Junior Cap Badge","group":"general","sections":["pj","jr"],"price":5.5,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":8},{"id":"nylon-belt","name":"Nylon belt (white) with buckle","group":"general","sections":["pj","jr"],"price":13.75,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":9},{"id":"sock","name":"Navy Blue Sock","group":"general","sections":["pj","jr"],"price":8.8,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":10},{"id":"sr-badge","name":"Senior Cap Badge","group":"general","sections":["sr"],"price":5.5,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":11},{"id":"tie","name":"Sky Blue Tie","group":"general","sections":["sr"],"price":11.0,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":12},{"id":"haversack","name":"Haversack","group":"general","sections":["sr"],"price":12.0,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":13},{"id":"hs-button","name":"Haversack Metal Button","group":"general","sections":["sr"],"price":6.0,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":14},{"id":"hs-loops","name":"Haversack Metal Loops and Slides","group":"general","sections":["sr"],"price":12.0,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":15},{"id":"chevron","name":"Chevron (Empty)","group":"general","sections":["sr"],"price":7.7,"sizes":"","ask":"","chart":"","photo":"","note":"","available":true,"hidden":false,"order":16},{"id":"sr-sock","name":"Navy Blue Sock","group":"general","sections":["sr"],"price":9.5,"sizes":"","ask":"","chart":"","photo":"","note":"You may also buy your own.","available":true,"hidden":false,"order":17},{"id":"nametag","name":"Nametag (made externally)","group":"general","sections":["pj","jr","sr"],"price":11.0,"sizes":"","ask":"Name on the tag","chart":"","photo":"","note":"","available":true,"hidden":false,"order":18},{"id":"kj-tee","name":"5th Kajang T-Shirt","group":"general","sections":["pj","jr","sr"],"price":25.0,"sizes":"","ask":"Size","chart":"","photo":"","note":"","available":true,"hidden":false,"order":19}];
@@ -2680,7 +2726,7 @@ function accessSummary(a){
   if(se.length) out.push('Sees '+se.join(', '));
   return out.length?out.join('. ')+'.':'Can\u2019t open any page yet. Add a role to give access.';
 }
-function onData(key){got[key]=true;CSB=null;if(/^(register|services|cshours|badgeCfg|people)$/.test(key))csSyncSoon();if(key==='parades')heldSyncSoon();mvCheckSoon();if(!ready&&got.people&&got.parades&&got.org&&got.staff){ready=true;buildNav();route();heldSyncSoon();return;}if(ready&&!(key==='forms'&&currentPage==='forms'&&ROUTE_ARG&&FM.tab==='questions'&&FM.id===ROUTE_ARG))scheduleRender();}
+function onData(key){got[key]=true;CSB=null;if(LSC.el)lscPaint();if(/^(register|services|cshours|badgeCfg|people)$/.test(key))csSyncSoon();if(key==='parades')heldSyncSoon();mvCheckSoon();if(!ready&&got.people&&got.parades&&got.org&&got.staff){ready=true;buildNav();route();heldSyncSoon();return;}if(ready&&!(key==='forms'&&currentPage==='forms'&&ROUTE_ARG&&FM.tab==='questions'&&FM.id===ROUTE_ARG))scheduleRender();}
 function scheduleRender(){
   var a=document.activeElement, typing=a&&view.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='date'&&!(a.dataset.pp&&!a.value);
   if(a&&a.dataset&&a.dataset.pp&&!a.value&&!typing) PP_FOCUS=a.id; /* an empty name search box: redraw now and keep the cursor in it */
@@ -2883,7 +2929,7 @@ function mvWritable(part,pid){
 function mvPart(part,pid){
   var p=ST.people[pid]||{};
   if(part==='att'){var m={};Object.keys(ST.parades||{}).forEach(function(d){if(ST.parades[d].status==='off')return;var s=markOf(d,pid);if(s&&s!=='U')m[d]=s;});return {marks:m};}
-  if(part==='badges'){var rid=regOf(Object.assign({id:pid},p)),list=rid?regBadges(ST.register[rid]).map(function(x){return {name:x.name,st:x.st||'',dates:(x.times&&x.times.length?x.times:(x.on?[x.on]:[])),n:bgNum(x)};}):[];return {list:list};}
+  if(part==='badges'){var rid=regOf(Object.assign({id:pid},p)),list=rid?regBadges(ST.register[rid]).map(function(x){return Object.assign({name:x.name,st:x.st||'',dates:(x.times&&x.times.length?x.times:(x.on?[x.on]:[])),n:bgNum(x)},x.bOn?{basic:x.bOn}:{});}):[];return {list:list};}
   if(part==='cs'){
     var inf=csInfo(pid), list=[];
     Object.keys(ST.services||{}).forEach(function(k){var sv=ST.services[k],a=(sv.att||{})[pid];if(a&&a.ok&&Number(a.h))list.push({d:sv.date||'',h:Number(a.h),what:String(sv.name||'Community service').slice(0,80)});});
@@ -3320,7 +3366,7 @@ document.addEventListener('keydown',function(e){if(e.key!=='/'||e.ctrlKey||e.met
    filter, open or download stay; form fields are disabled; pop-ups keep only Close. The database refuses changes anyway. */
 var PAGE_AREA={leave:'leave',roster:'roster',promo:'promo',data:'roster',badges:'badges',cs:'cs',website:'web',notices:'notices',forms:'notices',enquiries:'enquiries',orders:'orders'};
 var RO_ACT={};['orHist','pfAll','bgLsec','bgTab','bgSec','bgMem','bgBadge','bgPickBadge','bgLv','datePrev','dateNext','dateToday','settings','signOut','more','theme','gpick','award','msq','pickDate','excel','calPick','calMonth',
-  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy','pfPick','pfNoMd','pfOffGo','pfYear','pfMd','pfYr','pfCs','pfWa']
+  'rsF','rsSort','prTab','prGrp','prRk','prHk','mdOpen','svOpen','svBack','csTab','csRep','grOpen','grBack','wbTab','eqF','eqOpen','eqAlerts','fmTab','fmView','fmXLSX','fmCopy','uiSec','orF','orOpen','orBack','phOpen','orXLSX','orReceipt','csMember','csBadge','lvF','lvReply','lvCopy','liveScr','yrCo','yrMe','pfPick','pfNoMd','pfOffGo','pfYear','pfMd','pfYr','pfCs','pfWa']
   .forEach(function(k){RO_ACT[k]=1;});
 var RO_ON={pfQ:1,lvQ:1,bgQ:1,bgBq:1,bgLq:1,bgPick:1,setDate:1,prSq:1,prQ:1,prHq:1,gsearch:1,rsQ:1,chG:1,chQ:1,csQ:1,csF:1,fmSearch:1,uiQ:1,orRound:1};
 function pageArea(){if(currentPage==='website'&&(WB.tab==='uniform'||WB.tab==='payment'))return 'unisetup';return PAGE_AREA[currentPage]||null;}
@@ -3626,7 +3672,7 @@ VIEWS.person=function(){
       '<h1 class="pf-n">'+esc(dispName(p))+'</h1>'+(cn?'<span class="pf-cnl">'+esc(cn)+'</span>':'')+
       '<p class="pf-meta">'+meta.map(esc).join('<span aria-hidden="true">·</span>')+'</p>'+
       (p.squadLeader||p.active===false?'<div class="chips">'+(p.squadLeader?'<span class="pill c-brand">Squad Leader</span>':'')+(p.active===false?'<span class="pill c-U">Not active</span>':'')+'</div>':'')+
-    '</div></div><div class="row-btns">'+(canEdit('roster')?'<button class="btn sm" data-act="pfEdit" data-p="'+esc(p.id)+'">'+ICON.edit+'Edit on roster</button>':'')+
+    '</div></div><div class="row-btns">'+(pfAttOk(g)&&yrYearsOf(p.id).length?'<button class="btn sm" data-act="yrMe" data-p="'+esc(p.id)+'">'+ICON.image+'Year in Review</button>':'')+(canEdit('roster')?'<button class="btn sm" data-act="pfEdit" data-p="'+esc(p.id)+'">'+ICON.edit+'Edit on roster</button>':'')+
       ''+'</div></div>'+
     (kp.length?'<div class="pf-stats pf-kp">'+kp.join('')+'</div>':'')+'</section>';
   view.innerHTML=top+md+'<div class="pf-grid">'+cards.join('')+'</div>';
@@ -3819,12 +3865,15 @@ function dutyStrip(){
   var s=x.slots||{}, parts=dutyTypes().filter(function(t){return (s[t.k]||[]).length;}).map(function(t){return '<b>'+esc(t.label)+'</b> '+esc(s[t.k].join(', '));});
   return '<a class="dy-strip" href="#duty">'+ICON.members+'<span>'+(mine.length?'<b class="dy-you">You are on '+esc(mine.join(' and '))+'.</b> ':'')+'On duty '+esc(fmtDate(d))+': '+parts.join(' · ')+'</span><em>Open</em></a>';
 }
+/* What state a parade is in, for the Command page and the live screen. */
+function paradeState(d){
+  var st=paradeStatus(d)||(autoDismissed(d)?'dismissed':null), shut=st!=='off'&&st!=='dismissed'&&notOpenYet(d);
+  return {st:st,shut:shut,auto:st==='dismissed'&&autoDismissed(d),label:st==='off'?'Parade off':st==='dismissed'?'Dismissed':shut?'Closed':d===today()?'Live':'Open',cls:st==='off'||shut?'c-U':st==='dismissed'?'c-E':'c-P'};
+}
 VIEWS.command=function(){
   if(!seesAny()){view.innerHTML=head('Command','')+'<section class="card"><p class="empty">This login does not see any attendance group yet. The Owner can add groups to its role under Staff › Roles › Attendance.</p></section>'+dutyStrip();return;}
-  var st=paradeStatus(D)||(autoDismissed(D)?'dismissed':null), pd=ST.parades[D]||{}, all=seen(), c=countsOn(D,all), on=onP(c), posted=all.length, live=D===today(), auto=st==='dismissed'&&autoDismissed(D);
+  var state=paradeState(D), st=state.st, shut=state.shut, auto=state.auto, stLabel=state.label, stCls=state.cls, pd=ST.parades[D]||{}, all=seen(), c=countsOn(D,all), on=onP(c), posted=all.length;
   var bySec={}; SECTIONS.forEach(function(s){bySec[s]=all.filter(function(p){return p.section===s;}).length;});
-  var shut=st!=='off'&&st!=='dismissed'&&notOpenYet(D);
-  var stLabel=st==='off'?'Parade off':st==='dismissed'?'Dismissed':shut?'Closed':live?'Live':'Open', stCls=st==='off'||shut?'c-U':st==='dismissed'?'c-E':'c-P';
   var recent=paradeDates().filter(function(d){return d<=D;}).slice(-8), rc=zero();
   recent.forEach(function(d){var x=countsOn(d,all);for(var k in rc)rc[k]+=x[k];});
   var rate=rateOf(rc), last=recent.length?countsOn(recent[recent.length-1],all):null;
@@ -3848,6 +3897,7 @@ VIEWS.command=function(){
     if(st==='dismissed') acts+='<button class="btn sm" data-act="reopen">Reopen parade</button>';
     else{if(shut)acts+='<button class="btn sm primary" data-act="openMark">'+ICON.check+'Open for marking</button>';else if(pd.opened&&!(isSat(D)&&openPassed(D)))acts+='<button class="btn sm" data-act="closeMark">Close marking</button>';acts+='<button class="btn sm" data-act="dismiss">Dismiss parade</button>';}
   }
+  if(liveOk()) acts+='<button class="btn sm" data-act="liveScr">'+ICON.monitor+'Live screen</button>';
   if(canSee('report')) acts+='<button class="btn sm" data-act="excel" data-date="'+D+'">'+ICON.dl+'Download report</button>';
   html+='<div class="'+(fullView()?'g-3':'g-2')+'">'+
     '<section class="card"><div class="card-h"><div><h2>Parade today</h2></div><span class="pill '+stCls+'">'+stLabel+(auto?G(' (auto)'):'')+'</span></div>'+
@@ -3882,6 +3932,89 @@ ACT.reopen=function(){Store.commit([{path:'parades/'+D,merge:true,data:{status:'
 /* Open for marking: squad leaders can mark this date now, outside Saturday 1 pm to 5 pm (it still dismisses at 5 pm). */
 ACT.openMark=function(){Store.commit([{path:'parades/'+D,merge:true,data:{status:'open',opened:true,openedBy:ME.name,openedAt:new Date().toISOString()}}]).then(function(){toast('Open for marking');},function(e){toast(e.message);});};
 ACT.closeMark=function(){Store.commit([{path:'parades/'+D,merge:true,data:{opened:DEL,openedBy:DEL,openedAt:DEL}}]).then(function(){toast('Marking closed');},function(e){toast(e.message);});};
+
+/* ---------- Year in Review: a year as a picture to share (bb-review.js draws it and holds the pop-up) ---------- */
+function yrDates(y){return paradeDates().filter(function(d){return d<=today()&&(!y||d.slice(0,4)===y);});}
+function yrList(ds){var l=[];ds.forEach(function(d){var y=d.slice(0,4);if(l.indexOf(y)<0)l.push(y);});return l.reverse();}
+function yrFirst(ys){var t=today(),last=String(+t.slice(0,4)-1);return t.slice(5,7)<'03'&&ys.indexOf(last)>=0?last:ys[0];}   /* in January and February, last year is the one to look back on */
+function yrBadgeList(r){return regBadges(r).map(function(x){return {name:x.name,st:x.st,dates:x.times.length?x.times:x.on?[x.on]:[],basic:x.bOn};});}
+function yrSeeBadges(){return can('badges')||can('roster');}
+/* The whole company: everyone on the Roster with a mark that year, people who have since left too. Points are counted as everywhere else. */
+function yrCompany(y){
+  var ds=yrDates(y), by={}, tot=zero(), bars=ds.map(function(d){var c=zero();roll(true).forEach(function(p){var s=markOf(d,p.id);if(s==='U')return;c[s]++;tot[s]++;var b=by[p.id]=by[p.id]||{p:p,c:zero()};b.c[s]++;});return rateOf(c)||0;});
+  var all=Object.keys(by).map(function(k){return by[k];}), t=[], rate=rateOf(tot), r1=function(n){return Math.round(n*10)/10;};
+  if(rate!=null) t.push([fmtPct(rate),'average attendance']);
+  var sq=[1,2,3,4].map(function(n){var c=zero();all.forEach(function(x){if(groupOf(x.p)==='sq'+n)for(var k in c)c[k]+=x.c[k];});var v=rateOf(c);return {n:n,v:v==null?-1:r1(v)};}).filter(function(x){return x.v>=0;}), hi=Math.max.apply(null,sq.map(function(x){return x.v;})), win=sq.filter(function(x){return x.v===hi;});
+  if(sq.length>1&&win.length<sq.length) t.push([(win.length>1?'Squads ':'Squad ')+win.map(function(x){return x.n;}).join(' & '),'best attendance, '+fmtPct(hi)]);
+  if(can('cs')){var h=0;roll(true).forEach(function(p){csEvents(p.id).forEach(function(e){if(e.d.slice(0,4)===y)h+=e.h;});});h=Math.round(h*100)/100;if(h)t.push([h.toLocaleString('en-GB'),h===1?'service hour':'service hours']);}
+  if(yrSeeBadges()){var nb=0;Object.keys(ST.register||{}).forEach(function(k){BBReview.badges(yrBadgeList(ST.register[k]),y).forEach(function(b){nb+=b.n;});});if(nb)t.push([String(nb),nb===1?'badge earned':'badges earned']);}
+  /* Present at every parade they were marked for, and marked for at least half of the year's parades */
+  var full=all.filter(function(x){var m=markedOf(x.c);return x.c.P===m&&m*2>=ds.length;}).length; if(full) t.push([String(full),'with perfect attendance']);
+  var on=all.filter(function(x){return onP(x.c)>0;}).length; if(on) t.push([String(on),on===1?'person on parade':'people on parade']);
+  var bi=bars.indexOf(Math.max.apply(null,bars));
+  return {year:y,hero:String(ds.length),heroOf:ds.length===1?'parade':'parades',bars:bars,bestI:ds.length>1?bi:-1,best:ds.length>1?'Best parade: '+(+ds[bi].slice(8))+' '+MONTHS[+ds[bi].slice(5,7)-1]+', '+fmtPct(bars[bi]):'',tiles:t};
+}
+function yrMember(pid,y){
+  var p=Object.assign({id:pid},ST.people[pid]), rid=yrSeeBadges()?regOf(p):null, bl=rid?yrBadgeList(ST.register[rid]):null;
+  return BBReview.member({year:y,name:stripRank(p.name),line:(p.section==='members'?[p.rank,GROUP_LABEL[groupOf(p)]]:[p.rank||GROUP_LABEL[groupOf(p)]]).filter(Boolean).join(' · '),points:POINTS,
+    marks:pfAtt(pid,y).list.filter(function(x){return x.s!=='U';}), hours:can('cs')?csEvents(pid):null, hoursAll:can('cs')?hoursOf(pid):0, badges:bl, badgesAll:rid?bgTotal(regBadges(ST.register[rid])):0});
+}
+function yrYearsOf(pid){return yrList(yrDates().filter(function(d){return markOf(d,pid)!=='U';}));}
+function yrShow(ys,data,file){if(ys.length)BBReview.open({years:ys,year:yrFirst(ys),data:data,crest:ROOT+'bb-crest.png',file:file,toast:toast,save:function(n,b){saveFile(n,b,'image/png','Picture saved');}});}
+function yrCoBtn(){return fullView()&&yrDates().length?'<button type="button" class="btn" data-act="yrCo">'+ICON.image+'Year in Review</button>':'';}
+ACT.yrCo=function(){if(fullView())yrShow(yrList(yrDates()),yrCompany,'5th-kajang-bb');};
+ACT.yrMe=function(b){var pid=b.dataset.p,p=ST.people[pid];if(p&&pfOk(pid)&&pfAttOk(groupOf(p)))yrShow(yrYearsOf(pid),function(y){return yrMember(pid,y);},stripRank(p.name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'member');};
+
+/* ---------- Live parade screen: numbers only (no names), for a TV or projector. It follows every mark as it is saved. ---------- */
+var LSC={el:null,d:'',was:{},hot:{},html:'',full:false,lock:null,tick:0,idle:0,min:''};
+function liveOk(){return canSee('command')&&scopeGroups().length>1;}
+function lscPaint(){
+  if(!LSC.el) return; if(!ME||!liveOk()) return lscClose();
+  var d=LSC.d, s=paradeState(d), gs=scopeGroups().filter(function(g){return inGroup(g).length;}), all=seen(), c=countsOn(d,all), on=onP(c), KS=['P','L','H','E','A'];
+  var bar=function(x){return '<div class="lsc-bar" aria-hidden="true">'+KS.concat('U').filter(function(k){return x[k];}).map(function(k){return '<span class="s-'+k+'" style="flex:'+x[k]+' 1 0"></span>';}).join('')+'</div>';};
+  var tile=function(g){var m=inGroup(g),x=countsOn(d,m),sig=JSON.stringify(x);if(LSC.was[g]&&LSC.was[g]!==sig)LSC.hot[g]=Date.now();LSC.was[g]=sig;
+    return '<li class="'+(x.U?'':'ok')+'" data-g="'+g+'"><div class="lsc-gh"><b>'+GROUP_LABEL[g]+'</b><span class="lsc-gs">'+(x.U?x.U+' to mark':ICON.check+'<span>All marked</span>')+'</span></div><div class="lsc-n"><b>'+onP(x)+'</b><span>/ '+m.length+'</span><em>'+Math.round(pct(onP(x),m.length))+'%</em></div>'+bar(x)+'</li>';};
+  var sq=gs.filter(function(g){return g.indexOf('sq')===0;}), st=gs.filter(function(g){return g.indexOf('sq')<0;});
+  var soon=s.shut&&isSat(d)&&d===today(), lab=netState()==='off'?'No internet':s.st==='off'?'No parade':soon?'Opens '+OPEN_LABEL:s.label, cls=netState()==='off'?'off':s.st==='off'||s.st==='dismissed'||s.shut?'':'on';
+  $('.lsc-st',LSC.el).className='lsc-st '+cls; $('.lsc-st span',LSC.el).textContent=lab; $('.lsc-dt',LSC.el).textContent=fmtLong(d);
+  var html=s.st==='off'?'<div class="lsc-no"><b>No parade</b><p>'+esc((ST.parades[d]||{}).reason||'')+'</p></div>':
+    '<div class="lsc-m"><section class="lsc-t"><div><b class="lsc-on'+(all.length>99?' w':'')+'">'+on+'</b><p>of '+all.length+' on parade</p><em>'+fmtPct(pct(on,all.length))+'</em></div><div>'+bar(c)+
+      '<ul class="lsc-k">'+KS.concat('U').map(function(k){return '<li class="s-'+k+'"><i aria-hidden="true"></i>'+(k==='U'?'To mark':MSHORT[k])+'<b>'+c[k]+'</b></li>';}).join('')+'</ul></div></section>'+
+    '<div class="lsc-g">'+(sq.length?'<ul class="sq" style="--k:'+Math.min(2,sq.length)+'">'+sq.map(tile).join('')+'</ul>':'')+(st.length?'<ul class="'+(sq.length?'st':'sq')+'" style="--k:'+(sq.length?st.length:1)+'">'+st.map(tile).join('')+'</ul>':'')+'</div></div>';
+  if(html===LSC.html) return; LSC.html=html; $('.lsc-b',LSC.el).innerHTML=html;
+  /* a group whose numbers just changed lights up for a moment, and keeps going if something else redraws the screen meanwhile */
+  $$('.lsc-g li',LSC.el).forEach(function(l){var ago=Date.now()-(LSC.hot[l.dataset.g]||0);if(ago<1600){l.style.animationDelay=-ago+'ms';l.classList.add('hit');}});
+}
+function lscTick(){
+  if(!LSC.el) return; var n=klNow(), now=n.time+netState(); if(now===LSC.min) return; LSC.min=now; $('.lsc-ck',LSC.el).textContent=fmtTime(n.time);   /* a new minute, or the internet went or came back */
+  if(LSC.auto&&n.date!==LSC.d){LSC.d=n.date;LSC.was={};LSC.hot={};}   /* left on overnight: move to the new day */
+  lscPaint();
+}
+function lscTheme(){var lt=ls('bb-live-theme')==='light',b=$('[data-lsc=theme]',LSC.el);LSC.el.classList.toggle('lt',lt);b.innerHTML=ICON[lt?'moon':'sun'];b.setAttribute('aria-label',lt?'Dark screen':'Light screen');}
+function lscWake(){if(!LSC.el||document.visibilityState!=='visible'||!navigator.wakeLock)return;navigator.wakeLock.request('screen').then(function(l){if(LSC.el)LSC.lock=l;else l.release();},function(){});}   /* keep the screen from sleeping */
+function lscMove(){if(!LSC.el)return;LSC.el.classList.remove('idle');clearTimeout(LSC.idle);LSC.idle=setTimeout(function(){if(LSC.el&&matchMedia('(pointer:fine)').matches&&!$(':focus-visible',LSC.el.querySelector('.lsc-bt')))LSC.el.classList.add('idle');},4000);}
+function lscKey(e){if(e.key==='Escape'&&LSC.el&&!$('.modal-wrap')){e.preventDefault();lscClose();}}
+function lscAway(){if(currentPage!=='command')lscClose();}   /* the phone's Back button */
+function lscFull(){if(document.fullscreenElement)LSC.full=true;else if(LSC.full)lscClose();}
+function lscOpen(){
+  if(LSC.el||!liveOk()) return;
+  var el=document.createElement('div'); el.className='lsc'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Live parade screen'); el.tabIndex=-1;
+  el.innerHTML='<header class="lsc-h"><span class="lsc-cr" style="background-image:url('+ROOT+'bb-crest.png)"></span><div><h1>5th Kajang Boys’ Brigade</h1><p class="lsc-dt"></p></div><div class="lsc-r"><span class="lsc-st"><i></i><span></span></span><span class="lsc-ck"></span><div class="lsc-bt"><button type="button" data-lsc="theme"></button><button type="button" data-lsc="close" aria-label="Close">'+ICON.x+'</button></div></div></header><div class="lsc-b" style="display:contents"></div>';
+  LSC={el:el,d:D,auto:D===today(),was:{},hot:{},html:'',full:false,lock:null,idle:0,min:'',back:document.activeElement,hid:[]};
+  $$('body > *').forEach(function(x){if(!x.inert&&!/^(SCRIPT|STYLE)$/.test(x.tagName)){x.inert=true;LSC.hid.push(x);}});
+  document.body.appendChild(el); document.documentElement.classList.add('lsc-on-page');
+  el.addEventListener('click',function(e){var b=e.target.closest('[data-lsc]');if(!b)return;if(b.dataset.lsc==='close')return lscClose();ls('bb-live-theme',ls('bb-live-theme')==='light'?null:'light');lscTheme();b.blur();});
+  el.addEventListener('pointermove',lscMove); document.addEventListener('keydown',lscKey); document.addEventListener('visibilitychange',lscWake); document.addEventListener('fullscreenchange',lscFull); window.addEventListener('hashchange',lscAway);
+  lscTheme(); lscTick(); LSC.tick=setInterval(lscTick,1000); el.focus({preventScroll:true}); lscWake(); lscMove();
+  var r=document.documentElement; if(r.requestFullscreen&&matchMedia('(min-width:900px)').matches){try{var q=r.requestFullscreen();if(q&&q.catch)q.catch(function(){});}catch(e){}}
+}
+function lscClose(){
+  if(!LSC.el) return; var was=LSC; LSC={el:null}; clearInterval(was.tick); clearTimeout(was.idle); was.el.remove(); was.hid.forEach(function(x){x.inert=false;}); document.documentElement.classList.remove('lsc-on-page');
+  document.removeEventListener('keydown',lscKey); document.removeEventListener('visibilitychange',lscWake); document.removeEventListener('fullscreenchange',lscFull); window.removeEventListener('hashchange',lscAway);
+  if(was.lock) was.lock.release().catch(function(){}); if(document.fullscreenElement) document.exitFullscreen().catch(function(){});
+  var b=was.back&&was.back.isConnected?was.back:$('[data-act=liveScr]',view); if(b) b.focus({preventScroll:true});
+}
+ACT.liveScr=function(){lscOpen();};
 
 /* ---------- marking boards (Staff Attendance, Members) ---------- */
 function lockNote(){
@@ -4078,7 +4211,7 @@ VIEWS.report=function(){
   view.innerHTML=head('Report',null,datebar())+
     '<div class="hscroll" role="group" aria-label="Parade dates">'+chips.map(function(d){return '<button type="button" class="btn sm'+(d===D?' primary':'')+'" data-act="pickDate" data-d="'+d+'" aria-label="'+fmtLong(d)+'">'+d.slice(8,10)+'/'+d.slice(5,7)+'</button>';}).join('')+'</div>'+
     '<section class="card"><div class="report-head"><p class="eyebrow">Official attendance report</p><h2>'+esc((org.orgName||'').replace(/'/g,'\u2019'))+'</h2><p class="eyebrow">'+esc((org.code||'5THKJBB')+' · Est. '+(org.est||'2020')+' · Sure & Stedfast')+'</p></div>'+
-      '<div class="row-btns" style="justify-content:center"><button class="btn primary" data-act="excel" data-date="'+D+'">'+ICON.dl+'Download Excel</button></div>'+
+      '<div class="row-btns" style="justify-content:center"><button class="btn primary" data-act="excel" data-date="'+D+'">'+ICON.dl+'Download Excel</button>'+yrCoBtn()+'</div>'+
       '<div class="meta"><div><span class="eyebrow">Parade date</span><b>'+fmtLong(D)+'</b></div><div><span class="eyebrow">Status</span><b>'+esc(statusLabel(r.status,r.pd))+'</b></div><div><span class="eyebrow">Prepared by</span><b>'+esc(ME.name+' · '+dutyLine())+'</b></div></div>'+
       '<div class="tbl-wrap stk-wrap"><table class="stk stk-sum"><thead><tr><th>Section</th><th class="n">Posted</th><th class="n">On parade</th><th class="n">P</th><th class="n">LT</th><th class="n">H</th><th class="n">L</th><th class="n">A</th><th class="n">Unmarked</th><th class="n">Strength</th></tr></thead><tbody>'+
       r.rows.map(function(x){return '<tr class="'+x.cls+'"><td class="s-nm">'+esc(x.label)+'</td><td class="n" data-l="Posted">'+x.posted+'</td><td class="n" data-l="On parade">'+x.on+'</td><td class="n" data-l="P">'+x.c.P+'</td><td class="n" data-l="LT">'+x.c.L+'</td><td class="n" data-l="H">'+(x.c.H||0)+'</td><td class="n" data-l="L">'+x.c.E+'</td><td class="n" data-l="A">'+x.c.A+'</td><td class="n" data-l="Unmarked">'+x.c.U+'</td><td class="n s-str" data-l="Strength"><b>'+fmtPct(x.strength)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+
@@ -8368,7 +8501,7 @@ function openSettings(){
 /* ---------- sign-in, first-time setup, recovery ---------- */
 var busyAuth=false;
 function loginShell(panel){
-  document.body.classList.add('login-mode'); hqGate();
+  document.body.classList.add('login-mode'); hqGate(); lscClose(); BBReview.close();
   view.innerHTML='<div class="login"><section class="login-brand"><div class="lb-top"><img class="crest" src="'+ROOT+'bb-crest.png" alt="" width="44" height="44" onerror="this.remove()"><div><b translate="no">Parade HQ</b><span>The 5th Kajang Boys’ Brigade Company</span></div></div>'+
     '<div class="lb-mid"><h1>Staff sign-in</h1><p>For officers and squad leaders of the 5th Kajang Company. Take the roll, check reports and keep member records.</p>'+
     '</div>'+
