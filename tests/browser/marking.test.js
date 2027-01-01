@@ -148,3 +148,43 @@ test('Command counts Half-day as on parade in Formation too, the same as the tot
   assert.match((await a.text('#view .kpis > :nth-child(2)')).replace(/\s+/g, ' '), /13 ?\/64/); assert.match((await a.text('#view .bars li:nth-child(4)')).replace(/\s+/g, ' '), /Squad 1 ?13\/13/);
   assert.deepEqual(a.errors, []); await a.ctx.close();
 });
+
+/* ---------- a note on a mark ---------- */
+const memo = async (a, pid) => ((await markOf(a, pid)) || {}).memo;
+const write = async (a, pid, t) => { await a.act('mkNote', `[data-p="${pid}"]`).click(); await a.page.fill('#mknT', t); await a.press('go'); await a.page.waitForSelector('.modal-wrap', { state: 'detached' }); };
+test('a note: saved with the mark, kept when the mark changes, gone when it is cleared, and every step is in Changes', async () => {
+  const a = await t.open({ as: 'demo-sq1', go: 'members' }), row = '#view .row[data-pid="p13"]', T = 'Came at 2.30, <b>bus</b> was "late"';
+  assert.equal(await a.page.locator('[data-act="mkNote"]').count(), 0, 'no note without a mark');
+  await a.mark('p13', 'L').click(); await saved(a, 'p13', 'L'); await write(a, 'p13', '  Came at 2.30,\n<b>bus</b>  was "late" '); await until(async () => await memo(a, 'p13') === T, 'note saved');
+  assert.equal(await a.text(row + ' .mk-note span'), T); assert.equal(await a.page.locator(row + ' .mk-note b').count(), 0, 'shown as plain text');
+  await a.mark('p13', 'H').click(); await saved(a, 'p13', 'H'); assert.equal(await memo(a, 'p13'), T, 'kept when the mark changes');
+  await a.act('mkNote', '[data-p="p13"]').click(); assert.equal(await a.page.inputValue('#mknT'), T); await a.press('del'); await until(async () => await memo(a, 'p13') === undefined, 'removed'); assert.equal((await markOf(a, 'p13')).s, 'H');
+  await write(a, 'p13', 'Left early'); await a.mark('p13', 'U').click(); await saved(a, 'p13', 'U'); assert.equal(await memo(a, 'p13'), undefined, 'cleared with the mark');
+  await a.mark('p13', 'P').click(); await saved(a, 'p13', 'P'); assert.equal(await a.page.locator(row + ' .mk-note').count(), 0);
+  const ch = Object.values(await a.db()).filter(x => x && x.pid === 'p13' && x.date === SAT && x.from !== undefined).sort((x, y) => x.at < y.at ? -1 : 1);
+  assert.deepEqual(ch.filter(x => x.note !== undefined).map(x => [x.from, x.to, x.note, x.by]).sort((x, y) => x[2] < y[2] ? -1 : 1), [['H', 'H', '', 'demo-sq1'], ['L', 'L', T, 'demo-sq1'], ['H', 'H', 'Left early', 'demo-sq1']].sort((x, y) => x[2] < y[2] ? -1 : 1));
+  assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('a note shows in Report, Changes and the member’s profile, and the member’s own copy never has it', async () => {
+  const N = 'Parent called at 1.15, fever', a = await t.open({ go: 'members' }); await a.mark('p13', 'A').click(); await saved(a, 'p13', 'A'); await write(a, 'p13', N);
+  await a.go('report'); assert.match(await a.text('.stk-roll tr:has(.r-note)'), /HANNAH SIOW[\s\S]*Parent called at 1\.15, fever/);
+  await a.go('changes'); assert.match((await a.text('#chList tr')).replace(/\s+/g, ' '), /Absent Note: Parent called at 1\.15, fever/); assert.doesNotMatch(await a.text('#chList tr'), /→/); assert.match(await a.text('#chList tr:nth-child(2)'), /→/);
+  await a.go('person/p13'); assert.match(await a.text('.pf-notes'), /Parent called at 1\.15, fever\s+Saturday, 19\/12\/2026/); await a.act('pfAll').click(); assert.equal(await a.text('.pf-nt'), N);
+  await a.page.clock.runFor(8000); const db = await a.db(); assert.ok(!JSON.stringify(Object.keys(db).filter(k => /^member/.test(k)).map(k => db[k])).includes('fever'), 'not in what members can read');
+  assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('only a login that may change the mark can write its note', async () => {
+  const seed = (db, d) => { db['parades/' + d] = { status: 'open', marks: { p13: { s: 'A', memo: 'Called', byName: 'Owner', at: '2026-12-19T06:00:00Z' }, p14: { s: 'E', memo: 'Family trip', byName: 'Owner', at: '2026-12-19T06:00:00Z' }, p15: { s: 'P', byName: 'Owner', at: '2026-12-19T06:00:00Z' } }, held: { p14: true } }; };
+  const see = async (as, at) => { const a = await t.open({ as, at, edit: seed, editArg: SAT, go: 'members' }); const r = {}; for (const p of ['p13', 'p14', 'p15']) r[p] = await a.page.$eval(`#view .row[data-pid="${p}"]`, e => [(e.querySelector('.mk-note') || {}).textContent || '', e.querySelectorAll('[data-act="mkNote"]').length]); assert.deepEqual(a.errors, []); await a.ctx.close(); return r; };
+  const sat = h => new Date(SAT + 'T' + h + ':00+08:00');
+  assert.deepEqual(await see('demo-sq1'), { p13: ['Called', 1], p14: ['Family trip', 0], p15: ['', 1] }, 'their own squad, not Leave');
+  assert.deepEqual(await see('demo-sq1', sat('17:30')), { p13: ['Called', 0], p14: ['Family trip', 0], p15: ['', 0] }, 'after 5 pm they can read but not write');
+  assert.deepEqual(await see('demo-admin', sat('17:30')), { p13: ['Called', 1], p14: ['Family trip', 1], p15: ['', 1] });
+});
+
+test('a note that is open while the mark is cleared elsewhere is not saved', async () => {
+  const a = await t.open({ go: 'members' }); await a.mark('p13', 'P').click(); await saved(a, 'p13', 'P'); await a.act('mkNote', '[data-p="p13"]').click(); await a.page.fill('#mknT', 'x');
+  await a.page.$eval('#view .row[data-pid="p13"] .mk[data-s="U"]', b => b.click()); await saved(a, 'p13', 'U'); await a.press('go'); assert.match(await a.text('.modal-wrap [data-err]'), /can’t be changed now/); assert.equal(await memo(a, 'p13'), undefined); await a.ctx.close();
+});

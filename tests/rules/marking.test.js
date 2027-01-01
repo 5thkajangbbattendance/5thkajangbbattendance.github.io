@@ -87,3 +87,11 @@ test('Leave requests on its own reads what it needs: the roll and the parades, a
   const r = await at(SAT + 'T14:00', Object.assign(day(), lone, { 'staff/look': only({ read: ['leave'] }), 'register/r1': { name: 'x' } })), get = (u, p) => r.db(u).doc(p).get();
   await yes(get('lone', P)); await yes(get('lone', 'people/sr1')); await no(get('lone', 'register/r1')); await no(r.db('lone').doc('people/sr1').update({ rank: 'x' })); await no(get('look', P)); await no(get('nothing', P));
 });
+test('a note on a mark: the same people who may change the mark, and no one else', async () => {
+  const memo = (r, pid) => u => r.db(u).doc(P).update({ ['marks.' + pid + '.memo']: 'note ' + (++k) });
+  const marked = { marks: { sr1: { s: 'P' }, sr2: { s: 'L' }, off1: { s: 'P' } } };
+  let r = await at(SAT + 'T14:00', day(marked)); await onlyFor(['owner', 'admin', 'sq1'], WHO, memo(r, 'sr1'), 'sr1'); await onlyFor(['owner', 'admin', 'sq2'], WHO, memo(r, 'sr2'), 'sr2'); await onlyFor(['owner', 'admin', 'pc'], WHO, memo(r, 'off1'), 'off1');
+  r = await at(SAT + 'T14:00', day(Object.assign({ held: { sr1: true } }, marked))); await onlyFor(['owner', 'admin'], WHO, memo(r, 'sr1'), 'on leave');
+  r = await at('2026-12-20T09:00', day(marked)); await onlyFor(['owner', 'admin'], WHO, memo(r, 'sr1'), 'the day after');
+  await yes(r.db('sq1').doc('changes/n1').set({ date: SAT, pid: 'sr1', from: 'P', to: 'P', note: 'x', by: 'sq1' })); await no(r.db('sq1').doc('changes/n2').set({ date: SAT, pid: 'sr1', from: 'P', to: 'P', note: 'x', by: 'owner' }));
+});

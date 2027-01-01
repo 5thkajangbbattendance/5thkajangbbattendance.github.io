@@ -1997,6 +1997,16 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .lv-set{display:flex;flex-direction:column;gap:14px}
 .lv-set .check{align-items:flex-start}.lv-set .check input{margin-top:2px;flex:none}
 .lv-set .check b{display:block;font-weight:600}.lv-set .check small{display:block;color:var(--muted);font-size:.8rem}
+/* ---------- Excel for many parades ---------- */
+.xm-n{font-weight:700;margin:0;min-height:1.5em}
+/* ---------- note on a mark ---------- */
+.mk-add{background:none;border:0;padding:8px 6px;margin:-8px -6px;font:inherit;font-weight:700;color:var(--accent-text);cursor:pointer;white-space:nowrap}
+.mk-add:hover{text-decoration:underline;text-underline-offset:3px}
+.mk-note{display:flex;gap:6px;align-items:flex-start;max-width:100%;margin:4px 0 0;padding:5px 9px;border:0;border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--text-sm);line-height:1.35;text-align:left;overflow-wrap:anywhere;width:fit-content}
+button.mk-note{cursor:pointer;min-height:32px;padding-block:7px}button.mk-note svg{margin-top:2px}button.mk-note:hover{background:var(--accent-soft)}.mk-note svg{width:14px;height:14px;flex:none;color:var(--muted)}.mk-note span{min-width:0}
+.mkn-who{display:flex;align-items:center;gap:12px}.mkn-who > div{flex:1;min-width:0}.mkn-who b{display:block;overflow-wrap:anywhere}.mkn-who span:not(.pill):not(.av){font-size:var(--text-sm);color:var(--muted)}
+.ch-note,.r-note{display:block;font-weight:400;font-size:var(--text-sm);color:var(--muted);overflow-wrap:anywhere;white-space:normal;margin-top:4px}.r-note{margin-top:1px}
+.pf-notes{list-style:none;margin:0;padding:0;display:grid;gap:10px}.pf-notes li{display:flex;gap:10px;align-items:flex-start}.pf-notes b{display:block;font-weight:600;overflow-wrap:anywhere}.pf-notes small,.pf-nt{display:block;font-size:var(--text-sm);color:var(--muted);overflow-wrap:anywhere}
 /* ---------- search on Staff Attendance and Members ---------- */
 .mk-find .input{width:100%}.mk-out{display:contents}
 @media (max-width:999px){.mk-out.on{display:flex;flex-direction:column;gap:20px;min-height:100vh}}   /* room to scroll the box up, even with one name found */
@@ -2864,6 +2874,7 @@ function writeMarks(entries,extra){
     else ['set','prev','setAt','setBy','note'].forEach(function(k){if(k in cur)rec[k]=DEL;});   /* a mark changed by hand is no longer part of a Set Marks */
     if(e.leave){rec.leave=e.leave;if(e.why)rec.why=String(e.why).slice(0,80);else if('why' in cur)rec.why=DEL;}   /* marked by a leave request (Undo and Back to New look for this) */
     else ['leave','why'].forEach(function(k){if(k in cur)rec[k]=DEL;});
+    if(e.s==='U'&&'memo' in cur) rec.memo=DEL;   /* the note goes with the mark */
     if(e.lk) rec.lk=true; else if('lk' in cur) rec.lk=DEL;   /* Absent from a declined leave request: only logins that handle leave can change it */
     byDate[e.date].marks[e.pid]=rec;
     var hold=heldMark(e), was=isHeld(e.date,e.pid);
@@ -2878,6 +2889,19 @@ function writeMarks(entries,extra){
     if(!holds||canEdit('run')||!/permission-denied/.test(e.code||'')) throw e;
     Object.keys(byDate).forEach(function(d){delete byDate[d].held;}); return send();
   }).then(function(){return n;});
+}
+/* A short note on someone's mark (marks.{pid}.memo), for example "came at 2.30, bus was late". Whoever may change the mark may write it, and
+   it is kept in Changes. It stays when the mark changes and goes when the mark is cleared. Members and parents never see it
+   (mvPart copies only the marks). */
+var MEMO_MAX=120;
+function memoOf(rec){return rec&&rec.s&&rec.s!=='U'&&typeof rec.memo==='string'?rec.memo:'';}
+function canMemo(p,date){var rec=markRec(date,p.id);return !!rec&&!!rec.s&&rec.s!=='U'&&canMark(p,date)&&(canLeave()||!heldMark(rec));}
+function writeMemo(date,pid,text){
+  var rec=markRec(date,pid), p=ST.people[pid], t=String(text||'').replace(/\s+/g,' ').trim().slice(0,MEMO_MAX);
+  if(!rec||!rec.s||rec.s==='U'||!p) return Promise.reject(new Error('This person has no mark any more. Mark them first, then add the note.'));
+  if(t===memoOf(rec)) return Promise.resolve(0);
+  return Store.commit([{path:'parades/'+date,merge:true,data:{marks:(function(m){m[pid]={memo:t||DEL};return m;})({})}},
+    {path:'changes/'+uid()+'n',data:{date:date,pid:pid,name:p.name,group:GROUP_LABEL[groupOf(p)]||'',from:rec.s,to:rec.s,note:t,at:new Date().toISOString(),by:ME.uid,byName:ME.name}}]).then(function(){return 1;});
 }
 /* Leave, and Absent from a declined request, are held: only logins that handle leave can change them. parades/{date}.held lists those
    people ({pid:true}) so firestore.rules can refuse anyone else. heldSync puts the list right for today and later (or a reopened
@@ -3610,7 +3634,7 @@ VIEWS.person=function(){
         return '<div class="pf-att"><div class="pf-att-h"><div><span class="pf-k">Attendance rate · '+PF.year+'</span><b class="pf-att-rate '+pfRateCls(a.rate)+'">'+(a.rate==null?'—':fmtPct(a.rate))+'</b></div><span class="small muted">'+plural(tot,'parade')+' marked</span></div>'+
           (tot?'<div class="pf-bar" role="img" aria-label="'+esc(ks.map(function(k){return MSHORT[k]+' '+a.c[k];}).join(', '))+'">'+ks.filter(function(k){return a.c[k];}).map(function(k){return '<span class="s-'+k+'" style="flex:'+a.c[k]+'"></span>';}).join('')+'</div>':'')+
           '<ul class="pf-leg">'+ks.map(function(k){return '<li class="s-'+k+'"><i aria-hidden="true"></i>'+MSHORT[k]+'<b>'+a.c[k]+'</b></li>';}).join('')+'</ul></div>';})()+
-      (recent.length?'<div><p class="pf-sh">Last '+recent.length+' parades</p><ol class="pf-strip">'+recent.map(function(d){var s=markOf(d,p.id);return '<li class="m-'+s+'" title="'+esc(fmtLong(d)+': '+MSHORT[s])+'"><b>'+(s==='U'?'–':MCODE[s])+'</b><span>'+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)+'</span></li>';}).join('')+'</ol></div>':'<p class="empty">No parades recorded yet.</p>')+pfYearList(p),yb));
+      (recent.length?'<div><p class="pf-sh">Last '+recent.length+' parades</p><ol class="pf-strip">'+recent.map(function(d){var s=markOf(d,p.id);return '<li class="m-'+s+'" title="'+esc(fmtLong(d)+': '+MSHORT[s])+'"><b>'+(s==='U'?'–':MCODE[s])+'</b><span>'+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)+'</span></li>';}).join('')+'</ol></div>':'<p class="empty">No parades recorded yet.</p>')+pfNotes(p)+pfYearList(p),yb));
   }
   /* rank and section history */
   if(can('promo')||can('roster')){
@@ -3684,6 +3708,11 @@ VIEWS.person=function(){
 };
 ACT.pfPick=function(b){pfGo(b.dataset.p);};
 /* Every parade of the profile's year, month by month (this used to be the Year Record page). */
+/* The latest notes on this year's marks; the rest are under their parades in the full list. */
+function pfNotes(p){
+  var l=paradeDates().filter(function(d){return d.slice(0,4)===PF.year&&d<=today()&&memoOf(markRec(d,p.id));}).reverse(); if(!l.length) return '';
+  return '<div><p class="pf-sh">Notes</p><ul class="pf-notes">'+l.slice(0,3).map(function(d){return '<li>'+pill(markOf(d,p.id))+'<span><b>'+esc(memoOf(markRec(d,p.id)))+'</b><small>'+fmtLong(d)+'</small></span></li>';}).join('')+'</ul></div>';
+}
 function pfYearList(p){
   var dates=Object.keys(ST.parades).filter(function(d){return d.slice(0,4)===PF.year&&d<=today()&&!emptyParade(d);}).sort();
   if(!dates.length) return '';
@@ -3692,7 +3721,8 @@ function pfYearList(p){
   var byM={};dates.forEach(function(d){(byM[d.slice(5,7)]=byM[d.slice(5,7)]||[]).push(d);});
   return '<div class="pf-all">'+btn+
     Object.keys(byM).sort().map(function(m){return '<div class="pf-mo"><h4>'+MONTHS[+m-1]+'</h4><ul class="list">'+byM[m].map(function(d){var pd=ST.parades[d],o=pd.status==='off',x=o?null:markOf(d,p.id);
-      return '<li class="li"><span class="grow">'+fmtLong(d)+'</span>'+(o?'<span class="pill c-U">Parade off'+(pd.reason?' · '+esc(pd.reason):'')+'</span>':pill(x))+'</li>';}).join('')+'</ul></div>';}).join('')+'</div>';
+      var nt=o?'':memoOf(markRec(d,p.id));
+      return '<li class="li"><span class="grow">'+fmtLong(d)+(nt?'<small class="pf-nt">'+esc(nt)+'</small>':'')+'</span>'+(o?'<span class="pill c-U">Parade off'+(pd.reason?' · '+esc(pd.reason):'')+'</span>':pill(x))+'</li>';}).join('')+'</ul></div>';}).join('')+'</div>';
 }
 ACT.pfAll=function(){PF.all=!PF.all;render();};
 ACT.pfF=function(b){PF.f=b.dataset.v;render();};
@@ -4048,8 +4078,11 @@ function markKey(){var lv=canLeave();return '<div class="mk-key-w"><div class="m
 function rowHTML(p){
   var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id), lv=canLeave(), held=heldMark(rec), lock=ok&&held&&!lv; if(lock) ok=false;
   var rk=p.rank||SECTION_LABEL[p.section], sub=[]; if(rec&&(rec.s==='E'||rec.lk)&&rec.why) sub.push(rec.why); if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
+  var memo=memoOf(rec), note=canMemo(p,D), nmA=esc(stripRank(p.name));
   /* the status pill is needed on phones only when this login has no button for the mark (Leave without the Leave button) */
-  return '<li class="row s-'+s+(held&&!lv?' pill-need':'')+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub'+(sub.length?'':' rk-only')+'"><span class="sub-rk">'+esc(rk)+'</span>'+(sub.length?'<span class="sub-x"><span class="sub-sep"> · </span>'+esc(sub.join(' · '))+'</span>':'')+'</div></div>'+pill(s)+
+  return '<li class="row s-'+s+(held&&!lv?' pill-need':'')+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub'+(sub.length||(note&&!memo)?'':' rk-only')+'"><span class="sub-rk">'+esc(rk)+'</span>'+(sub.length?'<span class="sub-x"><span class="sub-sep"> · </span>'+esc(sub.join(' · '))+'</span>':'')+
+      (note&&!memo?'<span'+(sub.length?'':' class="sub-sep"')+'> · </span><button type="button" class="mk-add" data-act="mkNote" data-p="'+esc(p.id)+'" aria-label="Add a note for '+nmA+'">Add note</button>':'')+'</div>'+
+      (memo?(note?'<button type="button" class="mk-note" data-act="mkNote" data-p="'+esc(p.id)+'" aria-label="Note for '+nmA+': '+esc(memo)+'. Change it">'+ICON.edit+'<span>'+esc(memo)+'</span></button>':'<p class="mk-note">'+esc(memo)+'</p>'):'')+'</div>'+pill(s)+
     '<div class="marks'+(lv?'':' n4')+'" role="group" aria-label="Mark '+esc(stripRank(p.name))+'"'+(lock?' title="'+(s==='E'?'On leave':'Leave declined')+'. Only logins that handle leave requests can change it."':'')+'>'+MARKS.filter(function(k){return k!=='E'||lv;}).map(function(k){return '<button type="button" class="mk" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+MCODE[k]+' · '+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+MSHORT[k]+'</span></button>';}).join('')+
     '<button type="button" class="mk clr" data-act="mark" data-p="'+esc(p.id)+'" data-s="U" aria-label="Clear mark for '+esc(stripRank(p.name))+'"'+(ok&&s!=='U'?'':' disabled')+'>'+ICON.x+'</button></div></li>';
 }
@@ -4099,6 +4132,22 @@ ACT.mark=function(b){
   if(!canLeave()&&heldMark(markRec(D,pid))&&cur==='A'){toast('Leave was declined. Ask an officer who handles leave.');return;}
   if(!canLeave()&&(ns==='E'||cur==='E')){toast('Leave is given through Leave requests. Ask an officer who handles leave.');return;}
   writeMarks([{date:D,pid:pid,s:ns}]).catch(function(e){toast(e.message);});
+};
+ACT.mkNote=function(b){
+  var pid=b.dataset.p, date=D, p=ST.people[pid]&&Object.assign({id:pid},ST.people[pid]); if(!p) return;
+  if(!canMemo(p,date)){toast('This mark can\u2019t be changed now.');return;}
+  var was=memoOf(markRec(date,pid));
+  openModal({title:was?'Change note':'Add note',keepActions:true,
+    html:'<form class="form"><div class="mkn-who">'+avatar(p.name)+'<div><b>'+esc(dispName(p))+'</b><span>'+esc(fmtLong(date))+'</span></div>'+pill(markOf(date,pid))+'</div>'+
+      '<label class="field"><span>Note</span><textarea class="input" id="mknT" rows="2" maxlength="'+MEMO_MAX+'" placeholder="Came at 2.30, bus was late" enterkeyhint="done">'+esc(was)+'</textarea></label></form>',
+    actions:(was?[{label:'Remove note',value:'del',kind:'danger'}]:[{label:'Cancel',value:'no'}]).concat([{label:'Save',value:'go',kind:'primary'}]),
+    onOpen:function(w){$('#mknT',w).addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('[data-m=go]',w).click();}});},
+    onAction:function(v,w){
+      if(v!=='go'&&v!=='del') return;
+      var t=v==='del'?'':$('#mknT',w).value.trim(); if(v==='go'&&!t&&!was) throw new Error('Write the note first.');
+      if(ST.people[pid]&&!canMemo(Object.assign({id:pid},ST.people[pid]),date)) throw new Error('This mark can\u2019t be changed now.');
+      return writeMemo(date,pid,t).then(function(n){if(n)toast(t?'Note saved':'Note removed');});
+    }});
 };
 ACT.bulk=function(b){
   var s=b.dataset.s, list=inGroup(b.dataset.g).filter(function(p){return canMark(p,D)&&markOf(D,p.id)==='U';});
@@ -4230,7 +4279,7 @@ function reportData(date){
     scopeGroups().forEach(function(g){var mem=inGroup(g);if(mem.length||g!=='helper')add(GROUP_LABEL[g],mem);});
     if(scopeGroups().length>1) add('Total',all,'total');
   }
-  var nominal=scopeGroups().map(function(g){return {g:g,label:GROUP_LABEL[g],people:inGroup(g).map(function(p){var r=markRec(date,p.id);return {p:p,s:markOf(date,p.id),by:r&&r.s!=='U'?r.byName:''};})};}).filter(function(x){return x.people.length;});
+  var nominal=scopeGroups().map(function(g){return {g:g,label:GROUP_LABEL[g],people:inGroup(g).map(function(p){var r=markRec(date,p.id);return {p:p,s:markOf(date,p.id),by:r&&r.s!=='U'?r.byName:'',note:memoOf(r)};})};}).filter(function(x){return x.people.length;});
   return {rows:rows,roll:nominal,status:paradeStatus(date),pd:ST.parades[date]||{}};
 }
 function statusLabel(st,pd){return st==='off'?'Parade off ('+(pd.reason||'')+')':st==='dismissed'?'Dismissed':'Open';}
@@ -4241,14 +4290,14 @@ VIEWS.report=function(){
   view.innerHTML=head('Report',null,datebar())+
     '<div class="hscroll" role="group" aria-label="Parade dates">'+chips.map(function(d){return '<button type="button" class="btn sm'+(d===D?' primary':'')+'" data-act="pickDate" data-d="'+d+'" aria-label="'+fmtLong(d)+'">'+d.slice(8,10)+'/'+d.slice(5,7)+'</button>';}).join('')+'</div>'+
     '<section class="card"><div class="report-head"><p class="eyebrow">Official attendance report</p><h2>'+esc((org.orgName||'').replace(/'/g,'\u2019'))+'</h2><p class="eyebrow">'+esc((org.code||'5THKJBB')+' · Est. '+(org.est||'2020')+' · Sure & Stedfast')+'</p></div>'+
-      '<div class="row-btns" style="justify-content:center"><button class="btn primary" data-act="excel" data-date="'+D+'">'+ICON.dl+'Download Excel</button>'+yrCoBtn()+'</div>'+
+      '<div class="row-btns" style="justify-content:center"><button class="btn primary" data-act="excel" data-date="'+D+'">'+ICON.dl+'Download Excel</button>'+(paradeDates().length?'<button class="btn" data-act="excelMany">'+ICON.dates+'Excel for many parades</button>':'')+yrCoBtn()+'</div>'+
       '<div class="meta"><div><span class="eyebrow">Parade date</span><b>'+fmtLong(D)+'</b></div><div><span class="eyebrow">Status</span><b>'+esc(statusLabel(r.status,r.pd))+'</b></div><div><span class="eyebrow">Prepared by</span><b>'+esc(ME.name+' · '+dutyLine())+'</b></div></div>'+
       '<div class="tbl-wrap stk-wrap"><table class="stk stk-sum"><thead><tr><th>Section</th><th class="n">Posted</th><th class="n">On parade</th><th class="n">P</th><th class="n">LT</th><th class="n">H</th><th class="n">L</th><th class="n">A</th><th class="n">Unmarked</th><th class="n">Strength</th></tr></thead><tbody>'+
       r.rows.map(function(x){return '<tr class="'+x.cls+'"><td class="s-nm">'+esc(x.label)+'</td><td class="n" data-l="Posted">'+x.posted+'</td><td class="n" data-l="On parade">'+x.on+'</td><td class="n" data-l="P">'+x.c.P+'</td><td class="n" data-l="LT">'+x.c.L+'</td><td class="n" data-l="H">'+(x.c.H||0)+'</td><td class="n" data-l="L">'+x.c.E+'</td><td class="n" data-l="A">'+x.c.A+'</td><td class="n" data-l="Unmarked">'+x.c.U+'</td><td class="n s-str" data-l="Strength"><b>'+fmtPct(x.strength)+'</b></td></tr>';}).join('')+'</tbody></table></div>'+
       '<p class="g small muted">On parade = Present + Late + Half-day. Strength = attendance points ÷ posted × 100, with '+RULES_TXT+'.</p></section>'+
     '<section class="card"><p class="eyebrow">Nominal roll</p>'+r.roll.map(function(g){
       return '<h3>'+esc(g.label)+' · '+g.people.length+'</h3><div class="tbl-wrap stk-wrap"><table class="stk stk-roll"><thead><tr><th class="n">#</th><th>Name</th><th>Rank</th><th>Status</th><th>Marked by</th></tr></thead><tbody>'+
-        g.people.map(function(x,i){return '<tr><td class="n">'+(i+1)+'</td><td class="r-nm">'+esc(dispName(x.p))+(x.p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</td><td class="r-rk">'+esc(x.p.rank||'')+'</td><td class="r-st">'+pill(x.s)+'</td><td class="small muted r-by">'+(x.by&&x.by!=='—'?'<span class="r-byl">Marked by </span>':'')+esc(x.by)+'</td></tr>';}).join('')+'</tbody></table></div>';
+        g.people.map(function(x,i){return '<tr><td class="n">'+(i+1)+'</td><td class="r-nm">'+esc(dispName(x.p))+(x.p.squadLeader?'<span class="tag">Squad leader</span>':'')+(x.note?'<span class="r-note">'+esc(x.note)+'</span>':'')+'</td><td class="r-rk">'+esc(x.p.rank||'')+'</td><td class="r-st">'+pill(x.s)+'</td><td class="small muted r-by">'+(x.by&&x.by!=='—'?'<span class="r-byl">Marked by </span>':'')+esc(x.by)+'</td></tr>';}).join('')+'</tbody></table></div>';
     }).join('')+'</section>';
 };
 ACT.pickDate=function(b){D=b.dataset.d;render();};
@@ -4276,14 +4325,103 @@ ACT.excel=function(b){
     s1.push([],['Strength = attendance points ÷ posted × 100. '+RULES_TXT+'.']);
     var ws1=X.utils.aoa_to_sheet(s1); ws1['!cols']=[{wch:18},{wch:9},{wch:10},{wch:11},{wch:10},{wch:12},{wch:10},{wch:11},{wch:10},{wch:11}];
     X.utils.book_append_sheet(wb,ws1,'Summary');
-    var s2=[['Section','#','Name','Rank','Squad leader','Status','Marked by']];
-    r.roll.forEach(function(g){g.people.forEach(function(x,i){s2.push([g.label,i+1,dispName(x.p),x.p.rank||'',x.p.squadLeader?'Yes':'',STATUS[x.s],x.by]);});});
-    var ws2=X.utils.aoa_to_sheet(s2); ws2['!cols']=[{wch:10},{wch:4},{wch:34},{wch:16},{wch:12},{wch:10},{wch:18}];
+    var s2=[['Section','#','Name','Rank','Squad leader','Status','Marked by','Note']];
+    r.roll.forEach(function(g){g.people.forEach(function(x,i){s2.push([g.label,i+1,dispName(x.p),x.p.rank||'',x.p.squadLeader?'Yes':'',STATUS[x.s],x.by,x.note]);});});
+    var ws2=X.utils.aoa_to_sheet(s2); ws2['!cols']=[{wch:10},{wch:4},{wch:34},{wch:16},{wch:12},{wch:10},{wch:18},{wch:44}];
     X.utils.book_append_sheet(wb,ws2,'Nominal roll');
     var out=X.write(wb,{bookType:'xlsx',type:'array'});
     saveFile('attendance_report_'+fmtDate(date).replace(/\//g,'-')+'.xlsx',out,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Report downloaded');
   },function(e){toast(e.message);});
 };
+
+/* ---------- Excel for many parades: names down the side, every parade between two dates across the top ---------- */
+var XM={from:'',to:'',g:'all'};
+function xmYears(){var o={};paradeDates().forEach(function(d){if(d<=today())o[d.slice(0,4)]=1;});return Object.keys(o).sort().reverse();}
+function xmYear(y){XM.from=y+'-01-01';XM.to=y===today().slice(0,4)?today():y+'-12-31';}
+function xmDates(){return paradeDates().filter(function(d){return d>=XM.from&&d<=XM.to&&d<=today();});}
+/* Everyone on the roll now, and anyone who has left but has a mark between the dates. */
+function xmPeople(ds){
+  return roll(true).filter(function(p){var g=groupOf(p);if(!sees(g)||!(XM.g==='all'||XM.g===g||(XM.g==='members'&&p.section==='members')))return false;
+    return p.active!==false||ds.some(function(d){return markOf(d,p.id)!=='U';});});
+}
+function xmSay(){
+  if(!XM.from||!XM.to) return 'Choose both dates.'; if(XM.from>XM.to) return 'From must be on or before To.';
+  var ds=xmDates(); return ds.length?plural(ds.length,'parade')+' · '+plural(xmPeople(ds).length,'person','people'):'No parades between these dates.';
+}
+function xmGroupName(){return XM.g==='all'?'Everyone':XM.g==='members'?'All members':GROUP_LABEL[XM.g];}
+ACT.excelMany=function(){
+  var ys=xmYears(); if(!ys.length){toast('No parades yet.');return;}
+  if(!XM.from||!XM.to) xmYear(ys[0]);
+  var paint=function(w){var ok=XM.from&&XM.to&&XM.from<=XM.to&&xmDates().length>0;$('#xmN',w).textContent=xmSay();$('[data-m=go]',w).disabled=!ok;
+    $$('[data-xmy]',w).forEach(function(b){var y=b.dataset.xmy;b.setAttribute('aria-pressed',String(XM.from===y+'-01-01'&&XM.to===(y===today().slice(0,4)?today():y+'-12-31')));});};
+  openModal({title:'Excel for many parades',keepActions:true,
+    html:'<form class="form"><div class="seg" role="group" aria-label="Year">'+ys.slice(0,4).map(function(y){return '<button type="button" data-xmy="'+y+'" aria-pressed="false">'+y+'</button>';}).join('')+'</div>'+
+      '<div class="grid2"><label class="field"><span>From</span><input class="input" type="date" id="xmF" value="'+esc(XM.from)+'" max="'+today()+'"></label><label class="field"><span>To</span><input class="input" type="date" id="xmT" value="'+esc(XM.to)+'" max="'+today()+'"></label></div>'+
+      '<label class="field"><span>Who</span><select class="input" id="xmG">'+[['all','Everyone'],['members','All members']].concat(GROUPS.map(function(g){return [g,GROUP_LABEL[g]];})).map(function(o){return opt(o[0],o[1],XM.g);}).join('')+'</select></label>'+
+      '<p class="xm-n" id="xmN" aria-live="polite"></p></form>',
+    actions:[{label:'Cancel',value:'no'},{label:'Download',value:'go',kind:'primary'}],
+    onOpen:paint,
+    onClick:function(e,w){var b=e.target.closest('[data-xmy]');if(!b)return;xmYear(b.dataset.xmy);$('#xmF',w).value=XM.from;$('#xmT',w).value=XM.to;paint(w);},
+    onChange:function(e,w){if(e.target.id==='xmF')XM.from=e.target.value;else if(e.target.id==='xmT')XM.to=e.target.value;else if(e.target.id==='xmG')XM.g=e.target.value;else return;paint(w);},
+    onAction:function(v){if(v!=='go')return;return loadXLSX().then(xmSave);}});
+};
+function xmSave(X){
+  var ds=xmDates(), ppl=xmPeople(ds), S=function(d){return {t:'n',v:Math.round(Date.parse(d+'T00:00:00Z')/864e5)+25569,z:XM.from.slice(0,4)===XM.to.slice(0,4)?'d mmm':'d mmm yy'};}, F=function(d){return Object.assign(S(d),{z:'dd/mm/yyyy'});};
+  var r1=function(c){var r=rateOf(c);return r==null?null:{t:'n',v:Math.round(r*10)/10,z:'0.0'};}, one=function(d){var c=zero();c[d]++;return c;}, add=function(a,b){MARKS.concat('U').forEach(function(k){a[k]+=b[k];});return a;};
+  var tail=function(c){return MARKS.map(function(k){return c[k];}).concat([onP(c),markedOf(c),r1(c)]);}, TH=MARKS.map(function(k){return MCODE[k];}).concat(['Attended','Marked','Rate %']), pad=TH.map(function(){return '';});
+  var byP=ppl.map(function(p){return ds.reduce(function(c,d){return add(c,one(markOf(d,p.id)));},zero());}), byD=ds.map(function(d){return ppl.reduce(function(c,p){return add(c,one(markOf(d,p.id)));},zero());});
+  var all=byP.reduce(add,zero()), range=fmtDate(ds[0])+' to '+fmtDate(ds[ds.length-1]), wb=X.utils.book_new(), N=ds.length, dress=[];
+  var put=function(name,rows,cols,o){var ws=X.utils.aoa_to_sheet(rows);ws['!cols']=cols.map(function(w){return {wch:w};});if(o.filter)ws['!autofilter']={ref:o.filter};X.utils.book_append_sheet(wb,ws,name);dress.push(o);};
+  var at=function(c,r){return X.utils.encode_cell({c:c,r:r-1});};
+  /* 1. everyone by every parade */
+  var top=[[ST.org.orgName||''],['Attendance, '+range+' · '+xmGroupName()],['Prepared by '+ME.name+', '+fmtStamp(new Date(nowMs()).toISOString())],[RULES_TXT+'. Rate % = points ÷ parades marked × 100. Blank = not marked.'],[]], H=top.length+1, L=H+ppl.length;
+  put('Attendance',top.concat([['Name','Rank','Group'].concat(ds.map(S),TH)],
+      ppl.map(function(p,i){return [stripRank(p.name).toUpperCase()+(p.active===false?' (left)':''),p.rank||null,GROUP_LABEL[groupOf(p)]].concat(ds.map(function(d){var m=markOf(d,p.id);return m==='U'?null:MCODE[m];}),tail(byP[i]));}),
+      [['Attended','',''].concat(byD.map(onP),tail(all)),['Marked','',''].concat(byD.map(markedOf),pad),['Rate %','',''].concat(byD.map(r1),pad)]),
+    [32,16,11].concat(ds.map(function(){return XM.from.slice(0,4)===XM.to.slice(0,4)?8:11;}),[6,6,6,6,6,10,9,9]),
+    {head:H,freeze:[1,H],sum:[L+1,L+2,L+3],wide:true,mid:3,marks:at(3,H+1)+':'+at(2+N,L),filter:at(0,H)+':'+at(2+N+TH.length,L)});
+  /* 2. one line for each parade, with the days that had none */
+  var offs=Object.keys(ST.parades).filter(function(d){return ST.parades[d].status==='off'&&d>=XM.from&&d<=XM.to&&d<=today();}), pr=ds.map(function(d,i){return [d,[F(d),DAYS_FULL[dowOf(d)]].concat(tail(byD[i]),[null])];}).concat(offs.map(function(d){return [d,[F(d),DAYS_FULL[dowOf(d)]].concat(TH.map(function(){return null;}),['No parade'+(ST.parades[d].reason?': '+ST.parades[d].reason:'')])];})).sort(function(a,b){return a[0]<b[0]?-1:1;}).map(function(x){return x[1];});
+  put('Parades',[['Date','Day'].concat(TH,[''])].concat(pr,[['Total',plural(N,'parade')].concat(tail(all),[''])]),[13,12,6,6,6,6,6,10,9,9,34],{head:1,freeze:[1,1],sum:[pr.length+2],left:1,mid:2,midTo:9});
+  /* 3. one line for each group */
+  var gs=GROUPS.filter(function(g){return ppl.some(function(p){return groupOf(p)===g;});});
+  put('Groups',[['Group','People'].concat(TH)].concat(gs.map(function(g){var c=zero(),n=0;ppl.forEach(function(p,i){if(groupOf(p)===g){add(c,byP[i]);n++;}});return [GROUP_LABEL[g],n].concat(tail(c));}),[['Total',ppl.length].concat(tail(all))]),[14,9,6,6,6,6,6,10,9,9],{head:1,freeze:[1,1],sum:[gs.length+2],mid:1});
+  /* 4. the notes on marks, if there are any */
+  var notes=[]; ds.forEach(function(d){ppl.forEach(function(p){var t=memoOf(markRec(d,p.id));if(t)notes.push([F(d),stripRank(p.name).toUpperCase(),GROUP_LABEL[groupOf(p)],STATUS[markOf(d,p.id)],t]);});});
+  if(notes.length) put('Notes',[['Date','Name','Group','Mark','Note']].concat(notes),[13,32,11,18,70],{head:1,freeze:[0,1],sum:[],left:1,mid:99});
+  var out=X.write(wb,{bookType:'xlsx',type:'array'}); try{out=xlDress(X,out,dress);}catch(e){console.warn('excel colours',e&&e.message);}   /* without the colours the numbers are the same */
+  var nm=function(d){return fmtDate(d).replace(/\//g,'-');};
+  saveFile('attendance_'+nm(ds[0])+'_to_'+nm(ds[N-1])+'.xlsx',out,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Excel downloaded');
+}
+/* The Excel tool writes plain sheets. This adds what it can't: the names and headings stay in view while scrolling, headings and totals stand
+   out, and each mark has its colour (by rule, so a mark typed over in Excel changes colour too). o: {head, freeze:[columns,rows], sum:[rows], mid:
+   centred from this column, midTo, left: the first column sits left, marks:'D7:AR70', wide: prints sideways} for each sheet, in order. */
+function xlDress(X,data,list){
+  var z=X.CFB.read(new Uint8Array(data),{type:'array'}), file=function(p){var f=X.CFB.find(z,p);if(!f)throw new Error(p);return f;};
+  var read=function(f){return new TextDecoder().decode(new Uint8Array(f.content));}, write=function(f,t){f.content=new TextEncoder().encode(t);f.size=f.content.length;};
+  var sf=file('/xl/styles.xml'), st=read(sf), xfs=/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(st)[1].match(/<xf [^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g), made={};
+  var style=function(base,font,fill,mid){var k=[base,font,fill,mid].join();if(made[k])return made[k];var n=/numFmtId="(\d+)"/.exec(xfs[base])[1];
+    xfs.push('<xf numFmtId="'+n+'" fontId="'+font+'" fillId="'+fill+'" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"'+(mid?' applyAlignment="1"><alignment horizontal="'+mid+'"/></xf>':'/>'));return made[k]=xfs.length-1;};
+  var C=[['P','FF1B6B40','FFE3F4EA'],['L','FF4F6B08','FFEDF6D4'],['H','FF3F4A5C','FFE3E8F0'],['E','FF9A4A06','FFFDEBD8'],['A','FFA81C2C','FFFBE0E2']];
+  list.forEach(function(o,i){
+    var f=file('/xl/worksheets/sheet'+(i+1)+'.xml'), t=read(f);
+    t=t.replace(/<c r="([A-Z]+)(\d+)"(?: s="(\d+)")?/g,function(m,col,row,s){
+      var r=+row, c=X.utils.decode_col(col), mid=c>=o.mid&&c<=(o.midTo||1e9)?'center':o.left&&!c?'left':'', font=0, fill=0;
+      if(r<o.head){if(r===1)font=3;mid='';} else if(r===o.head){font=2;fill=2;} else if(o.sum.indexOf(r)>=0){font=1;fill=3;}
+      if(!font&&!fill&&!mid) return m; return '<c r="'+col+row+'" s="'+style(+(s||0),font,fill,mid)+'"';
+    });
+    t=t.replace(/<sheetView workbookViewId="0"\/>/,'<sheetView workbookViewId="0"'+(i?'':' tabSelected="1"')+'><pane'+(o.freeze[0]?' xSplit="'+o.freeze[0]+'"':'')+' ySplit="'+o.freeze[1]+'" topLeftCell="'+X.utils.encode_cell({c:o.freeze[0],r:o.freeze[1]})+'" activePane="'+(o.freeze[0]?'bottomRight':'bottomLeft')+'" state="frozen"/></sheetView>');
+    if(o.marks) t=t.replace(/<ignoredErrors>/,'<conditionalFormatting sqref="'+o.marks+'">'+C.map(function(c,k){return '<cfRule type="cellIs" dxfId="'+k+'" priority="'+(k+1)+'" operator="equal"><formula>"'+MCODE[c[0]]+'"</formula></cfRule>';}).join('')+'</conditionalFormatting><ignoredErrors>');
+    t=t.replace(/<dimension /,'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ').replace(/<ignoredErrors>/,'<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="'+(o.wide?'landscape':'portrait')+'" fitToWidth="1" fitToHeight="0"/><ignoredErrors>');
+    write(f,t);
+  });
+  var font=function(x){return '<font>'+x+'<name val="Calibri"/><family val="2"/><scheme val="minor"/></font>';}, fill=function(c){return '<fill><patternFill patternType="solid"><fgColor rgb="'+c+'"/><bgColor indexed="64"/></patternFill></fill>';};
+  st=st.replace(/<fonts count="1">([\s\S]*?)<\/fonts>/,function(m,a){return '<fonts count="4">'+a+font('<b/><sz val="12"/><color theme="1"/>')+font('<b/><sz val="12"/><color rgb="FFFFFFFF"/>')+font('<b/><sz val="15"/><color theme="1"/>')+'</fonts>';})
+    .replace(/<fills count="2">([\s\S]*?)<\/fills>/,function(m,a){return '<fills count="4">'+a+fill('FF12295A')+fill('FFE9EDF4')+'</fills>';})
+    .replace(/<cellXfs[^>]*>[\s\S]*?<\/cellXfs>/,function(){return '<cellXfs count="'+xfs.length+'">'+xfs.join('')+'</cellXfs>';})
+    .replace(/<dxfs count="0"\/>/,'<dxfs count="'+C.length+'">'+C.map(function(c){return '<dxf><font><b/><color rgb="'+c[1]+'"/></font><fill><patternFill patternType="solid"><fgColor rgb="'+c[2]+'"/><bgColor rgb="'+c[2]+'"/></patternFill></fill></dxf>';}).join('')+'</dxfs>');
+  write(sf,st); return new Uint8Array(X.CFB.write(z,{fileType:'zip',type:'array',compression:true}));
+}
 
 /* ---------- Calendar ---------- */
 VIEWS.dates=function(){
@@ -4322,7 +4460,7 @@ ACT.calMonth=function(b){var y=+D.slice(0,4),m=+D.slice(5,7)+ +b.dataset.v;if(m<
 /* ---------- Changes ---------- */
 var CH={g:'',q:''};
 function chFiltered(){var q=CH.q.toLowerCase();return ST.changes.filter(function(c){return (!CH.g||c.group===CH.g)&&(!q||(c.name||'').toLowerCase().indexOf(q)>=0);});}
-function changeItems(list){return list.length?list.map(function(c){return '<tr><td><div class="cell-person">'+avatar(c.name||'?')+'<div><b>'+esc(c.name||'')+'</b><span>'+esc(c.group||'')+'</span></div></div></td><td>'+fmtLong(c.date)+'</td><td><span class="chg">'+pill(c.from||'U')+' → '+pill(c.to||'U')+'</span></td><td>by '+esc(c.byName||'')+'</td><td class="hide-sm muted">'+fmtStamp(c.at)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="muted">No changes recorded yet.</td></tr>';}
+function changeItems(list){return list.length?list.map(function(c){return '<tr><td><div class="cell-person">'+avatar(c.name||'?')+'<div><b>'+esc(c.name||'')+'</b><span>'+esc(c.group||'')+'</span></div></div></td><td>'+fmtLong(c.date)+'</td><td><span class="chg">'+(typeof c.note==='string'?pill(c.to||'U')+'</span><span class="ch-note">'+(c.note?'Note: '+esc(c.note):'Note removed')+'</span>':pill(c.from||'U')+' → '+pill(c.to||'U')+'</span>')+'</td><td>by '+esc(c.byName||'')+'</td><td class="hide-sm muted">'+fmtStamp(c.at)+'</td></tr>';}).join(''):'<tr><td colspan="5" class="muted">No changes recorded yet.</td></tr>';}
 VIEWS.changes=function(){
   view.innerHTML=head('Changes',G('Who changed a mark, and when. Newest first, latest 200 changes.'))+
     '<section class="card"><div class="grid2"><label class="field"><span>Group</span><select class="input" id="chG" data-on="chG">'+opt('','All groups',CH.g)+GROUPS.map(function(g){return opt(GROUP_LABEL[g],GROUP_LABEL[g],CH.g);}).join('')+'</select></label>'+
