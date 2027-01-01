@@ -64,7 +64,7 @@ test('names that do not match: skip or choose, and never two names for one perso
 
 test('wrong files are refused with a clear message, and only the Owner has the button', async () => {
   const a = await open(), p = a.page, one = [[1, 'ADA LIM', 'SNR', ADA]], says = async (f, re) => { await pick(a, f); assert.match(await a.text('#atBox'), re); assert.equal(await go(a).isVisible(), false); };
-  await says(book('Attendance.xlsx', { '1H': tab(H1, one) }), /The year is not in the file name/); await says(book('2025 Attendance.xlsx', { '1H': tab(H1, one) }), /not Saturdays in 2025/); await says(book('2026 uniform.xlsx', { Sheet1: [['Item', 'Price'], ['Beret', 30]] }), /No attendance found/);
+  await says(book('Attendance.xlsx', { '1H': tab(H1, one) }), /The year is not in the file name/); await says(book('2025 Attendance.xlsx', { '1H': tab(H1, one) }), /not Saturdays in 2025/); await says(book('Attendance 2025 to 2026.xlsx', { '2H 2025': tab(H2, one), '1H 2026': tab(H1, one) }), /more than one year/); await says(book('2026 uniform.xlsx', { Sheet1: [['Item', 'Price'], ['Beret', 30]] }), /No attendance found/);
   const junk = path.join(DIR, '2026 broken.xlsx'); fs.writeFileSync(junk, Buffer.from('PK\u0003\u0004 not really')); await says(junk, /not an Excel file, or it has a password/);
   /* the year may be inside the file instead, a day after today waits, and a good file works after the bad ones */
   await pick(a, book('Attendance.xlsx', { '2H': tab(H2, [[1, 'ADA LIM', 'SNR', { '2026-12-12': 'P', '2026-12-26': 'P' }]]), REPORT })); assert.equal(await go(a).innerText(), 'Import 1 mark'); assert.match(await a.text('#atM'), /1 mark after today left out/); await a.press('no'); assert.deepEqual(await marks(a), {});
