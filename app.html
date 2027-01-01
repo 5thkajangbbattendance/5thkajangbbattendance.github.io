@@ -4545,16 +4545,19 @@ function xySave(X){
   head('1-year Service Badges qualified'); info.forEach(function(s){var g='$F$'+s.f+':$F$'+s.e, n=s.l.filter(function(x){return Math.round(x.pc*1e4)>=min*100;}).length;row('- '+lab(s.k));R.put(r,1,n,{b:1,bd:1},'COUNTIF('+g+',"Passed")');R.put(r,2,n/s.l.length,{b:1,bd:1,nf:'0.00%'},'COUNTIF('+g+',"Passed")/COUNTA($A$'+s.f+':$A$'+s.e+')');r++;});
   [['Best','best','Top '+XY_TOP+' in each section with '+XY_AWARD+'% or more'],['Good','good','Others with '+XY_AWARD+'% or more']].forEach(function(w){head(w[0]+' Attendance Award '+y,w[2]);
     info.forEach(function(s){if(!s.k)return;var l=s.l.filter(function(x){return x.aw===w[1];});(l.length?l:[null]).forEach(function(x,i){row(i?'':'- '+lab(s.k));R.put(r,1,x?nm[x.p.id]:'-',{h:'center',bd:1});R.merge(r,1,r,2);r++;});});});
-  ['3-year Service Badges qualified (Senior)','Junior Service Badges','Link Badge'].forEach(function(t,i){var l=i?[]:three;head(t,!i&&svc.any?'3 One Year Service badges or more, with '+y:'');l.concat(l.length>1?['']:['','','']).forEach(function(n){row(n);if(n)R.put(r,1,'Eligible',{h:'center',bd:1});r++;});});
+  ['3-year Service Badges qualified (Senior)','Junior Service Badges','Link Badge'].forEach(function(t,i){var l=i?svc[i===1?'js':'link'].map(function(id){return nm[id];}):three;head(t,!svc.any?'':i?'Given in Badges in '+y:'3 One Year Service badges or more, with '+y);l.concat(['','','']).forEach(function(n){row(n);if(n)R.put(r,1,'Eligible',{h:'center',bd:1});r++;});});
   R.put(r+1,0,'Made by Parade HQ, '+fmtStamp(new Date(nowMs()).toISOString()),{sz:8,c:'7F7F7F'});
   R.cols=[38,13,13,17,17,24].concat(svc.any?[17]:[],W>5?[34]:[]); R.wide=W>5; R.freeze=[1,0]; R.tab=YEL; R.cf=info.map(function(s){return ['F'+s.f+':F'+s.e,[['"Passed"','','00B050'],['"Failed"','','FF0000']]];}); sheets.push(R);
   saveFile(y+' Attendance Record and Summary.xlsx',xbBook(X,sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Excel downloaded');
 }
 /* The One Year Service badges each Senior and Junior already had before the year (their own section's badge), if this login may see badges.
-   given: this year's is already given. three: already has the Three Year Service Badge. */
+   given: this year's is already given. three: already has the Three Year Service Badge. js, link: who was given the Junior Service Badge and the
+   Link Badge this year; the officers decide those, so nothing is worked out. */
 function xySvc(q){
-  var o={of:{},any:false}; if(!yrSeeBadges()) return o;
-  q.ppl.forEach(function(p){var k=q.sec[p.id].r, id=k==='sr'||k==='jr'?regOf(p):null; if(!id) return; var bs=regBadges(ST.register[id]), b=bs.filter(function(x){return bgOneYear(x.name)&&x.sec===k;})[0], ys={};
+  var o={of:{},any:false,js:[],link:[]}; if(!yrSeeBadges()) return o;
+  q.ppl.forEach(function(p){var k=q.sec[p.id].r, id=regOf(p); if(!id) return; var bs=regBadges(ST.register[id]);
+    [['js',/^junior service badge/i],['link',/^link badge/i]].forEach(function(w){if(bs.some(function(x){return w[1].test(x.name)&&x.times.concat(x.bOn||[]).some(function(d){return String(d).slice(0,4)===q.y;});}))o[w[0]].push(p.id);});
+    if(k!=='sr'&&k!=='jr') return; var b=bs.filter(function(x){return bgOneYear(x.name)&&x.sec===k;})[0], ys={};
     (b?b.times:[]).forEach(function(d){ys[String(d).slice(0,4)]=1;}); o.any=true;
     o.of[p.id]={n:Object.keys(ys).filter(function(v){return v<q.y;}).length,given:!!ys[q.y],three:bs.some(function(x){return /\b(three|3)[ -]year service/i.test(x.name);})};});
   return o;
