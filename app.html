@@ -2393,7 +2393,7 @@ var VA=null, VA_KEY='bb-view-as', vaClick=0;
 function vaNo(){var e=new Error('Look only. Nothing is saved while you view as '+VA.name+'.');e.code='view-as';return Promise.reject(e);}
 function vaWant(v){try{if(v===undefined)return sessionStorage.getItem(VA_KEY)||'';if(v)sessionStorage.setItem(VA_KEY,v);else sessionStorage.removeItem(VA_KEY);return true;}catch(e){return v===undefined?'':false;}}
 function vaCanBe(s){return !!s&&s.active!==false&&s.duty!=='owner';}
-function vaStop(msg){vaWant('');if(msg)toast(msg);setTimeout(function(){location.hash='#staff';location.reload();},msg?1400:0);}
+function vaStop(msg){vaWant('');if(msg)toast(msg);setTimeout(function(){history.replaceState(null,'',location.pathname+location.search+'#staff');location.reload();},msg?1400:0);}
 /* Called once the sign-in is known. Only the Owner can do this; the database checks every read and save against the real sign-in anyway. */
 function vaBoot(go){
   var id=vaWant(); if(!id) return go(); if(ME.duty!=='owner'||id===ME.uid){vaWant('');return go();}
@@ -2819,7 +2819,7 @@ function startSubs(){
   if(isOwner()||can('web')) unsubs.push(Store.subDoc('config/status',function(v){ST.webStat=v||null;onData('webStat');}));
   if(can('activity')) unsubs.push(Store.sub('activity',function(m){ST.activity=m;onData('activity');},{order:'ts',limit:500}));
   ST.parErr=false; colls.forEach(function(c){unsubs.push(Store.sub(c,function(m){ST[c]=m;onData(c);},c==='parades'?{err:function(){ST.parErr=true;}}:undefined));});
-  unsubs.push(Store.sub('staff',function(m){ST.staff=m;var mine=m[ME.uid];if(VA&&!vaCanBe(mine)){if(!VA.over){VA.over=true;vaStop('That login was revoked or deleted. Going back\u2026');}return;}if(!mine&&MODE==='firebase'&&ready&&ME.duty!=='owner'){Auth.signOut().then(function(){location.reload();});return;}if(mine&&MODE==='firebase'){if(mine.active===false){Auth.signOut().then(function(){location.reload();});return;}var changed=mine.duty!==ME.duty||(mine.squad||null)!==ME.squad||accKey(mine.access)!==accKey(ME.access);ME.name=mine.name;ME.roles=mine.roles||null;if(changed&&ready){toast((VA?'Their':'Your')+' access was changed. Reloading…');setTimeout(function(){location.reload();},1200);return;}}
+  unsubs.push(Store.sub('staff',function(m){ST.staff=m;var mine=m[ME.uid];if(VA&&!vaCanBe(mine)&&(mine||ready)){if(!VA.over){VA.over=true;vaStop('That login was revoked or deleted. Going back\u2026');}return;}if(!mine&&MODE==='firebase'&&ready&&ME.duty!=='owner'){Auth.signOut().then(function(){location.reload();});return;}if(mine&&MODE==='firebase'){if(mine.active===false){Auth.signOut().then(function(){location.reload();});return;}var changed=mine.duty!==ME.duty||(mine.squad||null)!==ME.squad||accKey(mine.access)!==accKey(ME.access);ME.name=mine.name;ME.roles=mine.roles||null;if(changed&&ready){toast((VA?'Their':'Your')+' access was changed. Reloading…');setTimeout(function(){location.reload();},1200);return;}}
   else if(mine&&ME.uid!=='demo-owner'&&ME.duty!=='owner'){var ch2=accKey(mine.access)!==accKey(ME.access)||(mine.roles||[]).join()!==(ME.roles||[]).join();ME.access=mine.access||null;ME.roles=mine.roles||null;if(ch2&&ready){buildNav();route();}}onData('staff');}));
   if(can('roster')||can('promo')||can('badges')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
   if(can('roster')||can('badges')) unsubs.push(Store.subDoc('config/badges',function(v){ST.badgeCfg=v||{};onData('badgeCfg');}));
@@ -4124,7 +4124,7 @@ function heldMark(rec){return !!rec&&(rec.s==='E'||(rec.lk===true&&rec.s==='A'))
 function markKey(){var lv=canLeave();return '<div class="mk-key-w"><div class="mk-key" aria-label="What the letters mean"><span>Key</span>'+MARKS.filter(function(k){return k!=='E'||lv;}).map(pill).join('')+'</div></div>';}
 function rowHTML(p){
   var s=markOf(D,p.id), ok=canMark(p,D), rec=markRec(D,p.id), lv=canLeave(), held=heldMark(rec), lock=ok&&held&&!lv; if(lock) ok=false;
-  var rk=p.rank||SECTION_LABEL[p.section], sub=[]; if(rec&&(rec.s==='E'||rec.lk)&&rec.why) sub.push(rec.why); if(rec&&rec.s!=='U'&&rec.byName) sub.push(rec.byName+' · '+fmtClock(rec.at));
+  var rk=p.rank||SECTION_LABEL[p.section], sub=[]; if(rec&&(rec.s==='E'||rec.lk)&&rec.why) sub.push(rec.why); if(rec&&rec.s!=='U'&&rec.byName) sub.push([rec.byName,fmtClock(rec.at)].filter(Boolean).join(' · '));
   var memo=memoOf(rec), note=canMemo(p,D), nmA=esc(stripRank(p.name));
   /* the status pill is needed on phones only when this login has no button for the mark (Leave without the Leave button) */
   return '<li class="row s-'+s+(held&&!lv?' pill-need':'')+'" data-pid="'+esc(p.id)+'">'+avatar(p.name)+'<div class="who"><div class="nm">'+esc(dispName(p))+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</div><div class="sub'+(sub.length||(note&&!memo)?'':' rk-only')+'"><span class="sub-rk">'+esc(rk)+'</span>'+(sub.length?'<span class="sub-x"><span class="sub-sep"> · </span>'+esc(sub.join(' · '))+'</span>':'')+
@@ -4382,9 +4382,9 @@ ACT.excel=function(b){
 };
 
 /* ---------- Excel for many parades: names down the side, every parade between two dates across the top ---------- */
-var XM={from:'',to:'',g:'all'};
+var XM={from:'',to:'',g:'all',y:''};   /* y: the year button in use, so "this year" always ends today */
 function xmYears(){var o={};paradeDates().forEach(function(d){if(d<=today())o[d.slice(0,4)]=1;});return Object.keys(o).sort().reverse();}
-function xmYear(y){XM.from=y+'-01-01';XM.to=y===today().slice(0,4)?today():y+'-12-31';}
+function xmYear(y){XM.y=y;XM.from=y+'-01-01';XM.to=y===today().slice(0,4)?today():y+'-12-31';}
 function xmDates(){return paradeDates().filter(function(d){return d>=XM.from&&d<=XM.to&&d<=today();});}
 /* Everyone on the roll now, and anyone who has left but has a mark between the dates. */
 function xmPeople(ds){
@@ -4398,7 +4398,7 @@ function xmSay(){
 function xmGroupName(){return XM.g==='all'?'Everyone':XM.g==='members'?'All members':GROUP_LABEL[XM.g];}
 ACT.excelMany=function(){
   var ys=xmYears(); if(!ys.length){toast('No parades yet.');return;}
-  if(!XM.from||!XM.to) xmYear(ys[0]);
+  if(XM.y||!XM.from||!XM.to) xmYear(XM.y||ys[0]);
   var paint=function(w){var ok=XM.from&&XM.to&&XM.from<=XM.to&&xmDates().length>0;$('#xmN',w).textContent=xmSay();$('[data-m=go]',w).disabled=!ok;
     $$('[data-xmy]',w).forEach(function(b){var y=b.dataset.xmy;b.setAttribute('aria-pressed',String(XM.from===y+'-01-01'&&XM.to===(y===today().slice(0,4)?today():y+'-12-31')));});};
   openModal({title:'Excel for many parades',keepActions:true,
@@ -4409,7 +4409,7 @@ ACT.excelMany=function(){
     actions:[{label:'Cancel',value:'no'},{label:'Download',value:'go',kind:'primary'}],
     onOpen:paint,
     onClick:function(e,w){var b=e.target.closest('[data-xmy]');if(!b)return;xmYear(b.dataset.xmy);$('#xmF',w).value=XM.from;$('#xmT',w).value=XM.to;paint(w);},
-    onChange:function(e,w){if(e.target.id==='xmF')XM.from=e.target.value;else if(e.target.id==='xmT')XM.to=e.target.value;else if(e.target.id==='xmG')XM.g=e.target.value;else return;paint(w);},
+    onChange:function(e,w){var v=e.target.value;if(e.target.id==='xmF'){XM.from=v;XM.y='';}else if(e.target.id==='xmT'){XM.to=v;XM.y='';}else if(e.target.id==='xmG')XM.g=v;else return;paint(w);},
     onAction:function(v){if(v!=='go')return;return loadXLSX().then(xmSave);}});
 };
 function xmSave(X){
@@ -4429,7 +4429,7 @@ function xmSave(X){
     {head:H,freeze:[1,H],sum:[L+1,L+2,L+3],wide:true,mid:3,marks:at(3,H+1)+':'+at(2+N,L),filter:at(0,H)+':'+at(2+N+TH.length,L)});
   /* 2. one line for each parade, with the days that had none */
   var offs=Object.keys(ST.parades).filter(function(d){return ST.parades[d].status==='off'&&d>=XM.from&&d<=XM.to&&d<=today();}), pr=ds.map(function(d,i){return [d,[F(d),DAYS_FULL[dowOf(d)]].concat(tail(byD[i]),[null])];}).concat(offs.map(function(d){return [d,[F(d),DAYS_FULL[dowOf(d)]].concat(TH.map(function(){return null;}),['No parade'+(ST.parades[d].reason?': '+ST.parades[d].reason:'')])];})).sort(function(a,b){return a[0]<b[0]?-1:1;}).map(function(x){return x[1];});
-  put('Parades',[['Date','Day'].concat(TH,[''])].concat(pr,[['Total',plural(N,'parade')].concat(tail(all),[''])]),[13,12,6,6,6,6,6,10,9,9,34],{head:1,freeze:[1,1],sum:[pr.length+2],left:1,mid:2,midTo:9});
+  put('Parades',[['Date','Day'].concat(TH,['Note'])].concat(pr,[['Total',plural(N,'parade')].concat(tail(all),[''])]),[13,12,6,6,6,6,6,10,9,9,34],{head:1,freeze:[1,1],sum:[pr.length+2],left:1,mid:2,midTo:9});
   /* 3. one line for each group */
   var gs=GROUPS.filter(function(g){return ppl.some(function(p){return groupOf(p)===g;});});
   put('Groups',[['Group','People'].concat(TH)].concat(gs.map(function(g){var c=zero(),n=0;ppl.forEach(function(p,i){if(groupOf(p)===g){add(c,byP[i]);n++;}});return [GROUP_LABEL[g],n].concat(tail(c));}),[['Total',ppl.length].concat(tail(all))]),[14,9,6,6,6,6,6,10,9,9],{head:1,freeze:[1,1],sum:[gs.length+2],mid:1});

@@ -188,3 +188,7 @@ test('a note that is open while the mark is cleared elsewhere is not saved', asy
   const a = await t.open({ go: 'members' }); await a.mark('p13', 'P').click(); await saved(a, 'p13', 'P'); await a.act('mkNote', '[data-p="p13"]').click(); await a.page.fill('#mknT', 'x');
   await a.page.$eval('#view .row[data-pid="p13"] .mk[data-s="U"]', b => b.click()); await saved(a, 'p13', 'U'); await a.press('go'); assert.match(await a.text('.modal-wrap [data-err]'), /can’t be changed now/); assert.equal(await memo(a, 'p13'), undefined); await a.ctx.close();
 });
+test('a mark with no saved time shows who marked it, without a stray dot', async () => {
+  const a = await t.open({ edit: (db, d) => { db['parades/' + d] = { status: 'open', marks: { p13: { s: 'P', byName: 'Owner' } } }; }, editArg: SAT, go: 'members' });
+  const x = (await a.page.locator('.row[data-pid="p13"] .who').textContent()).replace(/\s+/g, ' '); assert.match(x, /Owner · Add note/); assert.doesNotMatch(x, /· ·/); await a.ctx.close();
+});

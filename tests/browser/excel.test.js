@@ -49,6 +49,8 @@ test('choosing dates and who: two years, one squad, and nothing to download', as
   await set('xmF', '2025-12-01'); await set('xmT', NEXT_SAT); await p.selectOption('#xmG', 'sq1'); assert.equal(await a.text('#xmN'), '4 parades · 12 people'); assert.ok(!await off());
   const f = await file(a), wb = X.read(f.raw), r = rows(wb, 'Attendance'); assert.equal(f.name, 'attendance_20-12-2025_to_19-12-2026.xlsx'); assert.match(r[1][0], /20\/12\/2025 to 19\/12\/2026 · Squad 1$/); assert.ok(r.slice(6, -3).every(x => x[2] === 'Squad 1'));
   assert.deepEqual(rows(wb, 'Groups').map(x => x[0]), ['Group', 'Squad 1', 'Total']); await a.act('excelMany').click(); await p.click('[data-xmy="2025"]'); assert.equal(await p.inputValue('#xmT'), '2025-12-31'); assert.match(await a.text('#xmN'), /^1 parade · /);
+  /* left open for a week: "2026" still ends today */
+  await p.click('[data-xmy="2026"]'); await a.press('no'); await p.clock.setFixedTime(new Date('2026-12-26T14:00:00+08:00')); await a.act('excelMany').click(); assert.equal(await p.inputValue('#xmT'), NEXT_SAT); assert.equal(await p.getAttribute('[data-xmy="2026"]', 'aria-pressed'), 'true');
   assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 
