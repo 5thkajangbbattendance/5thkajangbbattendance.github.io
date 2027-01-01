@@ -50,6 +50,13 @@ test('a login with Leave requests and no attendance group takes the decline back
   for (const x of [{ 'marks.sr1': { s: 'A' } }, { 'marks.sr2': { s: 'P' } }]) assert.equal(await d.page.evaluate(([day, y]) => firebase.firestore().doc('parades/' + day).update(y).then(() => 'saved', e => e.code), [SAT, x]), 'permission-denied');
   assert.deepEqual(d.errors, []); await d.ctx.close();
 });
+test('a login with Report but not Badges makes the Year report with the pass mark the Owner saved', async () => {
+  let uid; await r.env.withSecurityRulesDisabled(async c => { uid = (await c.firestore().collection('staff').where('username', '==', 'dept').get()).docs[0].id; }); const was = await r.read('staff/' + uid);
+  await r.put({ 'config/badges': { items: [], groups: [], oys: { min: 95 } }, ['staff/' + uid]: { username: 'dept', name: 'Dept', duty: 'custom', active: true, access: { read: ['reports'], write: [], see: ['sq1'], mark: [] } } });
+  const xl = path.resolve(__dirname, '../node_modules/xlsx/dist/xlsx.full.min.js'), d = await openAt('attendance/', { sdk: u => /xlsx\.full\.min\.js/.test(u) ? xl : sdk(u) }), p = d.page; await p.fill('#lgUser', 'dept'); await p.fill('#lgPass', 'password1'); await p.click('#lgForm .btn.primary');
+  await d.waitReady(); await d.go('report'); await d.act('excelMany').click(); assert.match(await d.text('#xmN'), /^1 parade · /); const [f] = await Promise.all([p.waitForEvent('download'), d.press('go')]), s = require('xlsx').readFile(await f.path()).Sheets.REPORT;
+  assert.match(s.F1.v, /\(95% and above\)/); assert.equal(s.G1, undefined); assert.deepEqual(d.errors, []); await d.ctx.close(); await r.env.withSecurityRulesDisabled(c => c.firestore().doc('config/badges').delete()); await r.put({ ['staff/' + uid]: was });
+});
 test('member login: code, set-up, own record, and staff sign-in refuses it', async () => {
   await own.page.keyboard.press('Escape'); await own.go('mlogins'); await own.act('mlSwitch', '[data-v="on"]').click(); await own.press('yes'); await until(async () => ((await r.read('config/memberView')) || {}).on, 'on');
   assert.deepEqual((await own.page.$$eval('.ml-row', x => x.map(e => e.dataset.p))).sort(), ['sr1', 'sr2']); await own.act('mlGive', '[data-p="sr1"]').click();

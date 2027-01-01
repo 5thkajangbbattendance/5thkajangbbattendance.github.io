@@ -88,11 +88,14 @@ test('year report: 1H, 2H and REPORT, with the numbers worked out by hand', asyn
     const ws = wb.Sheets[k], all = X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }), S = all[0].indexOf('Parades'); assert.equal(all[1][S], 5); assert.equal(all[1][S + 1], '%'); assert.match(ws[X.utils.encode_cell({ r: 1, c: S })].f, /^COUNTIF\(E\d+:[A-Z]+\d+,">0"\)$/);
     /* every Saturday of the half year has its column */
     const days = all[1].slice(4, S); assert.equal(days.length, 26); assert.deepEqual(all.filter(x => /^Squad/.test(x[1])).map(x => x[1]), ['Squad 1', 'Squad 2', 'Squad 3', 'Squad 4']);
-    WHO.forEach((w, i) => { const r = all.findIndex(x => x[2] === nm(i)), x = all[r]; assert.equal(x[3], { sr: 'SNR', jr: 'JNR', pj: 'P-JNR', '': '-' }[w[0]]); assert.equal(x[S], w[3 + h], k + ' ' + nm(i)); assert.ok(Math.abs(x[S + 1] - w[3 + h] / 5) < 1e-9);
+    /* someone who came in July is not in 1H, and someone who left in March is not in 2H */
+    WHO.forEach((w, i) => { const r = all.findIndex(x => x[2] === nm(i)), x = all[r]; if (/^\.+$/.test(w[2].split(' ')[h])) { assert.equal(r, -1); return; } assert.equal(x[3], { sr: 'SNR', jr: 'JNR', pj: 'P-JNR', '': '-' }[w[0]]); assert.equal(x[S], w[3 + h], k + ' ' + nm(i)); assert.ok(Math.abs(x[S + 1] - w[3 + h] / 5) < 1e-9);
       assert.equal(x.slice(4, S).join(''), w[2].split(' ')[h].replace(/\./g, '').replace(/L/g, 'LT').replace(/E/g, 'L')); assert.match(ws[X.utils.encode_cell({ r, c: S })].f, /^SUMPRODUCT\(COUNTIF\(/); assert.match(ws[X.utils.encode_cell({ r, c: S + 1 })].f, /COUNTIF\(.*"N\/A"\)/); });
     /* Seniors first, then Juniors, Pre-Juniors, and those with no section */
     const sq1 = all.findIndex(x => x[1] === 'Squad 1'); assert.deepEqual(all.slice(sq1 + 1, sq1 + 6).map(x => x[3]), ['SNR', 'SNR', 'JNR', 'P-JNR', '']);
-    const tot = t => all.find(x => x[2] === t).slice(4, S).filter(x => x !== 0); assert.deepEqual(tot('Marked'), h ? [14, 14, 13, 14, 14] : [14, 14, 13, 13, 13]); assert.equal(all.some(x => x[2] === '14 Feb: Chinese New Year <eve> & more'), !h);
+    /* each day, and the summary, worked out by hand */
+    const tot = t => all.find(x => x[2] === t).slice(4, S).filter(x => x !== 0), one = t => all.find(x => x[2] === t)[3]; assert.deepEqual(tot('Members marked'), h ? [14, 14, 13, 14, 14] : [14, 14, 13, 13, 13]); assert.deepEqual(tot('Actual Attendance (P, LT, H)'), h ? [14, 14, 13, 14, 13] : [10, 12, 11, 13, 13]);
+    assert.deepEqual(tot('Attendance in %').map(x => Math.round(x * 1000)), h ? [1000, 1000, 1000, 1000, 929] : [714, 857, 846, 1000, 1000]); assert.deepEqual([one('Number of Parades'), one('Number of Members'), one('- Number'), Math.round(one('- Percentage') * 1000)], h ? [5, 14, 14, 986] : [5, 14, 12, 884]); assert.equal(all.some(x => x[2] === '14 Feb: Chinese New Year <eve> & more'), !h);
   });
   /* REPORT: each section from the highest down */
   WHO.forEach((w, i) => { const r = rowOf[nm(i)], v = c => R[c + r].v; assert.deepEqual([v('B'), v('C')], [w[3], w[4]]); assert.ok(Math.abs(v('D') - w[3] - w[4]) < 1e-9 && Math.abs(v('E') - (w[3] + w[4]) / 10) < 1e-9, nm(i)); assert.equal(v('F'), w[5], nm(i)); assert.match(R['B' + r].f, /^IFERROR\(VLOOKUP\(\$A\d+,'1H'!\$C\$\d+:\$[A-Z]+\$\d+,29,FALSE\),0\)$/); assert.match(R['F' + r].f, /"Passed","Failed"/); });
@@ -111,4 +114,51 @@ test('year report: another year shows only who was marked then; your own pass ma
   const a = await yearOpen('', { phone: { width: 320, height: 568 }, edit: (db, x) => { /* as above, and a pass mark of 90% */ }, editArg: null }); await a.edit(yearSeed, [WHO, PAR, '']); await a.edit(db => { db['config/badges'] = Object.assign({}, db['config/badges'], { oys: { min: 90 } }); }); await a.go('report');
   await a.act('excelMany').click(); assert.deepEqual(await a.sticksOut(), []); await a.page.click('[data-xmy="2025"]'); assert.equal(await a.text('#xmN'), '1 parade · 1H 0 · 2H 1 · 1 member'); await a.page.click('[data-xmy="2026"]'); assert.match(await a.text('#xmN'), /^10 parades/);
   const R = X.read((await file(a)).raw).Sheets.REPORT, rows = Object.fromEntries(cellsOf(R, 'A').map(x => [x[1], x[0]])); assert.match(R.F1.v, /90% and above/); assert.equal(R['F' + rows['MEMBER D']].v, 'Passed'); assert.equal(R['F' + rows['MEMBER E']].v, 'Failed'); await a.ctx.close();
+});
+
+/* changes on top of the sample year: f runs in the page with (db, ids of the members, the year's parades) */
+const yearWith = async (f, o) => { const a = await yearOpen('', Object.assign({ go: null }, o)); await a.edit(`(db)=>{const ids=Object.keys(db).filter(k=>k.startsWith('people/')&&db[k].section==='members').map(k=>k.slice(7));(${f})(db,ids,${JSON.stringify(PAR)});}`); await a.go('report'); await a.act('excelMany').click(); return a; };
+const book = async a => { const wb = X.read((await file(a)).raw, { cellFormula: true }), R = X.utils.sheet_to_json(wb.Sheets.REPORT, { header: 1, raw: true, defval: '' }); let k = ''; const sec = {}, row = {}; R.forEach(r => { if (/^(Senior|Junior|Pre-Junior) Section$|^Section not set$/.test(r[0])) k = r[0]; else if (r[0] === 'Remarks:') k = ''; else if (k && /^MEMBER/.test(r[0])) { sec[r[0]] = k; row[r[0]] = r; } });
+  const div = h => { const all = X.utils.sheet_to_json(wb.Sheets[h], { header: 1, defval: '' }); return Object.fromEntries(all.filter(x => /^MEMBER/.test(x[2])).map(x => [x[2], x[3]])); }; return { wb, R, sec, row, div }; };
+
+test('year report: a day with only Leave marked was no parade, so nobody loses for it', async () => {
+  const a = await yearWith((db, ids) => { db['parades/2026-05-02'] = { status: 'open', marks: { [ids[0]]: { s: 'E', memo: 'Away' }, [ids[9]]: { s: 'E' } } }; });
+  assert.equal(await a.text('#xmN'), '10 parades · 1H 5 · 2H 5 · 15 members'); assert.match(await a.text('#xmM'), /1 day with only Leave marked, not counted as a parade\./);
+  const b = await book(a), one = X.utils.sheet_to_json(b.wb.Sheets['1H'], { header: 1, defval: '' }), S = one[0].indexOf('Parades'), r = one.find(x => x[2] === 'MEMBER A'); assert.equal(one[1][S], 5); assert.equal(r[S], 5); assert.equal(r[S + 1], 1); assert.ok(!r.slice(4, S).includes('L')); assert.equal(b.row['MEMBER A'][4], 1); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('year report: a member who moved up in July, and a past year after everyone has moved up', async () => {
+  const a = await yearWith((db, ids) => { db['people/' + ids[11]].division = 'jr'; db['people/' + ids[11]].sectionHistory = [{ from: 'pj', to: 'jr', at: '2026-07-01T04:00:00Z' }]; }, { phone: { width: 320, height: 568 } });
+  assert.match(await a.text('#xmMvN'), /^1 member changed section in 2026$/); assert.deepEqual(await a.sticksOut(), []); let b = await book(a); const L = 'MEMBER L';
+  assert.deepEqual([b.div('1H')[L], b.div('2H')[L], b.sec[L], b.row[L].at(-1)], ['P-JNR', 'JNR', 'Pre-Junior Section', 'Moved to Junior during 2026']);
+  await a.act('excelMany').click(); await a.page.selectOption('#xmS', 'last'); b = await book(a); assert.deepEqual([b.div('1H')[L], b.div('2H')[L], b.sec[L]], ['P-JNR', 'JNR', 'Junior Section']);
+  /* choosing dates has no such question */
+  await a.act('excelMany').click(); await a.page.click('[data-xmk="any"]'); assert.equal(await a.page.isVisible('#xmS'), false); await a.press('no');
+  /* next January: sections are moved up on New Year's Day (Malaysia time), and the report for 2026 stays as it was */
+  await a.edit(`(db)=>{Object.keys(db).filter(k=>k.startsWith('people/')&&db[k].division==='jr').forEach(k=>{const p=db[k];p.division='sr';p.sectionHistory=(p.sectionHistory||[]).concat([{from:'jr',to:'sr',at:'2026-12-31T17:00:00Z'}]);});}`);
+  await a.page.clock.setFixedTime(new Date('2027-01-02T10:00:00+08:00')); await a.go('report'); await a.act('excelMany').click(); await a.page.click('[data-xmy="2026"]'); await a.page.selectOption('#xmS', 'first'); assert.match(await a.text('#xmMvN'), /^1 member /); b = await book(a);
+  ['H', 'I', 'J', 'K'].forEach(c => { assert.equal(b.sec['MEMBER ' + c], 'Junior Section'); assert.equal(b.div('2H')['MEMBER ' + c], 'JNR'); }); assert.equal(b.sec[L], 'Pre-Junior Section'); assert.equal(b.sec['MEMBER A'], 'Senior Section'); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('year report: notes and the reason for no parade are comments on the cells', async () => {
+  const a = await yearWith((db, ids, par) => { db['parades/' + par[0]].marks[ids[3]].memo = 'Exam & <trial> 学校有表演'; db['parades/' + par[9]].marks[ids[11]].memo = 'x'.repeat(120); ids.slice(0, 11).forEach(i => { const m = db['parades/' + par[6]].marks[i]; if (m) m.memo = 'Note ' + i; }); });
+  const raw = (await file(a)).raw, wb = X.read(raw), z = X.CFB.read(raw, { type: 'buffer' }), txt = p => Buffer.from(X.CFB.find(z, p).content).toString('utf8'), at = h => Object.fromEntries(Object.entries(wb.Sheets[h]).filter(x => x[1] && x[1].c).map(([k, v]) => [k, v.c[0].t])), cell = (h, who, day) => { const all = X.utils.sheet_to_json(wb.Sheets[h], { header: 1, defval: '' }), mon = []; let m = ''; all[0].forEach((x, c) => { if (/^[A-Z][a-z]{2}$/.test(x)) m = x; mon[c] = m; });
+    return X.utils.encode_cell({ r: who ? all.findIndex(x => x[2] === who) : 1, c: all[1].findIndex((x, c) => c > 3 && x + ' ' + mon[c] === day) }); };
+  assert.deepEqual(at('1H'), { [cell('1H', 'MEMBER D', '10 Jan')]: 'Exam & <trial> 学校有表演', [cell('1H', '', '14 Feb')]: 'Chinese New Year <eve> & more' });
+  const two = at('2H'); assert.equal(Object.keys(two).length, 12); assert.equal(two[cell('2H', 'MEMBER L', '12 Dec')], 'x'.repeat(120)); assert.match(two[cell('2H', 'MEMBER A', '15 Aug')], /^Note /);
+  /* each comment has its box, with an id of its own, and REPORT has none */
+  const ids = ['1', '2'].flatMap(n => [...txt('/xl/drawings/vmlDrawing' + n + '.vml').matchAll(/<v:shape id="([^"]+)"/g)].map(m => m[1])); assert.equal(ids.length, 14); assert.equal(new Set(ids).size, 14); assert.equal(X.CFB.find(z, '/xl/comments3.xml'), null); assert.match(txt('/xl/worksheets/sheet1.xml'), /<pageSetup [^>]*\/><legacyDrawing r:id="rId1"\/><\/worksheet>$/); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('year report: the 3-year Service Badge list comes from the One Year Service badges, and only for a login that sees badges', async () => {
+  const seed = (db, ids) => { const one = 'b1', jr = 'b2', three = 'b3'; db['config/badges'] = { groups: [], items: [{ id: one, name: 'Senior One Year Service Badge (Silver)', sec: 'sr' }, { id: jr, name: 'Junior One Year Service Badge (Yellow)', sec: 'jr' }, { id: three, name: 'Three Year Service Badge', sec: 'sr' }] };
+    Object.keys(db).filter(k => k.startsWith('register/')).forEach(k => delete db[k]);
+    const reg = (i, t, id, more) => { db['register/r' + i] = { englishName: db['people/' + ids[i]].name.replace(/^Pte\. /, ''), section: i < 7 ? 'Senior' : 'Junior', badges: Object.assign(t.length ? { [id]: { on: t.at(-1), times: t } } : {}, more) }; };
+    reg(0, ['2024-12-07', '2025-12-06'], one); reg(1, ['2024-12-07', '2025-12-06'], one, { [three]: { on: '2025-12-06' } }); reg(2, ['2025-12-06'], one); reg(3, ['2023-12-02', '2024-12-07', '2026-12-05'], one); reg(4, [], one); reg(6, ['2024-12-07', '2025-12-06'], one); reg(7, ['2024-12-07', '2025-12-06'], jr); };
+  let a = await yearWith(seed), b = await book(a); const got = i => b.row['MEMBER ' + String.fromCharCode(65 + i)].slice(6), head = b.R[0]; assert.deepEqual(head.slice(6), ['One Year Service badges, with 2026', 'Notes']);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 11].map(got), [[3, '3-year Service Badge'], [3, ''], [2, ''], [3, '3-year Service Badge'], [1, ''], ['', ''], [2, ''], [3, ''], ['', '']]);
+  const at = b.R.findIndex(r => r[0] === '3-year Service Badges qualified (Senior)'); assert.deepEqual(b.R.slice(at + 1, at + 4).map(r => r.slice(0, 2)), [['MEMBER A', 'Eligible'], ['MEMBER D', 'Eligible'], ['', '']]); const r0 = b.R.findIndex(r => r[0] === 'MEMBER A') + 1; assert.equal(b.wb.Sheets.REPORT['G' + r0].f, `2+IF(F${r0}="Passed",1,0)`); assert.deepEqual(a.errors, []); await a.ctx.close();
+  /* a role with the report, but without badges and Members Data */
+  a = await yearWith(`(db,ids)=>{(${seed})(db,ids);db['staff/rep']={username:'rep',name:'Report only',duty:'custom',active:true,roles:[],access:{read:['reports'],write:[],see:['sq1','sq2','sq3','sq4'],mark:[]}};db['config/badges'].oys={min:95};}`);
+  await a.press('no'); await a.as('rep'); await a.go('report'); await a.act('excelMany').click(); b = await book(a); assert.equal(b.R[0].length, 6); assert.match(b.R[0][5], /95% and above/); assert.equal(b.row['MEMBER A'][5], 'Passed'); assert.equal(b.row['MEMBER D'][5], 'Failed'); assert.ok(!b.R.some(r => r[1] === 'Eligible')); assert.deepEqual(a.errors, []); await a.ctx.close();
 });
