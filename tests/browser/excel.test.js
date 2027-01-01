@@ -1,7 +1,7 @@
 /* Excel for many parades (the year report, and any dates): the file is really made, opened again and compared with what Parade HQ shows. */
 'use strict';
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict'), path = require('node:path'), fs = require('node:fs');
-const { start, SAT, LAST_SAT, NEXT_SAT } = require('../lib/app'), X = require('xlsx');
+const { start, until, SAT, LAST_SAT, NEXT_SAT } = require('../lib/app'), X = require('xlsx');
 const TOOL = path.resolve(__dirname, '../node_modules/xlsx/dist/xlsx.full.min.js'), sdk = u => /xlsx\.full\.min\.js/.test(u) && TOOL;
 let t; before(async () => { t = await start(); }); after(() => t.stop());
 
@@ -101,7 +101,7 @@ test('year report: 1H, 2H and REPORT, with the numbers worked out by hand', asyn
   WHO.forEach((w, i) => { const r = rowOf[nm(i)], v = c => R[c + r].v; assert.deepEqual([v('B'), v('C')], [w[3], w[4]]); assert.ok(Math.abs(v('D') - w[3] - w[4]) < 1e-9 && Math.abs(v('E') - (w[3] + w[4]) / 10) < 1e-9, nm(i)); assert.equal(v('F'), w[5], nm(i)); assert.match(R['B' + r].f, /^IFERROR\(VLOOKUP\(\$A\d+,'1H'!\$C\$\d+:\$[A-Z]+\$\d+,29,FALSE\),0\)$/); assert.match(R['F' + r].f, /"Passed","Failed"/); });
   const col = cellsOf(R, 'A').map(x => x[1]), part = (t, n) => col.slice(col.indexOf(t) + 1, col.indexOf(t) + 1 + n); assert.deepEqual(part('Senior Section', 7), [0, 1, 2, 3, 4, 5, 6].map(nm)); assert.deepEqual(part('Junior Section', 4), [7, 8, 9, 10].map(nm)); assert.deepEqual(part('Pre-Junior Section', 3), [11, 12, 14].map(nm)); assert.deepEqual(part('Section not set', 1), [nm(13)]);
   assert.equal(R['B' + rowOf['Number of parades in 2026']].v, 10); assert.equal(R['B' + rowOf['Pass mark for the 1-year Service Badge']].v, 0.7); assert.match(R.F1.v, /^Qualify for 1-year Service Badge \(70% and above\)$/);
-  const from = t => rowOf[t], list = (a1, b1) => cellsOf(R, 'B').filter(x => x[0] > from(a1) && x[0] < from(b1)).map(x => x[1]).filter(Boolean); assert.deepEqual(list('Best Attendance Award 2026', 'Good Attendance Award 2026'), [0, 1, 7, 8, 11, 12].map(nm)); assert.deepEqual(list('Good Attendance Award 2026', '3-year Service Badges qualified (Senior)'), [2, 3, 9].map(nm).concat('-'));
+  const from = t => rowOf[t], list = (a1, b1) => cellsOf(R, 'B').filter(x => x[0] > from(a1) && x[0] < from(b1)).map(x => x[1]).filter(Boolean); assert.deepEqual(list('Best Attendance Award 2026', 'Good Attendance Award 2026'), [0, 7, 8, 11].map(nm)); assert.deepEqual(list('Good Attendance Award 2026', '3-year Service Badges qualified (Senior)'), [1, 2, 3, 9, 12].map(nm));
   const q = from('1-year Service Badges qualified'); assert.deepEqual([1, 2, 3].map(n => [R['B' + (q + n)].v, Math.round(R['C' + (q + n)].v * 1e4)]), [[6, 8571], [3, 7500], [2, 6667]]); assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 
@@ -163,4 +163,28 @@ test('year report: the 3-year Service Badge list comes from the One Year Service
   /* a role with the report, but without badges and Members Data */
   a = await yearWith(`(db,ids)=>{(${seed})(db,ids);db['staff/rep']={username:'rep',name:'Report only',duty:'custom',active:true,roles:[],access:{read:['reports'],write:[],see:['sq1','sq2','sq3','sq4'],mark:[]}};db['config/badges'].oys={min:95};}`);
   await a.press('no'); await a.as('rep'); await a.go('report'); await a.act('excelMany').click(); b = await book(a); assert.equal(b.R[0].length, 6); assert.match(b.R[0][5], /95% and above/); assert.equal(b.row['MEMBER A'][5], 'Passed'); assert.equal(b.row['MEMBER D'][5], 'Failed'); assert.ok(!b.R.some(r => r[1] === 'Eligible')); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('year report: Best goes to the highest person, or the highest two where the officers say so, even under 90%', async () => {
+  const lists = b => { const from = t => b.R.findIndex(r => r[0] === t), part = (x, y) => b.R.slice(from(x) + 1, from(y)).map(r => String(r[1])).filter(Boolean).map(n => n.replace('MEMBER ', '')).join(' '); return [part('Best Attendance Award 2026', 'Good Attendance Award 2026'), part('Good Attendance Award 2026', '3-year Service Badges qualified (Senior)')]; };
+  /* H, I, J: Juniors under 90%, H highest; M: Pre-Junior with nothing but absences */
+  const a = await yearWith((db, ids, par) => { par.slice(0, 2).forEach(d => { db['parades/' + d].marks[ids[7]] = { s: 'A' }; }); par.slice(0, 3).forEach(d => { [8, 9].forEach(i => { db['parades/' + d].marks[ids[i]] = { s: 'A' }; }); }); par.forEach(d => { db['parades/' + d].marks[ids[11]] = { s: 'A' }; db['parades/' + d].marks[ids[12]] = { s: 'A' }; delete db['parades/' + d].marks[ids[14]]; }); }, { phone: { width: 320, height: 568 } });
+  assert.deepEqual(await a.sticksOut(), []); assert.deepEqual(lists(await book(a)), ['A H -', 'B C D - -']);
+  await a.act('excelMany').click(); await a.page.selectOption('[data-xmb="sr"]', '2'); await a.page.selectOption('[data-xmb="jr"]', '2'); assert.deepEqual(lists(await book(a)), ['A B H I -', 'C D - -']);
+  /* the choice stays for the next download, and choosing dates has no such question */
+  await a.act('excelMany').click(); assert.equal(await a.page.inputValue('[data-xmb="sr"]'), '2'); await a.page.click('[data-xmk="any"]'); assert.equal(await a.page.isVisible('#xmB'), false); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('One Year Service uses the whole year, so the page and the year report always agree', async () => {
+  const seed = (db, ids) => { db['config/badges'] = { groups: [], items: [{ id: 'b1', name: 'Senior One Year Service Badge (Silver)', sec: 'sr' }, { id: 'b2', name: 'Junior One Year Service Badge (Yellow)', sec: 'jr' }] }; Object.keys(db).filter(k => k.startsWith('register/')).forEach(k => delete db[k]); db['parades/2026-05-02'] = { status: 'open', marks: { [ids[0]]: { s: 'E' } } };
+    ids.slice(0, 13).forEach((id, i) => { db['register/r' + i] = { englishName: db['people/' + id].name.replace(/^Pte\. /, ''), section: i < 7 ? 'Senior' : i < 11 ? 'Junior' : 'Pre-Junior', badges: {} }; }); };
+  const a = await yearWith(seed, { phone: true }), b = await book(a), ticked = async () => (await a.page.$$eval('.oy-card', cs => cs.map(c => [...c.querySelectorAll('li')].filter(l => l.querySelector('input').checked).map(l => l.querySelector('b').textContent.trim().toUpperCase().replace('MEMBER ', '')).sort().join('')))).sort();
+  const passed = k => Object.keys(b.sec).filter(n => b.sec[n] === k && b.row[n][5] === 'Passed').map(n => n.replace('MEMBER ', '')).sort().join(''), want = [passed('Senior Section'), passed('Junior Section')].sort(); assert.deepEqual(want, ['ABCDEF', 'HIJ']);
+  await a.go('badges'); await a.act('bgTab', '[data-v="oys"]').click(); assert.deepEqual(await ticked(), want); assert.deepEqual(await a.sticksOut(), []);
+  /* K came in July and never missed since: 5 of 10 parades, so 50% and not close either; G has 68% */
+  const t1 = await a.text(); assert.doesNotMatch(t1, /Member K/); assert.match(t1, /Member G[\s\S]{0,40}68%/);
+  /* January: everyone has moved up. The badge for 2026 is still for the section they were in */
+  await a.edit(`(db)=>{Object.keys(db).filter(k=>k.startsWith('people/')&&db[k].division).forEach(k=>{const p=db[k],to={pj:'jr',jr:'sr',sr:'sr'}[p.division];if(to!==p.division){p.sectionHistory=[{from:p.division,to,at:'2027-01-01T04:00:00Z'}];p.division=to;}});Object.keys(db).filter(k=>k.startsWith('register/')).forEach(k=>{db[k].section={'Pre-Junior':'Junior',Junior:'Senior',Senior:'Senior'}[db[k].section];});}`);
+  await a.page.clock.setFixedTime(new Date('2027-01-02T10:00:00+08:00')); await a.go('badges'); await a.act('bgTab', '[data-v="oys"]').click(); await a.page.selectOption('[data-on="oyYearSel"]', '2026'); assert.deepEqual(await ticked(), want);
+  await a.act('oyGive').click(); await until(async () => { const db = await a.db(); return Object.keys(db).filter(k => k.startsWith('register/') && (db[k].badges.b2 || {}).on === '2026-12-31').length === 3; }, 'given'); assert.deepEqual(a.errors, []); await a.ctx.close();
 });

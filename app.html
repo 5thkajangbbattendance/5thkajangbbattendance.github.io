@@ -2007,7 +2007,8 @@ body.va-on .motto-foot{margin-bottom:84px}body.va-on.pg-inventory .wrap{padding-
 @media print{.va-bar{display:none}}
 /* ---------- Excel for many parades ---------- */
 .xm-n{font-weight:700;margin:0;min-height:1.5em}
-.xm-m{margin:4px 0 0;font-size:var(--text-sm);color:var(--muted)}#xmAny[hidden]{display:none}
+.xm-m{margin:4px 0 0;font-size:var(--text-sm);color:var(--muted)}#xmAny[hidden],.xm-b[hidden]{display:none}
+.xm-b{border:0;padding:0;margin:0;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.xm-b legend{padding:0;margin-bottom:6px;font-size:var(--text-sm);font-weight:600}.xm-b label{min-width:0}.xm-b span{display:block;font-size:var(--text-sm);color:var(--muted);margin-bottom:4px}.xm-b .input{width:100%;padding-left:8px;padding-right:4px}
 /* ---------- note on a mark ---------- */
 .mk-add{background:none;border:0;padding:8px 6px;margin:-8px -6px;font:inherit;font-weight:700;color:var(--accent-text);cursor:pointer;white-space:nowrap}
 .mk-add:hover{text-decoration:underline;text-underline-offset:3px}
@@ -4383,7 +4384,7 @@ ACT.excel=function(b){
 };
 
 /* ---------- Excel for many parades: names down the side, every parade between two dates across the top ---------- */
-var XM={kind:'year',from:'',to:'',g:'all',y:'',sec:'first'};   /* y: the year button in use, so "this year" always ends today */
+var XM={kind:'year',from:'',to:'',g:'all',y:'',sec:'first',best:{sr:1,jr:1,pj:1}};   /* y: the year button in use, so "this year" always ends today */
 function xmYears(){var o={};paradeDates().forEach(function(d){if(d<=today())o[d.slice(0,4)]=1;});return Object.keys(o).sort().reverse();}
 function xmYear(y){XM.y=y;XM.from=y+'-01-01';XM.to=y===today().slice(0,4)?today():y+'-12-31';}
 function xmDates(){return paradeDates().filter(function(d){return d>=XM.from&&d<=XM.to&&d<=today();});}
@@ -4401,9 +4402,9 @@ function xmGroupName(){return XM.g==='all'?'Everyone':XM.g==='members'?'All memb
 ACT.excelMany=function(){
   var ys=xmYears(); if(!ys.length){toast('No parades yet.');return;}
   if(XM.y||!XM.from||!XM.to) xmYear(XM.y||ys[0]);
-  var paint=function(w){var yr=XM.kind==='year', say=[], ok;if(yr){if(!XM.y)xmYear(ys[0]);var q=xyData(XM.y), no=q.ppl.filter(function(p){return !q.sec[p.id].r;}).length, mv=q.moved.length;ok=q.ds.length>0;
-      if(ok&&q.miss)say.push(plural(q.miss,'mark')+' missing (yellow in the file). Each counts as 0.');if(ok&&no)say.push(plural(no,'member')+' with no BB section, left out of the awards.');if(q.lone)say.push(plural(q.lone,'day')+' with only Leave marked, not counted as '+(q.lone===1?'a parade.':'parades.'));$('#xmMvN',w).textContent=plural(mv,'member')+' changed section in '+XM.y;}else ok=XM.from&&XM.to&&XM.from<=XM.to&&xmDates().length>0;
-    $('#xmN',w).textContent=xmSay();$('#xmM',w).hidden=!say.length;$('#xmM',w).innerHTML=say.map(esc).join('<br>');$('#xmAny',w).hidden=yr;$('#xmMv',w).hidden=!(yr&&ok&&mv);$('[data-m=go]',w).disabled=!ok;
+  var paint=function(w){var yr=XM.kind==='year', say=[], ok;if(yr){if(!XM.y)xmYear(ys[0]);var q=xyData(XM.y), no=q.ppl.filter(function(p){return !q.sec[p.id].r;}).length, mv=q.moved.length;ok=q.ds.length>0&&q.ppl.length>0;
+      if(ok&&q.miss)say.push(plural(q.miss,'mark')+' missing (yellow in the file). Each counts as 0.');if(ok&&no)say.push(plural(no,'member')+' with no BB section, left out of the awards.');if(q.lone)say.push(plural(q.lone,'day')+' with only Leave marked, not counted as '+(q.lone===1?'a parade.':'parades.'));if(ok&&oyRule().leave)say.push('Leave counts here, but One Year Service is set to leave it out.');$('#xmMvN',w).textContent=plural(mv,'member')+' changed section in '+XM.y;}else ok=XM.from&&XM.to&&XM.from<=XM.to&&xmDates().length>0;
+    $('#xmN',w).textContent=xmSay();$('#xmM',w).hidden=!say.length;$('#xmM',w).innerHTML=say.map(esc).join('<br>');$('#xmAny',w).hidden=yr;$('#xmMv',w).hidden=!(yr&&ok&&mv);$('#xmB',w).hidden=!(yr&&ok);$('[data-m=go]',w).disabled=!ok;
     $$('[data-xmk]',w).forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.xmk===XM.kind));});
     $$('[data-xmy]',w).forEach(function(b){var y=b.dataset.xmy;b.setAttribute('aria-pressed',String(XM.from===y+'-01-01'&&XM.to===(y===today().slice(0,4)?today():y+'-12-31')));});};
   openModal({title:'Excel for many parades',keepActions:true,
@@ -4411,11 +4412,12 @@ ACT.excelMany=function(){
       '<div class="form" id="xmAny"><div class="grid2"><label class="field"><span>From</span><input class="input" type="date" id="xmF" value="'+esc(XM.from)+'" max="'+today()+'"></label><label class="field"><span>To</span><input class="input" type="date" id="xmT" value="'+esc(XM.to)+'" max="'+today()+'"></label></div>'+
       '<label class="field"><span>Who</span><select class="input" id="xmG">'+[['all','Everyone'],['members','All members']].concat(GROUPS.map(function(g){return [g,GROUP_LABEL[g]];})).map(function(o){return opt(o[0],o[1],XM.g);}).join('')+'</select></label></div>'+
       '<label class="field" id="xmMv" hidden><span id="xmMvN"></span><select class="input" id="xmS">'+opt('first','Show in the first section',XM.sec)+opt('last','Show in the new section',XM.sec)+'</select></label>'+
+      '<fieldset class="xm-b" id="xmB"><legend>Best Attendance Award</legend>'+['sr','jr','pj'].map(function(k){return '<label><span>'+DIV_LABEL[k]+'</span><select class="input" data-xmb="'+k+'">'+opt('1','Top 1',String(XM.best[k]))+opt('2','Top 2',String(XM.best[k]))+'</select></label>';}).join('')+'</fieldset>'+
       '<div><p class="xm-n" id="xmN" aria-live="polite"></p><p class="xm-m" id="xmM" hidden></p></div></form>',
     actions:[{label:'Cancel',value:'no'},{label:'Download',value:'go',kind:'primary'}],
     onOpen:paint,
     onClick:function(e,w){var b=e.target.closest('[data-xmy],[data-xmk]');if(!b)return;if(b.dataset.xmk){XM.kind=b.dataset.xmk;paint(w);return;}xmYear(b.dataset.xmy);$('#xmF',w).value=XM.from;$('#xmT',w).value=XM.to;paint(w);},
-    onChange:function(e,w){var v=e.target.value;if(e.target.id==='xmF'){XM.from=v;XM.y='';}else if(e.target.id==='xmT'){XM.to=v;XM.y='';}else if(e.target.id==='xmG')XM.g=v;else if(e.target.id==='xmS')XM.sec=v;else return;paint(w);},
+    onChange:function(e,w){var v=e.target.value;if(e.target.id==='xmF'){XM.from=v;XM.y='';}else if(e.target.id==='xmT'){XM.to=v;XM.y='';}else if(e.target.id==='xmG')XM.g=v;else if(e.target.id==='xmS')XM.sec=v;else if(e.target.dataset.xmb)XM.best[e.target.dataset.xmb]=+v;else return;paint(w);},
     onAction:function(v){if(v!=='go')return;return loadXLSX().then(XM.kind==='year'?xySave:xmSave);}});
 };
 function xmSave(X){
@@ -4450,17 +4452,22 @@ function xmSave(X){
    1H and 2H (every Saturday of the half year, squad by squad, with each member's score and %) and REPORT (each section from the highest score
    down, who passes for the 1-year Service Badge, and the awards). The sums are real formulas, so a mark changed in Excel changes the numbers.
    As in that file, the % is the score ÷ all parades held, so a parade with no mark counts as 0; N/A in 1H or 2H leaves it out there. */
-var DIV_SHORT={sr:'SNR',jr:'JNR',pj:'P-JNR','':'-'}, XY_AWARD=90, XY_TOP=2;
+var DIV_SHORT={sr:'SNR',jr:'JNR',pj:'P-JNR','':'-'}, XY_AWARD=90;
 /* The BB section a member was in on a date: the changes saved since then are taken back, newest first. */
 function divOn(p,d){
   var v=p.division||''; (p.sectionHistory||[]).filter(function(h){return h&&Date.parse(h.at)>0;}).sort(function(a,b){return a.at<b.at?1:-1;}).every(function(h){if(klNow(new Date(h.at)).date<=d)return false;if(DIV_LABEL[h.from])v=h.from;return true;});
   return DIV_LABEL[v]?v:'';
 }
-/* ds: the parades. A day with nobody marked but members on Leave was no parade, so it is left out (lone). sec: each member's section in 1H, in 2H and in
+/* The days of a year that were parades for the members, and the days that only look like one: members on Leave and nobody else marked. */
+function yearParades(y){
+  var all=roll(true).filter(function(p){return p.section==='members';}), o={ds:[],lone:0};
+  paradeDates().forEach(function(d){if(d.slice(0,4)!==y||d>today())return;var l=all.map(function(p){return markOf(d,p.id);}).filter(function(m){return m!=='U';});if(l.some(function(m){return m!=='E';}))o.ds.push(d);else if(l.length)o.lone++;});
+  return o;
+}
+/* ds: the parades. sec: each member's section in 1H, in 2H and in
    REPORT (r: the one they started the year in, or the newest, as chosen in the pop-up). moved: who changed section during the year. */
 function xyData(y){
-  var all=roll(true).filter(function(p){return p.section==='members'&&sees(groupOf(p));}), now=y===today().slice(0,4), has=function(d,t){return all.some(function(p){return t(markOf(d,p.id));});};
-  var days=paradeDates().filter(function(d){return d.slice(0,4)===y&&d<=today()&&has(d,function(m){return m!=='U';});}), ds=days.filter(function(d){return has(d,function(m){return m!=='U'&&m!=='E';});}), miss=0, gap={}, sec={}, moved=[], first={};
+  var all=roll(true).filter(function(p){return p.section==='members'&&sees(groupOf(p));}), now=y===today().slice(0,4), yp=yearParades(y), ds=yp.ds, miss=0, gap={}, sec={}, moved=[], first={};
   var half=[['1H',1,'January to June '+y],['2H',7,'July to December '+y]].map(function(h){var a=y+(h[1]<7?'-01':'-07')+'-01',b=y+(h[1]<7?'-06-30':'-12-31'),l=ds.filter(function(d){return d>=a&&d<=b;});return {k:h[0],t:h[2],a:a,b:b,ds:l,n:l.length};});
   var ppl=all.filter(function(p){
     var m=ds.filter(function(d){return markOf(d,p.id)!=='U';}), on=p.active!==false; if(!m.length) return on&&now; first[p.id]=m[0];
@@ -4471,8 +4478,8 @@ function xyData(y){
     half.forEach(function(h){o[h.k]=now&&h.b>=today()?divOf(p):divOn(p,h.ds[h.n-1]||h.b);});
   });
   /* a member is in 1H or 2H if they were in the company then, as in the company's file */
-  half.forEach(function(h){h.ppl=ppl.filter(function(p){return !h.n||!first[p.id]||h.ds.some(function(d){return markOf(d,p.id)!=='U'||gap[d+p.id];});});});
-  return {y:y,ds:ds,ppl:ppl,miss:miss,gap:gap,half:half,sec:sec,moved:moved,lone:days.length-ds.length};
+  half.forEach(function(h){h.ppl=ppl.filter(function(p){return !h.n||!first[p.id]||h.ds.some(function(d){return markOf(d,p.id)!=='U'||gap[d+p.id];});});if(!h.ppl.length)h.ppl=ppl;});
+  return {y:y,ds:ds,ppl:ppl,miss:miss,gap:gap,half:half,sec:sec,moved:moved,lone:yp.lone};
 }
 function xySave(X){
   var q=xyData(XM.y), y=q.y, L=X.utils.encode_col, NAVY='002060', YEL='FFE600', names={}, nm={};
@@ -4526,7 +4533,7 @@ function xySave(X){
   secs=secs.filter(function(k){return q.ppl.some(function(p){return divIn(p)===k;});}); var tot=secs.reduce(function(t,k){return t+q.ppl.filter(function(p){return divIn(p)===k;}).length+3;},0), three=[], rN=tot+3, rP=tot+4, $N='$B$'+rN, $P='$B$'+rP;
   secs.forEach(function(k){
     var H={b:1,bg:YEL,h:'center',v:'center',w:1,bd:1}, l=q.ppl.filter(function(p){return divIn(p)===k;}).map(function(p){var a=score(p,hs[0]),b=score(p,hs[1]),t=Math.round((a+b)*100)/100;return {p:p,a:a,b:b,t:t,pc:N?t/N:0};});
-    l.sort(function(a,b){return b.t-a.t||(nm[a.p.id]<nm[b.p.id]?-1:1);}); l.forEach(function(x){x.rank=1+l.filter(function(o){return o.t>x.t;}).length;x.aw=k&&Math.round(x.pc*1e4)>=XY_AWARD*100?(x.rank<=XY_TOP?'best':'good'):'';});
+    l.sort(function(a,b){return b.t-a.t||(nm[a.p.id]<nm[b.p.id]?-1:1);}); l.forEach(function(x){x.rank=1+l.filter(function(o){return o.t>x.t;}).length;x.aw=!k||!x.t?'':x.rank<=(+XM.best[k]||1)?'best':Math.round(x.pc*1e4)>=XY_AWARD*100?'good':'';});
     ['Attendance Report for '+y,'1H','2H','Total Attendance Score','Total Attendance %'].forEach(function(t,c){R.put(r,c,t,c?H:Object.assign({},H,{h:'left'}));}); R.put(r,5,[['Qualify for 1-year Service Badge '],['('+min+'% and above)','FF0000']],H); if(svc.any)R.put(r,6,'One Year Service badges, with '+y,H); if(W>5)R.put(r,W,'Notes',H); R.high[r]=34; r++;
     fillRow(r,B); R.put(r,0,lab(k),{b:1,u:1,bd:1}); r++; var f=r;
     l.forEach(function(x){var bg=x.aw==='best'?{bg:'FFF2CC',b:1}:x.aw==='good'?{bg:'D6DCE4'}:{}, st=function(o){return Object.assign({bd:1},bg,o);};
@@ -4543,7 +4550,7 @@ function xySave(X){
   row('Number of parades in '+y); R.put(r,1,N,{b:1,bd:1},ref['1H'].n+'+'+ref['2H'].n); if(N){R.put(r,3,'Last one counted: '+fmtDate(q.ds[N-1]),note);R.merge(r,3,r,5);} r++;
   row('Pass mark for the 1-year Service Badge'); R.put(r,1,min/100,{b:1,bd:1,nf:'0%',c:'0000FF'}); r++;
   head('1-year Service Badges qualified'); info.forEach(function(s){var g='$F$'+s.f+':$F$'+s.e, n=s.l.filter(function(x){return Math.round(x.pc*1e4)>=min*100;}).length;row('- '+lab(s.k));R.put(r,1,n,{b:1,bd:1},'COUNTIF('+g+',"Passed")');R.put(r,2,n/s.l.length,{b:1,bd:1,nf:'0.00%'},'COUNTIF('+g+',"Passed")/COUNTA($A$'+s.f+':$A$'+s.e+')');r++;});
-  [['Best','best','Top '+XY_TOP+' in each section with '+XY_AWARD+'% or more'],['Good','good','Others with '+XY_AWARD+'% or more']].forEach(function(w){head(w[0]+' Attendance Award '+y,w[2]);
+  [['Best','best','The highest % in each section'],['Good','good','Others with '+XY_AWARD+'% or more']].forEach(function(w){head(w[0]+' Attendance Award '+y,w[2]);
     info.forEach(function(s){if(!s.k)return;var l=s.l.filter(function(x){return x.aw===w[1];});(l.length?l:[null]).forEach(function(x,i){row(i?'':'- '+lab(s.k));R.put(r,1,x?nm[x.p.id]:'-',{h:'center',bd:1});R.merge(r,1,r,2);r++;});});});
   ['3-year Service Badges qualified (Senior)','Junior Service Badges','Link Badge'].forEach(function(t,i){var l=i?svc[i===1?'js':'link'].map(function(id){return nm[id];}):three;head(t,!svc.any?'':i?'Given in Badges in '+y:'3 One Year Service badges or more, with '+y);l.concat(['','','']).forEach(function(n){row(n);if(n)R.put(r,1,'Eligible',{h:'center',bd:1});r++;});});
   R.put(r+1,0,'Made by Parade HQ, '+fmtStamp(new Date(nowMs()).toISOString()),{sz:8,c:'7F7F7F'});
@@ -5565,15 +5572,17 @@ ACT.bgGive=function(){
     .then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+(rp?' for '+on.slice(0,4):'')+' given to '+plural(ids.length,'member'));bgRender();},function(e){toast(e.message);});
 };
 /* -- One Year Service: who meets the company's attendance rule for a year (config/badges.oys {min:%,leave:true = Leave parades left out}).
-   Junior members get the Junior badge, Senior members the Senior one. The rate is the same as on the member's profile. -- */
+   Junior members get the Junior badge, Senior members the Senior one. The rate is for the whole year, as in the year report: points ÷ all
+   parades held, so a member who joined in July has missed the parades before (Member profiles leaves those out). -- */
 var OY={y:'',pick:null,on:'',key:''};
 function oyRule(){var o=(ST.badgeCfg||{}).oys||{},m=+o.min;return {min:m>0&&m<=100?m:70,leave:!!o.leave};}
 function oyBadges(){return bgItems().filter(function(b){return !b.retired&&bgOneYear(b.name)&&(b.sec==='jr'||b.sec==='sr');}).sort(function(a){return a.sec==='jr'?-1:1;});}
 function oyYear(){return OY.y||today().slice(0,4);}
 function oyYears(){var ys={};ys[today().slice(0,4)]=1;paradeDates().forEach(function(d){if(d<=today())ys[d.slice(0,4)]=1;});return Object.keys(ys).sort().reverse();}
-function oyRate(pid,y,leave){var c=Object.assign({},pfAtt(pid,y).c);if(leave)c.E=0;var n=markedOf(c);return {rate:n?Math.round(rateOf(c)*10)/10:null,n:n};}
-function oyRows(b,y){var R=oyRule();return bgMembers(b.sec).map(function(r){var p=personOfReg(r);if(!p||p.active===false)return null;var x=oyRate(p.id,y,R.leave);
-  return {r:r,b:b,rate:x.rate,n:x.n,has:bgHolds(r,b,'',y+'-01-01')};}).filter(Boolean).sort(function(a,b){return (b.rate||0)-(a.rate||0)||String(a.r.englishName||'').localeCompare(String(b.r.englishName||''));});}
+function oyRate(pid,ds,leave){var c=zero();ds.forEach(function(d){c[markOf(d,pid)]++;});var n=markedOf(c),N=ds.length-(leave?c.E:0);if(leave)c.E=0;return {rate:n&&N>0?Math.round(ptsOf(c)/N*1e4)/100:null,n:n,N:ds.length};}
+/* The section is the one they were in that year, so a badge for last year can still be given after everyone has moved up. */
+function oyRows(b,y){var R=oyRule(),ds=yearParades(y).ds,past=y<today().slice(0,4)&&ds.length;return Object.keys(ST.register||{}).map(function(k){var r=Object.assign({id:k},ST.register[k]),p=personOfReg(r);if(!p||p.active===false||((past&&divOn(p,ds[ds.length-1]))||regSecKey(r))!==b.sec)return null;var x=oyRate(p.id,ds,R.leave);
+  return {r:r,b:b,rate:x.rate,n:x.n,N:x.N,has:bgHolds(r,b,'',y+'-01-01')};}).filter(Boolean).sort(function(a,b){return (b.rate||0)-(a.rate||0)||String(a.r.englishName||'').localeCompare(String(b.r.englishName||''));});}
 function oyOk(x,R){return !x.has&&x.rate!=null&&x.rate>=R.min;}
 function oyClose(x,R){return !x.has&&x.rate!=null&&x.rate<R.min&&x.rate>=R.min-10;}
 function oyOn(){var y=oyYear(),cur=today().slice(0,4);return OY.on&&OY.on.slice(0,4)===y?OY.on:(y===cur?today():y+'-12-31');}
@@ -5594,7 +5603,7 @@ function oyView(ed){
         has=rows.filter(function(x){return x.has;}), below=rows.length-ok.length-close.length-has.length;
     var tickN=ok.concat(close).filter(function(x){return OY.pick[x.r.id];}).length; nTick+=tickN;
     var li=function(x){var c=x.rate>=R.min?'hi':'mid';return '<li><label><input type="checkbox" data-on="oyPick" value="'+esc(x.r.id)+'"'+(OY.pick[x.r.id]?' checked':'')+(ed?'':' disabled')+'>'+avatar(x.r.englishName||'?','sm')+
-      '<span class="grow"><b>'+esc(x.r.englishName||'')+'</b><small>'+esc(x.r.rank||'')+(x.r.rank?' · ':'')+plural(x.n,'parade')+'</small></span><span class="oy-pc '+c+'">'+fmtPct(x.rate)+'</span></label></li>';};
+      '<span class="grow"><b>'+esc(x.r.englishName||'')+'</b><small>'+esc(x.r.rank||'')+(x.r.rank?' · ':'')+(x.n<x.N?x.n+' of '+plural(x.N,'parade')+' marked':plural(x.N,'parade'))+'</small></span><span class="oy-pc '+c+'">'+x.rate+'%</span></label></li>';};
     var sh=function(t,n,btn){return '<div class="bg-sh"><b>'+t+' <span>'+n+'</span></b>'+(btn||'')+'</div>';};
     var allOn=ok.length&&ok.every(function(x){return OY.pick[x.r.id];});
     h+='<section class="card oy-card"><div class="oy-h"><span class="eyebrow">'+esc(bgSecLabel(b.sec))+'</span><h2>'+esc(b.name)+'</h2></div>'+
