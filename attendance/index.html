@@ -1787,7 +1787,7 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .st-tools .searchbox{flex:1 1 260px;max-width:400px}
 .st-tools .seg{align-self:auto}
 .st-list{list-style:none;margin:0;padding:0}
-.st-hd,.st-row{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,1.7fr) 104px 116px;gap:16px;align-items:center;padding:14px 20px}
+.st-hd,.st-row{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,1.5fr) 92px 232px;gap:16px;align-items:center;padding:14px 20px}
 .st-hd.no-act,.st-list.no-act .st-row{grid-template-columns:minmax(230px,1fr) minmax(0,1.7fr) 104px}
 .st-hd{padding-block:9px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:.8125rem;font-weight:700;color:var(--muted);letter-spacing:.01em}
 .st-row{border-top:1px solid var(--line);transition:background-color .12s}
@@ -1799,17 +1799,18 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .st-user{display:block;font-size:var(--text-sm);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-acc{display:flex;flex-direction:column;gap:6px;min-width:0}
 .st-can{margin:0;font-size:var(--text-sm);color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.st-act{display:flex;justify-content:flex-end}
+.st-act{display:flex;justify-content:flex-end;gap:8px}
 .st-off-tag{display:none}
 .st-row.is-off .av{opacity:.5}
 .st-row.is-off .st-who b{color:var(--muted)}
 .st-empty{margin:0;padding:28px 20px;text-align:center;color:var(--muted);border-top:1px solid var(--line)}
 .st-foot{margin:0;padding:12px 20px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
+@media (max-width:1180px){.st-hd,.st-row{grid-template-columns:minmax(200px,1fr) minmax(0,1.6fr) 92px 112px}.st-act{flex-direction:column}}
 @media (max-width:860px){
   .st-hd{display:none}
-  .st-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"who act" "acc acc";gap:10px 12px;padding:14px 16px}
+  .st-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"who" "acc" "act";gap:10px 12px;padding:14px 16px}
   .st-list.no-act .st-row{grid-template-columns:minmax(0,1fr);grid-template-areas:"who" "acc";gap:10px 12px;padding:14px 16px}
-  .st-who{grid-area:who}.st-stat{display:none}.st-off-tag{display:inline-flex}.st-acc{grid-area:acc;padding-left:52px}.st-act{grid-area:act;align-self:start}
+  .st-who{grid-area:who}.st-stat{display:none}.st-off-tag{display:inline-flex}.st-acc{grid-area:acc;padding-left:52px}.st-act{grid-area:act;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;padding-left:52px}
   .st-tools{padding:12px 16px}.st-foot{padding:12px 16px}
 }
 .st-key{flex-direction:row;align-items:center;flex-wrap:wrap;gap:16px}
@@ -1998,6 +1999,13 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .lv-set{display:flex;flex-direction:column;gap:14px}
 .lv-set .check{align-items:flex-start}.lv-set .check input{margin-top:2px;flex:none}
 .lv-set .check b{display:block;font-weight:600}.lv-set .check small{display:block;color:var(--muted);font-size:.8rem}
+/* ---------- View as ---------- */
+.va-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:var(--z-float);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 24px);padding:7px 7px 7px 16px;border-radius:999px;background:#F4B63F;color:#1B2540;box-shadow:0 10px 28px -8px rgba(10,18,36,.55),0 0 0 1px rgba(27,37,64,.18)}
+.va-bar svg{width:20px;height:20px;flex:none}.va-t{min-width:0;line-height:1.2}.va-t b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.va-t small{display:block;font-size:.8rem;font-weight:600}
+.va-bar button{flex:none;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#1B2540;color:#fff;font:inherit;font-weight:700;cursor:pointer}.va-bar button:hover{background:#2C3A5E}.va-bar button:focus-visible{outline:3px solid #1B2540;outline-offset:2px}
+body.va-on .motto-foot{margin-bottom:84px}body.va-on.pg-inventory .wrap{padding-bottom:96px}body.va-on .toast{bottom:calc(150px + env(safe-area-inset-bottom,0px))}body.va-on .pr-save{bottom:calc(144px + env(safe-area-inset-bottom,0px))}body.login-mode .va-bar{display:none}
+@media (min-width:1000px){.va-bar{bottom:22px;left:calc(50% + 132px)}body.va-on .toast{bottom:94px}body.va-on .pr-save{bottom:90px}}
+@media print{.va-bar{display:none}}
 /* ---------- Excel for many parades ---------- */
 .xm-n{font-weight:700;margin:0;min-height:1.5em}
 /* ---------- note on a mark ---------- */
@@ -2540,7 +2548,7 @@ function pct(n,d){return d?Math.round(n/d*1000)/10:0;}
 function fmtPct(v){return (Math.round(v*10)/10)+'%';}
 function rateOf(c){var d=markedOf(c);return d?ptsOf(c)/d*100:null;}
 function initials(n){var w=String(n||'').split(/\s+/).map(function(x){var m=x.match(/[A-Za-z0-9\u00C0-\u024F\u3400-\u9FFF]/);return m?m[0]:'';}).filter(Boolean);return (w.slice(0,2).join('')||'?').toUpperCase();}
-function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
+function ls(k,v){if(VA){if(v===undefined){if(k in VA.ls)return VA.ls[k];}else{VA.ls[k]=v===null?null:String(v);return;}}try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
 function plural(n,w,pl){return n+' '+(n===1?w:(pl||w+'s'));}
 function avClass(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return 'av av'+(Math.abs(h)%6);}
 function avatar(name,extra){return '<span class="'+avClass(String(name||'?'))+(extra?' '+extra:'')+'" aria-hidden="true">'+esc(initials(name))+'</span>';}
@@ -2579,6 +2587,41 @@ function applyAppearance(){
 }
 applyAppearance();
 
+/* ---------- View as: the Owner sees Parade HQ as another login sees it ----------
+   Parade HQ opens again as that login: the same pages, the same records loaded, the same buttons. It is for looking only. While VA is set
+   nothing can be saved: both storages, Inventory's connection and the Google Drive calls all refuse (vaNo), what this phone remembers stays in
+   memory, and everything that saves by itself is off. It is kept for this tab only and ends with Stop, or when the tab closes. */
+var VA=null, VA_KEY='bb-view-as', vaClick=0;
+function vaNo(){var e=new Error('Look only. Nothing is saved while you view as '+VA.name+'.');e.code='view-as';return Promise.reject(e);}
+function vaWant(v){try{if(v===undefined)return sessionStorage.getItem(VA_KEY)||'';if(v)sessionStorage.setItem(VA_KEY,v);else sessionStorage.removeItem(VA_KEY);return true;}catch(e){return v===undefined?'':false;}}
+function vaCanBe(s){return !!s&&s.active!==false&&s.duty!=='owner';}
+function vaStop(msg){vaWant('');if(msg)toast(msg);setTimeout(function(){location.hash='#staff';location.reload();},msg?1400:0);}
+/* Called once the sign-in is known. Only the Owner can do this; the database checks every read and save against the real sign-in anyway. */
+function vaBoot(go){
+  var id=vaWant(); if(!id) return go(); if(ME.duty!=='owner'||id===ME.uid){vaWant('');return go();}
+  var use=function(s){
+    if(!vaCanBe(s)){vaWant('');go();toast('That login can\u2019t be viewed now.');return;}
+    VA={uid:id,name:s.name||'this login',ls:{}}; ME={uid:id,name:s.name,duty:s.duty,squad:s.squad||null,username:s.username,access:s.access||null,roles:s.roles||null};
+    vaLock(); vaBar(); go();
+  };
+  return Store.get('staff/'+id).then(use,function(){return MODE==='firebase'?Fire.cached('staff/'+id).then(use):use(null);});
+}
+/* The database connection itself refuses to save, whoever asks (Inventory uses the same connection). */
+function vaLock(){
+  if(MODE!=='firebase') return;
+  Fire.fs.batch=function(){var b={commit:vaNo};b.set=b.update=b.delete=function(){return b;};return b;}; Fire.fs.runTransaction=vaNo;
+  var D1=firebase.firestore.DocumentReference&&firebase.firestore.DocumentReference.prototype, C1=firebase.firestore.CollectionReference&&firebase.firestore.CollectionReference.prototype;
+  if(D1) D1.set=D1.update=D1.delete=vaNo; if(C1) C1.add=vaNo;
+}
+function vaBar(){
+  var b=document.createElement('div'); b.id='vaBar'; b.className='va-bar'; b.setAttribute('role','status');
+  b.innerHTML=ICON.eye+'<span class="va-t"><b>Viewing as '+esc(VA.name)+'</b><small>Look only</small></span><button type="button" data-act="vaStop">Stop</button>';
+  document.body.appendChild(b); document.body.classList.add('va-on');
+}
+document.addEventListener('pointerdown',function(){vaClick=Date.now();},true);
+/* A button whose save was refused and that says nothing itself: say it here. */
+window.addEventListener('unhandledrejection',function(e){if(VA&&e.reason&&e.reason.code==='view-as'){e.preventDefault();if(Date.now()-vaClick<6000)toast(e.reason.message);}});
+
 /* ---------- storage: one interface, two backends ---------- */
 var DEL={__del:1};
 function isDel(v){return v===DEL||(v&&typeof v==='object'&&v.__del===1);}
@@ -2607,6 +2650,7 @@ var Local={
   subDoc:function(path,cb){var s={doc:path,cb:cb};this.subs.push(s);this.emit(s);return function(){s.dead=true;};},
   get:function(path){return Promise.resolve(clone(this.db[path])||null);},
   commit:function(ops){
+    if(VA) return vaNo();
     var db=this.db, touched={}, self=this;
     ops.forEach(function(o){
       if(o.del) delete db[o.path]; else if(o.merge) db[o.path]=deepMerge(db[o.path]||{},o.data); else db[o.path]=strip(clone(o.data));
@@ -2646,9 +2690,10 @@ var Fire={
   get:function(path){return this.fs.doc(path).get().then(function(d){return d.exists?d.data():null;}).catch(function(e){throw friendly(e);});},
   /* Every batch is queued at once, in order. The phone shows the change straight away and keeps it even if the app is closed;
      Firestore sends it when there is signal. netTrack lets the screen carry on instead of waiting for the server. */
-  commit:function(ops){var p;try{p=this.write(ops);}catch(e){return Promise.reject(friendly(e));}return netTrack(p);},
+  commit:function(ops){if(VA)return vaNo();var p;try{p=this.write(ops);}catch(e){return Promise.reject(friendly(e));}return netTrack(p);},
   /* The save itself: finishes only when the server has confirmed it (Restore waits for this). */
   write:function(ops){
+    if(VA) return vaNo();
     var self=this, acks=[];
       for(var i=0;i<ops.length;i+=450){
         var b=self.fs.batch();
@@ -2661,7 +2706,7 @@ var Fire={
 Local.write=Local.commit; /* the plain save, before the activity log is added to commit below */
 var Store=MODE==='firebase'?Fire:Local;
 var rawCommit=Store.commit.bind(Store);
-Store.commit=function(ops){var r=rawCommit(withLog(ops));mvAfter(ops);return r;};
+Store.commit=function(ops){if(VA)return vaNo();var r=rawCommit(withLog(ops));mvAfter(ops);return r;};
 /* ---------- Offline: changes are saved on this phone and sent when there is signal ----------
    NET.n counts saves from this visit the server has not confirmed yet; NET.old is set when saves from an earlier visit are still
    waiting (checked once when the app opens). The chip in the header says "Offline" or "Sending…"; tapping it explains. */
@@ -2779,14 +2824,16 @@ var Auth={
       return Fire.get('memberNames/'+n).catch(function(){return null;}).then(function(m){if(m){var x=new Error('This is a member login. Members sign in on the website under Member login.');x.code='member-login';throw x;}return Fire.auth.signInWithEmailAndPassword(n+EMAIL_DOMAIN,p);});
     }).catch(function(e){if(e&&e.code==='member-login')throw e;throw friendly(e);});},
   signOut:function(){if(MODE!=='firebase')return Promise.resolve();return Fire.auth.signOut().then(function(){return Fire.fs.terminate();}).then(function(){return Fire.fs.clearPersistence();}).catch(function(e){console.warn('sign out:',e&&e.code||e);});},
-  createSelf:function(u,p){return Fire.auth.createUserWithEmailAndPassword(cleanUser(u)+EMAIL_DOMAIN,p).then(function(c){return c.user.uid;}).catch(function(e){throw friendly(e);});},
+  createSelf:function(u,p){if(VA)return vaNo();return Fire.auth.createUserWithEmailAndPassword(cleanUser(u)+EMAIL_DOMAIN,p).then(function(c){return c.user.uid;}).catch(function(e){throw friendly(e);});},
   createOther:function(u,p){
+    if(VA) return vaNo();
     var email=cleanUser(u)+'.'+Math.random().toString(36).slice(2,8)+EMAIL_DOMAIN;
     if(MODE!=='firebase') return Promise.resolve({uid:'demo-'+uid(),email:email});
     var sec=firebase.apps.filter(function(a){return a.name==='staff-maker';})[0];if(!sec){sec=firebase.initializeApp(FBCFG,'staff-maker');if(FBCFG.emulatorHost)sec.auth().useEmulator('http://'+FBCFG.emulatorHost+':9099',{disableWarnings:true});}
     return sec.auth().createUserWithEmailAndPassword(email,p).then(function(c){var id=c.user.uid;return sec.auth().signOut().then(function(){return {uid:id,email:email};});}).catch(function(e){throw friendly(e);});
   },
   changePassword:function(cur,nw){
+    if(VA) return vaNo();
     var u=Fire.auth.currentUser, cred=firebase.auth.EmailAuthProvider.credential(u.email,cur);
     return u.reauthenticateWithCredential(cred).then(function(){return u.updatePassword(nw);}).catch(function(e){throw friendly(e);});
   }
@@ -2974,7 +3021,7 @@ function startSubs(){
   if(isOwner()||can('web')) unsubs.push(Store.subDoc('config/status',function(v){ST.webStat=v||null;onData('webStat');}));
   if(can('activity')) unsubs.push(Store.sub('activity',function(m){ST.activity=m;onData('activity');},{order:'ts',limit:500}));
   ST.parErr=false; colls.forEach(function(c){unsubs.push(Store.sub(c,function(m){ST[c]=m;onData(c);},c==='parades'?{err:function(){ST.parErr=true;}}:undefined));});
-  unsubs.push(Store.sub('staff',function(m){ST.staff=m;var mine=m[ME.uid];if(!mine&&MODE==='firebase'&&ready&&ME.duty!=='owner'){Auth.signOut().then(function(){location.reload();});return;}if(mine&&MODE==='firebase'){if(mine.active===false){Auth.signOut().then(function(){location.reload();});return;}var changed=mine.duty!==ME.duty||(mine.squad||null)!==ME.squad||accKey(mine.access)!==accKey(ME.access);ME.name=mine.name;ME.roles=mine.roles||null;if(changed&&ready){toast('Your access was changed. Reloading…');setTimeout(function(){location.reload();},1200);return;}}
+  unsubs.push(Store.sub('staff',function(m){ST.staff=m;var mine=m[ME.uid];if(VA&&!vaCanBe(mine)){if(!VA.over){VA.over=true;vaStop('That login was revoked or deleted. Going back\u2026');}return;}if(!mine&&MODE==='firebase'&&ready&&ME.duty!=='owner'){Auth.signOut().then(function(){location.reload();});return;}if(mine&&MODE==='firebase'){if(mine.active===false){Auth.signOut().then(function(){location.reload();});return;}var changed=mine.duty!==ME.duty||(mine.squad||null)!==ME.squad||accKey(mine.access)!==accKey(ME.access);ME.name=mine.name;ME.roles=mine.roles||null;if(changed&&ready){toast((VA?'Their':'Your')+' access was changed. Reloading…');setTimeout(function(){location.reload();},1200);return;}}
   else if(mine&&ME.uid!=='demo-owner'&&ME.duty!=='owner'){var ch2=accKey(mine.access)!==accKey(ME.access)||(mine.roles||[]).join()!==(ME.roles||[]).join();ME.access=mine.access||null;ME.roles=mine.roles||null;if(ch2&&ready){buildNav();route();}}onData('staff');}));
   if(can('roster')||can('promo')||can('badges')) unsubs.push(Store.sub('register',function(m){ST.register=m;onData('register');}));
   if(can('roster')||can('badges')) unsubs.push(Store.subDoc('config/badges',function(v){ST.badgeCfg=v||{};onData('badgeCfg');}));
@@ -3121,7 +3168,7 @@ function heldFixes(){
 }
 var heldT=0, heldOff=false;
 function heldSyncSoon(){
-  if(heldOff||!ready||!canEdit('run')||!canLeave()) return;
+  if(VA||heldOff||!ready||!canEdit('run')||!canLeave()) return;
   clearTimeout(heldT); heldT=setTimeout(function(){var ops=heldFixes();if(ops.length)rawCommit(ops).catch(function(e){heldOff=true;console.warn('held marks',e&&e.message);});},1500);
 }
 /* ---------- Member login: each member's private copy ----------
@@ -3188,7 +3235,7 @@ function mvTouched(ops){
   return {pids:Object.keys(ids),status:status};
 }
 function mvAfter(ops){
-  if(!ME||!mvOn()) return;
+  if(VA||!ME||!mvOn()) return;
   var t=mvTouched(ops); if(!t.pids.length&&!t.status) return;
   t.pids.forEach(function(k){MV.pids[k]=1;}); if(t.status) MV.status=true;
   clearTimeout(MV.t); MV.t=setTimeout(function(){var ids=Object.keys(MV.pids),st=MV.status;MV.pids={};MV.status=false;mvSync(ids,{status:st});},700);
@@ -3222,7 +3269,7 @@ function mvBackstop(force){
     return mvSync(mvMembers(),{force:!!force,have:force?null:(have||{}),status:true});
   });
 }
-function mvCheckSoon(){if(MV.checked||!ready||!mvOn())return;if(!MV_PARTS.every(mvReady))return;MV.checked=true;setTimeout(function(){mvBackstop(false);},1500);}
+function mvCheckSoon(){if(VA||MV.checked||!ready||!mvOn())return;if(!MV_PARTS.every(mvReady))return;MV.checked=true;setTimeout(function(){mvBackstop(false);},1500);}
 function buildIndex(np){
   var idx={officers:[],primers:[],helper:[],sq1:[],sq2:[],sq3:[],sq4:[]};
   Object.keys(np).forEach(function(id){var p=np[id];if(p.active===false)return;var g=p.section==='members'?'sq'+(p.squad||1):p.section;if(idx[g])idx[g].push(id);});
@@ -3274,7 +3321,7 @@ function csInfo(pid){
   return (CSB[pid]={logged:r2(logged),credit:r2(credit),total:total,given:g,fromGiven:cG>=cB&&cG>0,before:bb,w:total>=ADVANCED?2:total>=BASICS?1:0,d15:d15||'',d25:d25||''});
 }
 var csSyncT=0, csSyncOff=false;
-function csSyncSoon(){if(csSyncOff)return;clearTimeout(csSyncT);csSyncT=setTimeout(csBadgeSync,1200);}
+function csSyncSoon(){if(VA||csSyncOff)return;clearTimeout(csSyncT);csSyncT=setTimeout(csBadgeSync,1200);}
 function csSame(e,w){return !!e&&(e.st||'')===(w.st||'')&&(e.on||'')===(w.on||'')&&(e.bOn||'')===(w.bOn||'')&&JSON.stringify(e.hrs||null)===JSON.stringify(w.hrs||null);}
 function csBadgeSync(){
   if(csSyncOff||!ME||!ready||!csRegOn()||!got.services||!got.cshours) return;
@@ -3722,7 +3769,7 @@ ACT.dateNext=function(){D=nextParade(1);render();};
 ACT.dateToday=function(){D=today();render();};
 ON.setDate=function(t){if(/^\d{4}-\d{2}-\d{2}$/.test(t.value)){D=t.value;render();}};
 ACT.settings=function(){openSettings();};
-ACT.signOut=function(){signOutSafely();};
+ACT.signOut=function(){if(VA)return vaStop();signOutSafely();};
 ACT.netInfo=function(){netInfo();};
 ACT.install=function(){installNow();};
 ACT.installLater=function(){installLater();};
@@ -4764,7 +4811,7 @@ ACT.rsDiv=function(){
    Nobody is ever moved down. Ticked moves update the roster (BB section) and Members Data (Section) in one save. */
 var PROMO_DEF={jr:10,sr:13,out:19};
 function promoCfg(){var c={};try{c=JSON.parse(localStorage.getItem('bb.promo')||'{}')||{};}catch(e){}return {jr:+c.jr||PROMO_DEF.jr,sr:+c.sr||PROMO_DEF.sr,out:+c.out||PROMO_DEF.out};}
-function promoKeep(c){try{localStorage.setItem('bb.promo',JSON.stringify(c));}catch(e){}}
+function promoKeep(c){if(VA)return;try{localStorage.setItem('bb.promo',JSON.stringify(c));}catch(e){}}
 function promoYear(){var t=today();return +t.slice(0,4)+(+t.slice(5,7)>=9?1:0);}
 function regRec(p){var k=regOf(p);return k?ST.register[k]:null;}
 function promoPlan(year,c){
@@ -6232,7 +6279,7 @@ function hqGate(){
   if(!on){if(el){el.remove();document.body.inert=false;document.documentElement.classList.remove('hq-shut');}return;}
   var b=s.until&&!wsPast(s.until)?wsBack(s.until):'';
   var html='<div class="in"><img src="'+ROOT+'bb-crest.png" alt="" width="84" height="84"><h1 tabindex="-1">'+esc(s.title||'Parade HQ is closed for now')+'</h1>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+(b?'<p class="hq-by">Back by <span>'+esc(b)+'</span></p>':'')+
-    '<div class="ac">'+(MODE==='demo'?'<button type="button" data-hq="owner">Back to the Owner preview</button>':'<button type="button" data-hq="out">Sign out</button>')+(ROOT?'<a class="gh" href="'+ROOT+'">Go to the website</a>':'')+'</div></div>';
+    '<div class="ac">'+(VA?'<button type="button" data-hq="va">Stop viewing</button>':MODE==='demo'?'<button type="button" data-hq="owner">Back to the Owner preview</button>':'<button type="button" data-hq="out">Sign out</button>')+(ROOT?'<a class="gh" href="'+ROOT+'">Go to the website</a>':'')+'</div></div>';
   if(el&&el._h===html) return;
   var first=!el; if(first){el=document.createElement('div');el.id='hqShut';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Parade HQ is closed');document.documentElement.appendChild(el);}
   el.innerHTML=html; el._h=html; document.body.inert=true; document.documentElement.classList.add('hq-shut');
@@ -6240,6 +6287,7 @@ function hqGate(){
 }
 document.documentElement.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('[data-hq]'); if(!b) return;
+  if(b.dataset.hq==='va'){b.disabled=true;vaStop();return;}
   if(b.dataset.hq==='owner'){var k=Object.keys(ST.staff).filter(function(x){return ST.staff[x].duty==='owner';})[0],s=ST.staff[k];ME={uid:k,name:s.name,duty:s.duty,squad:null,access:null,roles:null};buildNav();route();hqGate();return;}
   /* Signing out may first ask about changes not sent yet, so the notice steps aside for that question. */
   b.disabled=true; b.textContent='Signing out…';
@@ -6928,7 +6976,7 @@ function formPage(id){
 }
 /* Opening Responses marks them seen for every staff member: the form remembers the newest response time it has shown. */
 function markRespSeen(id,rs){var f=ST.forms[id];if(!f)return;if(!FM.prevSeen)FM.prevSeen={};if(FM.prevSeen[id]==null)FM.prevSeen[id]=f.responsesSeenAt||'';
-  var max=rs.reduce(function(m,r){var t=tsISO(r.createdAt);return t>m?t:m;},'');if(max&&max>(f.responsesSeenAt||''))Store.commit([{path:'forms/'+id,merge:true,data:{responsesSeenAt:max}}]).then(paintBadges,function(){});}
+  var max=rs.reduce(function(m,r){var t=tsISO(r.createdAt);return t>m?t:m;},'');if(!VA&&max&&max>(f.responsesSeenAt||''))Store.commit([{path:'forms/'+id,merge:true,data:{responsesSeenAt:max}}]).then(paintBadges,function(){});}
 /* Totals people may see after sending (no names, no typed answers). Saved on the form when it changes. */
 function fmSummaryData(fe,rs){
   var rng=function(a,b){var o=[];for(var n=a;n<=b;n++)o.push(String(n));return o;};
@@ -7472,7 +7520,7 @@ ACT.uniTime=function(){
 };
 var autoClosing=false, autoClosedKey='';
 function uniAutoClose(){
-  var c=ST.uniCfg; if(!c||!ME||!canEdit('unisetup')||autoClosing) return;
+  var c=ST.uniCfg; if(VA||!c||!ME||!canEdit('unisetup')||autoClosing) return;
   var key=(c.roundId||'')+'|'+c.closesAtMs;
   if(c.open!==false&&c.closesAtMs&&Date.now()>=c.closesAtMs&&autoClosedKey!==key){
     autoClosing=true; autoClosedKey=key;
@@ -7577,7 +7625,7 @@ var DRIVE_GS='https://github.com/5thkajangbbattendance/5thkajangbbattendance.git
 /* The Uniform page needs the script link to take payment proofs from parents. It lives in its own small public
    document, kept the same as the Drive link by whoever may change photo storage. */
 function proofSync(){
-  if(!canEdit('drive')||!got.payproof||got.drive!==true) return;
+  if(VA||!canEdit('drive')||!got.payproof||got.drive!==true) return;
   var want=(ST.drive&&DRIVE_RE.test(ST.drive.url||''))?ST.drive.url:'', have=(ST.payproof&&ST.payproof.url)||'';
   if(want===have) return;
   Store.commit([want?{path:'config/payproof',data:{url:want}}:{path:'config/payproof',del:true}]).catch(function(e){console.warn('payproof sync',e&&e.message);});
@@ -7587,6 +7635,7 @@ function photoList(o,kind){return (o&&o[PH_FIELD[kind]])||[];}
 function pickedMap(o){var m={};((o&&o.picked)||[]).forEach(function(p){if(p&&p.i!=null)m[p.i]=p;});return m;}
 /* Every request carries the officer's sign-in token. The script reads the order with it, so the database rules decide who may continue. */
 function driveCall(body,url){
+  if(VA&&!/^(get|ping)$/.test(body.action)) return vaNo();   /* looking at a photo is fine */
   url=url||(ST.drive&&ST.drive.url);
   if(!url) return Promise.reject(new Error('Google Drive is not connected yet. The Owner or Admin can connect it under Photo storage on the Uniform orders page.'));
   var u=Fire.auth&&Fire.auth.currentUser; if(!u) return Promise.reject(new Error('Sign in again, then retry.'));
@@ -7624,6 +7673,7 @@ function photoPrep(file){
 }
 function b64Url(mime,b64){var bin=atob(b64),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([a],{type:mime}));}
 function photoSave(oid,kind,p){
+  if(VA) return vaNo();
   var rec={id:'',name:p.name,mime:p.mime,thumb:p.thumb,at:new Date().toISOString(),by:ME.name};
   if(MODE==='demo'){
     rec.id='demo-'+uid();
@@ -7807,7 +7857,7 @@ ACT.drvTest=function(b){
   b.disabled=true;
   driveCall({action:'ping'}).then(function(j){
     b.disabled=false; toast('Google Drive is working'+(j.folderName?'. Photos go to “'+j.folderName+'”.':'.'));
-    if(j.folder&&ST.drive&&j.folder!==ST.drive.folder) Store.commit([{path:'config/drive',merge:true,data:{folder:j.folder,folderName:j.folderName||''}}]);
+    if(!VA&&j.folder&&ST.drive&&j.folder!==ST.drive.folder) Store.commit([{path:'config/drive',merge:true,data:{folder:j.folder,folderName:j.folderName||''}}]);
   },function(e){b.disabled=false;toast(e.message);});
 };
 ACT.drvOff=function(){
@@ -8026,7 +8076,7 @@ ACT.stRoleRm=function(b){
     Store.commit(accessOps(ST.roles,a)).then(function(){toast(r.name+' removed from '+s.name);},function(e){toast(e.message);});
   });
 };
-ACT.pgNoticeOk=function(b){try{localStorage.setItem('bb.pgNotice',b.dataset.v);}catch(x){}render();};
+ACT.pgNoticeOk=function(b){if(!VA)try{localStorage.setItem('bb.pgNotice',b.dataset.v);}catch(x){}render();};
 function rolesPanel(own){
   var list=roleList(), ranked=list.filter(function(r){return r.id!=='everyone';});
   var pg=AREAS.filter(function(a){return a.page;}), noPg=own?list.filter(function(r){var p=r.perms||{},g=r.groups||{};return (p.run||Object.keys(g).some(function(k){return g[k];}))&&!pg.some(function(a){return p[a.id];});}):[];
@@ -8077,7 +8127,7 @@ function stRow(s,on,own){
     '<div class="st-who">'+avatar(s.name)+'<div class="grow"><b>'+esc(s.name)+(me?'<span class="tag">You</span>':'')+(off?'<span class="tag grey st-off-tag">Revoked</span>':'')+'</b><span class="st-user">@'+esc(s.username||'')+'</span></div></div>'+
     '<div class="st-acc"><div class="role-chips">'+chips+'</div>'+can+'</div>'+
     '<div class="st-stat">'+(off?'<span class="pill c-U">Revoked</span>':'<span class="pill c-P">Active</span>')+'</div>'+
-    (own?'<div class="st-act"><button type="button" class="btn sm" data-act="stEdit" data-u="'+esc(s.uid)+'" aria-label="Manage '+esc(s.name)+'">'+ICON.edit+'Manage</button></div>':'')+
+    (own?'<div class="st-act"><button type="button" class="btn sm" data-act="stEdit" data-u="'+esc(s.uid)+'" aria-label="Manage '+esc(s.name)+'">'+ICON.edit+'Manage</button>'+(vaCanBe(s)&&!me?'<button type="button" class="btn sm" data-act="vaGo" data-u="'+esc(s.uid)+'" aria-label="View as '+esc(s.name)+'">'+ICON.eye+'View as</button>':'')+'</div>':'')+
   '</li>';
 }
 function stFilter(){
@@ -8175,6 +8225,12 @@ ACT.stNew=function(){
         .then(function(){toast('Account created for '+name+'. Username: '+u);setTimeout(function(){stLoginReady(name,u,p);},0);});
     }});
 };
+ACT.vaGo=function(b){
+  if(!isOwner()||VA||!vaCanBe(ST.staff[b.dataset.u])) return;
+  if(!vaWant(b.dataset.u)){toast('This browser blocks it. Open Parade HQ in a normal window.');return;}
+  b.disabled=true; history.replaceState(null,'',location.pathname+location.search); location.reload();
+};
+ACT.vaStop=function(b){b.disabled=true;vaStop();}; RO_ACT.vaStop=1;
 ACT.stEdit=function(b){
   var id=b.dataset.u, s=ST.staff[id]; if(!s) return;
   var on=rolesOn(), me=id===ME.uid, owner=s.duty==='owner', off=s.active===false;
@@ -8839,16 +8895,16 @@ function openSettings(){
     (isOwner()?'<div class="field"><span>Colour (Owner only)</span><div class="swatches">'+ACCENTS.map(function(o){return '<button type="button" class="swatch" data-accent-opt="'+o[0]+'" aria-pressed="'+(a===o[0])+'" style="--sw:'+o[2]+'"><i></i>'+o[1]+'</button>';}).join('')+
       '<label class="swatch swatch-custom'+(a==='custom'?' on':'')+'" style="--sw:'+esc(ls('bb-accent-custom')||'#0f766e')+'"><i></i>Custom…<input type="color" id="accCustom" value="'+esc(ls('bb-accent-custom')||'#0f766e')+'" aria-label="Choose your own colour"></label>'+
       '</div><small class="g">Pick any colour with <b>Custom…</b>; very light colours are darkened a little so text stays readable. Everyone else always sees navy. Theme and colour are saved on this device only.</small></div>':'<p class="g small muted">Theme is saved on this device only.</p>')+
-    '<p class="small">Signed in as <b>'+esc(ME.name)+'</b> · '+esc(dutyLine())+'</p><a class="btn sm site-back" style="width:auto;justify-content:flex-start;margin:0" href="'+esc(ROOT||'../')+'">'+ICON.left+'Back to the website</a>';
+    '<p class="small">'+(VA?'Viewing':'Signed in')+' as <b>'+esc(ME.name)+'</b> · '+esc(dutyLine())+'</p><a class="btn sm site-back" style="width:auto;justify-content:flex-start;margin:0" href="'+esc(ROOT||'../')+'">'+ICON.left+'Back to the website</a>';
   var iw=installWay();
   html+='<div class="field"><span>Use as an app</span>'+(iw==='done'?'<small class="g">You are using Parade HQ as an app. It opens from its own icon and keeps working when the signal is weak.</small>':
     '<div class="row-btns"><button type="button" class="btn sm" data-m="install">'+ICON.install+'Install Parade HQ</button></div><small class="g">Puts Parade HQ on your home screen. It opens like an app and keeps working when the signal is weak.</small>')+'</div>';
   if(isOwner()) html+='<form class="form"><label class="field"><span>Organisation name</span><input class="input" id="soName" value="'+esc(org.orgName||'')+'" maxlength="120"></label><div class="grid2"><label class="field"><span>Short code</span><input class="input" id="soCode" value="'+esc(org.code||'5THKJBB')+'" maxlength="20"></label><label class="field"><span>Established</span><input class="input" id="soEst" value="'+esc(org.est||'2020')+'" maxlength="4" inputmode="numeric"></label></div></form>';
   if(isOwner()){var ba=bkAge();html+='<div class="field"><span>Backup</span><div class="row-btns"><button type="button" class="btn sm" data-m="backup">'+ICON.dl+'Back up to Google Drive</button><button type="button" class="btn sm" data-m="restore">'+ICON.refresh+'Restore from backup</button>'+((ST.org||{}).lastBackupFolder?'<a class="btn sm ghost" href="'+esc(ST.org.lastBackupFolder)+'" target="_blank" rel="noopener">'+ICON.arrowur+'Open Backups folder</a>':'')+'</div><small>'+(ba==null?'No backup yet.':'Last backup '+(ba===0?'today':plural(ba,'day')+' ago')+' by '+esc((ST.org||{}).lastBackupBy||'')+'.')+' Saved in your Google Drive, in “5th Kajang BB · Backups”.</small></div>';}
   if(MODE==='firebase'&&isOwner()) html+='<details><summary class="btn sm ghost">Change my password</summary><div class="form" style="margin-top:10px"><label class="field"><span>Current password</span><input class="input" type="password" id="pwCur" autocomplete="current-password"></label><label class="field"><span>New password</span><input class="input" type="password" id="pwNew" autocomplete="new-password"></label><button type="button" class="btn" data-pw="1">Change password</button></div></details>';
-  if(MODE==='demo') html+='<div class="field"><span>Preview as (demo only)</span><select class="input" id="viewAs" aria-label="Preview as">'+Object.keys(ST.staff).map(function(k){var s=ST.staff[k];return opt(k,s.name+' · '+roleLine(s),ME.uid);}).join('')+'</select><small>See what each duty can do. Nothing is saved.</small></div><p class="small muted">This demo keeps its data in this browser only. Connect Firebase to share records between staff.</p>';
+  if(MODE==='demo'&&!VA) html+='<div class="field"><span>Preview as (demo only)</span><select class="input" id="viewAs" aria-label="Preview as">'+Object.keys(ST.staff).map(function(k){var s=ST.staff[k];return opt(k,s.name+' · '+roleLine(s),ME.uid);}).join('')+'</select><small>See what each duty can do. Nothing is saved.</small></div><p class="small muted">This demo keeps its data in this browser only. Connect Firebase to share records between staff.</p>';
   openModal({title:'Settings',html:html,
-    actions:(MODE==='firebase'?[{label:'Sign out',value:'out',kind:'danger'}]:[{label:'Reset demo data',value:'reset',kind:'danger'}]).concat([{label:'Close',value:'close'}]).concat(isOwner()?[{label:'Save organisation',value:'save',kind:'primary'}]:[]),
+    actions:(VA?[{label:'Stop viewing',value:'va'}]:MODE==='firebase'?[{label:'Sign out',value:'out',kind:'danger'}]:[{label:'Reset demo data',value:'reset',kind:'danger'}]).concat([{label:'Close',value:'close'}]).concat(isOwner()?[{label:'Save organisation',value:'save',kind:'primary'}]:[]),
     onClick:function(e,w){
       var b=e.target.closest('[data-theme-opt],[data-accent-opt]');
       if(b){if(b.dataset.themeOpt){ls('bb-theme',b.dataset.themeOpt);$$('[data-theme-opt]',w).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});}else{ls('bb-accent',b.dataset.accentOpt);$$('[data-accent-opt]',w).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});var sc=$('.swatch-custom',w);if(sc)sc.classList.remove('on');}applyAppearance();}
@@ -8862,6 +8918,7 @@ function openSettings(){
       if(v==='restore'){setTimeout(function(){ACT.brRun();},0);return;}
       if(v==='install'){setTimeout(installNow,0);return;}
       if(v==='close') return;
+      if(v==='va') return vaStop();
       if(v==='out') return signOutSafely();
       if(v==='reset') return confirmBox('Reset demo data?','<p>This replaces everything in this browser with fresh sample data.</p>','Reset','danger').then(function(ok){if(!ok)return false;Local.reset();toast('Demo data reset');});
       if(v==='save'){var n=$('#soName',w).value.trim();if(!n)throw new Error('Enter the organisation name.');return Store.commit([{path:'config/org',merge:true,data:{orgName:n,code:$('#soCode',w).value.trim()||'5THKJBB',est:$('#soEst',w).value.trim()}}]).then(function(){toast('Saved');});}
@@ -8945,17 +9002,18 @@ function boot(){
     Local.init(); $('#demoBanner').hidden=false; netPaint();
     if(!Local.persisted) $('#demoText').textContent='This browser blocks storage, so changes in this demo are lost on refresh.';
     var s=Local.db['staff/demo-owner']||{name:'Owner'}; ME={uid:'demo-owner',name:s.name,duty:'owner',squad:null};
-    start(); return;
+    vaBoot(start); return;
   }
   try{Fire.init();}catch(e){view.innerHTML='<div class="empty">Firebase could not start: '+esc(e.message)+'. Check firebase-config.js.</div>';return;}
   Fire.persist.then(function(ok){NET.copy=ok;}); netPaint();
   Fire.auth.onAuthStateChanged(function(user){
     if(busyAuth) return;
+    if(!user&&VA){vaWant('');location.reload();return;}   /* signed out in another tab */
     if(!user){Fire.get('config/owner').then(function(o){if(o)viewLogin();else viewSetup();},function(){viewLogin();});return;}
     /* Your post from this phone's copy first, so the app opens at once with weak or no signal; the live staff list corrects it if it changed. */
     Fire.cached('staff/'+user.uid).then(function(c){return c||Fire.get('staff/'+user.uid);}).then(function(s){
       if(!s||s.active===false) return viewNotPosted();
-      ME={uid:user.uid,name:s.name,duty:s.duty,squad:s.squad||null,username:s.username,access:s.access||null,roles:s.roles||null}; start(); netWatchOld();
+      ME={uid:user.uid,name:s.name,duty:s.duty,squad:s.squad||null,username:s.username,access:s.access||null,roles:s.roles||null}; return vaBoot(function(){start(); netWatchOld();});
     },function(e){if(e.code==='permission-denied')return viewNotPosted();view.innerHTML='<div class="empty"><p>Could not load your post: '+esc(e.message)+'</p><button class="btn" onclick="location.reload()">Try again</button></div>';});
   });
 }

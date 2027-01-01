@@ -29,6 +29,8 @@ Playwright is not in `package.json`, because the cloud sessions already have it 
 | `browser/permissions` | Which pages each login can open |
 | `browser/memberlogin` | Codes, set-up, the member's own page (Seniors only) |
 | `browser/records` | Badges, service hours, age, roster, report, orders |
+| `browser/excel` | Excel for many parades: the file is opened and compared with Member profiles |
+| `browser/viewas` | View as: every login looks the same as the real one, and pressing every button saves nothing |
 | `browser/review` | Year in Review pictures and the live parade screen |
 | `browser/pages` | Every page opens and fits the screen, light and dark |
 | `browser/status` | Closing and opening the website; the "having trouble" screen |

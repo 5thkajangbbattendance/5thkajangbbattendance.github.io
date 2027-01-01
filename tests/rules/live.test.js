@@ -74,6 +74,22 @@ test('the Owner closes the staff panel: a squad leader already inside is stopped
   assert.equal(await q.evaluate(() => firebase.firestore().doc('config/org').set({ hqClosed: { on: false } }, { merge: true }).then(() => 'saved', e => e.code)), 'permission-denied', 'only the Owner can open it');
   await p.locator('.ws-card[data-ws="hq"] [data-act="wsOpen"]').click(); await q.waitForSelector('#hqShut', { state: 'detached' }); assert.equal(await q.evaluate(() => document.body.inert), false); assert.equal(await q.inputValue('#gsearch'), 'half typed');
 });
+test('View as: the Owner sees what Squad 1 sees and follows it live, nothing at all can be saved, and the Owner stays signed in', async () => {
+  const p = own.page, id = (await r.read('logins/squad1')).uid, all = async () => { const out = {}; await r.env.withSecurityRulesDisabled(async c => { const db = c.firestore(); for (const k of ['people', 'staff', 'parades', 'changes', 'config', 'inventoryItems', 'inventoryMeta', 'activity', 'logins', 'memberView']) (await db.collection(k).get()).forEach(d => { out[k + '/' + d.id] = d.data(); }); }); return JSON.stringify(out); };
+  const users = async () => (await (await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:query`, { method: 'POST', headers: { Authorization: 'Bearer owner', 'content-type': 'application/json' }, body: '{}' })).json()).userInfo.map(u => u.localId + u.passwordHash).sort().join();
+  const into = async uid => { await p.keyboard.press('Escape'); await own.go('staff'); await own.act('vaGo', `[data-u="${uid}"]`).click(); await p.waitForSelector('#vaBar'); await own.waitReady(); };
+  await into(id); assert.match(await own.text('#vaBar'), /Viewing as Squad 1/); assert.deepEqual(await own.nav(), await sq.nav()); await Promise.all([own.go('members'), sq.go('members')]);
+  const rows = a => a.page.$$eval('#view .row[data-pid]', x => x.map(e => e.textContent.replace(/\s+/g, ' ')).join('|')); await until(async () => await rows(own) === await rows(sq), 'the same rows'); assert.equal(await p.locator('.row[data-pid="sr2"]').count(), 0);
+  await sq.mark('sr1', 'L').click().catch(() => {}); await sq.mark('sr1', 'A').click(); await until(async () => (await mark('sr1')).s === 'A', 'saved by the squad leader'); await until(async () => await rows(own) === await rows(sq), 'the Owner sees it arrive');
+  const was = await all(), who = await users(); await own.mark('sr1', 'P').click(); await own.toast(/Look only/); assert.match(await p.locator('.row[data-pid="sr1"] .mk[aria-pressed="true"]').innerText(), /A/);
+  const direct = await p.evaluate(async day => { const db = firebase.firestore(), c = f => f().then(() => 'saved', e => e.code), b = db.batch(); b.set(db.doc('people/x'), { name: 'x' }); b.update(db.doc('parades/' + day), { 'marks.sr1': { s: 'P' } }); const i = window.BB_INV.db.batch(); i.set(window.BB_INV.db.collection('inventoryItems').doc('x'), { name: 'x' }); return Promise.all([c(() => b.commit()), c(() => i.commit()), c(() => db.doc('people/x').set({ name: 'x' })), c(() => db.doc('people/sr1').update({ name: 'x' })), c(() => db.doc('people/sr1').delete()), c(() => db.collection('people').add({ name: 'x' })), c(() => db.runTransaction(() => Promise.resolve()))]); }, SAT); assert.deepEqual(direct, Array(7).fill('view-as'));
+  assert.equal(await p.evaluate(() => firebase.auth().currentUser.email.startsWith('owner')), true); await own.go('inventory'); const f = p.frameLocator('#invFrame'); await f.locator('#list-h').waitFor();
+  await p.clock.runFor(3000); assert.equal(await all(), was); assert.equal(await users(), who); await p.click('#vaBar button'); await p.waitForSelector('#vaBar', { state: 'detached' }); await own.waitReady(); assert.ok((await own.nav()).includes('staff'));
+  /* the login being viewed is revoked meanwhile: back to the Owner, still signed in */
+  const dept = (await r.read('logins/dept')).uid; await into(dept); assert.deepEqual((await own.nav()).sort(), ['leave', 'person']); await r.put({ ['staff/' + dept]: Object.assign(await r.read('staff/' + dept), { active: false }) }); await p.clock.runFor(2000); await p.waitForSelector('#vaBar', { state: 'detached' }); await own.waitReady(); assert.ok((await own.nav()).includes('staff')); assert.equal(await p.locator('#lgForm').count(), 0);
+  /* anyone else asking for it gets nothing */
+  const menu = await sq.nav(); await sq.page.evaluate(x => sessionStorage.setItem('bb-view-as', x), dept); await sq.page.reload(); await sq.waitReady(); assert.equal(await sq.page.locator('#vaBar').count(), 0); assert.deepEqual(await sq.nav(), menu); assert.equal(await sq.page.evaluate(() => sessionStorage.getItem('bb-view-as')), null); assert.deepEqual(own.errors, []);
+});
 test('Restore from backup puts deleted records back exactly, dates included, and saves a safety copy first', async () => {
   const p = own.page, fs = require('node:fs'), when = new Date('2026-11-01T04:05:06.789Z'), T = { __time: when.toISOString() }; await p.keyboard.press('Escape');
   const inv = { name: 'Belt', section: 'general', category: 'Parts', stock: 5, threshold: 1, priceSen: 100, createdAt: '2026-01-01', updatedAt: '2026-01-01', by: 'Someone', byUid: 'someone' };
@@ -95,4 +111,10 @@ test('Restore from backup puts deleted records back exactly, dates included, and
 test('revoking a login signs it out at once', async () => {
   const id = (await r.read('logins/squad1')).uid; await own.page.evaluate(i => firebase.firestore().doc('staff/' + i).update({ active: false }), id);
   await sq.page.waitForSelector('#lgForm'); assert.deepEqual(sq.errors, []); assert.deepEqual(own.errors, []);
+});
+test('signing out in another tab while viewing as someone: the next person to sign in there can work as usual', async () => {
+  const p = own.page, dept = (await r.read('logins/dept')).uid; await r.put({ ['staff/' + dept]: Object.assign(await r.read('staff/' + dept), { active: true }) }); await p.keyboard.press('Escape'); await own.go('staff'); await own.act('vaGo', `[data-u="${dept}"]`).click(); await p.waitForSelector('#vaBar'); await own.waitReady();
+  const two = await openAt('attendance/', { context: own.ctx }); await two.waitReady(); await two.page.evaluate(() => firebase.auth().signOut()); await p.waitForSelector('#lgForm'); await until(() => p.evaluate(() => sessionStorage.getItem('bb-view-as') === null && !document.querySelector('#vaBar')), 'the view has ended');
+  await p.waitForSelector('#lgForm'); await p.fill('#lgUser', 'dept'); await p.fill('#lgPass', 'password1'); await p.click('#lgForm .btn.primary'); await own.waitReady();
+  assert.notEqual(await p.evaluate(() => firebase.firestore().doc('leaveRequests/none').delete().then(() => 'saved', e => e.code)), 'view-as');
 });
