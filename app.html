@@ -319,10 +319,10 @@ textarea.input{min-height:84px}
 .bars .bv{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.82rem;min-width:84px;text-align:right}
 .rank-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .rank-list li{border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.rank-list li:first-child{background:var(--mint);border-color:transparent;color:var(--mint-ink)}
-.rank-list li:first-child .muted{color:var(--mint-ink);opacity:.8}
+.rank-list li.top{background:var(--mint);border-color:transparent;color:var(--mint-ink)}
+.rank-list li.top .muted{color:var(--mint-ink);opacity:.8}
 .rank-list .rk{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--surface-2);font-size:.78rem;font-weight:700;margin-right:10px}
-.rank-list li:first-child .rk{background:var(--accent);color:var(--accent-ink)}
+.rank-list li.top .rk{background:var(--accent);color:var(--accent-ink)}
 .rank-list b.num{font-size:1.15rem}
 
 /* ---- marking rows ---- */
@@ -687,9 +687,9 @@ h3{font-family:var(--f);font-size:1rem;font-weight:700}
 .comp{gap:3px}
 .cseg{border-radius:3px}
 .dot{border-radius:3px}
-.rank-list li:first-child{background:var(--deep);color:#fff}
-.rank-list li:first-child .muted,.rank-list li:first-child .small{color:rgba(255,255,255,.8);opacity:1}
-.rank-list li:first-child .rk{background:var(--gold-on-dark);color:#172033}
+.rank-list li.top{background:var(--deep);color:#fff}
+.rank-list li.top .muted,.rank-list li.top .small{color:rgba(255,255,255,.8);opacity:1}
+.rank-list li.top .rk{background:var(--gold-on-dark);color:#172033}
 .rank-list b.num{font-family:var(--fn);font-size:1.125rem;font-weight:700}
 /* tables: Mist header row, tabular numbers */
 th{font-size:.875rem;font-weight:700;color:var(--ink-2);background:var(--surface-2);border-bottom:1px solid var(--line)}
@@ -736,6 +736,7 @@ h2{font-size:var(--text-lg)}
 .big{font-size:var(--text-2xl);line-height:1.1}
 .big small{font-size:var(--text-sm)}
 .mini b{font-size:var(--text-xl)}
+@media (max-width:350px){.mini{padding:10px 8px}.mini b{font-size:1.05rem}}
 .rank-list b.num{font-size:var(--text-lg)}
 .rank-list li b{font-size:var(--text-base)}
 .chart .b-lbl{font-size:13px}
@@ -1011,6 +1012,8 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .bg-er.rep:not(.on) .bg-times{display:none}
 .bg-t{display:inline-flex;align-items:center;gap:2px}.bg-t .input{width:150px}
 .bg-er .check small{color:var(--muted);font-weight:500}
+.bg-auto{display:none}.bg-er.auto .bg-auto{display:block;color:var(--accent-text);font-weight:600;font-size:.88rem;font-variant-numeric:tabular-nums}.bg-er.auto .bg-st,.bg-er.auto .bg-dts{display:none}
+.bg-er.auto .check{flex:1 1 0}
 .bg-gm{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .bg-gm li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 12px}
 .bg-gm li+li{border-top:1px solid var(--line)}
@@ -1099,6 +1102,11 @@ input[type=date][aria-expanded=true]{border-color:var(--accent);box-shadow:0 0 0
 .oy-pc{flex:none;font-weight:700;font-variant-numeric:tabular-nums;font-size:.92rem}
 .oy-pc.hi{color:var(--p)}.oy-pc.mid{color:var(--l)}
 .oy-card .bg-mlist .grow b{white-space:normal;overflow-wrap:anywhere}
+.oy-card .bg-mlist .oy-un{color:var(--accent-text);font-weight:600}
+.sv-card{padding:4px 16px 8px;gap:0}.sv-r{padding:10px 2px}.sv-r .grow b{overflow-wrap:anywhere}
+.sv-m{display:flex;gap:4px;flex:none}.sv-m i{width:18px;height:8px;border-radius:4px;background:var(--surface-3);box-shadow:inset 0 0 0 1px var(--line-strong)}.sv-m i.on{background:var(--accent);box-shadow:none}.sv-m i:nth-child(3){margin-right:7px}
+.sv-n{flex:none;min-width:48px;text-align:right;font-weight:600;font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}.sv-n.near{color:var(--accent-text);font-weight:700}
+@media (max-width:520px){.sv-r{flex-wrap:wrap;gap:6px 10px}.sv-r .grow{flex:1 1 calc(100% - 50px)}.sv-m{margin-left:42px}.sv-n{text-align:left;min-width:0;margin-left:2px}.bg-tabs .seg button{padding:0 8px}}
 .oy-below{margin:10px 0 0;font-size:.82rem;color:var(--muted)}
 .oy-give{margin-top:0}
 @media (max-width:560px){.oy-f>.field:last-child{flex:1 1 100%}.oy-f .input[type=date]{width:100%}}
@@ -3791,14 +3799,22 @@ ACT.pfBadges=function(b){bgMemberModal(b.dataset.r);};
 
 /* ---------- Command ---------- */
 var AW='parade';
+/* Squads by points for the marks given. A squad with no marks yet has no score and no place; equal scores share a place. */
 function award(scope){
   var st=paradeStatus(D);
   var dates=scope==='parade'?(st!=='off'?[D]:[]):paradeDates().filter(function(d){return scope==='all'||d.slice(0,7)===D.slice(0,7);});
-  return [1,2,3,4].map(function(n){
-    var mem=inGroup('sq'+n),pts=0,T=0;
-    dates.forEach(function(d){mem.forEach(function(p){var s=markOf(d,p.id);if(s==='U')return;T++;pts+=POINTS[s]||0;});});
-    return {n:n,score:T?pts/T*100:0,dates:dates.length};
-  }).sort(function(a,b){return b.score-a.score||a.n-b.n;});
+  var l=[1,2,3,4].map(function(n){
+    var mem=inGroup('sq'+n),pts=0,T=0,on=0;
+    dates.forEach(function(d){var t=T;mem.forEach(function(p){var s=markOf(d,p.id);if(s==='U')return;T++;pts+=POINTS[s]||0;});if(T>t)on++;});
+    return {n:n,score:T?Math.round(pts/T*1000)/10:null,dates:on};
+  }).sort(function(a,b){return (b.score==null?-1:b.score)-(a.score==null?-1:a.score)||a.n-b.n;});
+  l.forEach(function(r){r.place=r.score==null?0:1+l.filter(function(o){return o.score>r.score;}).length;});
+  return l;
+}
+function awardHTML(){
+  var l=award(AW);
+  if(!l.some(function(r){return r.place;})) return '<p class="empty">'+(AW==='parade'?'Nothing marked yet.':AW==='month'?'No parades in '+MONTHS[+D.slice(5,7)-1]+' yet.':'No parades recorded yet.')+'</p>';
+  return '<ol class="rank-list">'+l.map(function(r){return '<li'+(r.place===1&&r.score?' class="top"':'')+'><span><span class="rk">'+(r.place||'–')+'</span><b>Squad '+r.n+'</b> <span class="small muted">'+(r.place?plural(r.dates,'parade'):'Not marked')+'</span></span><b class="num">'+(r.place?fmtPct(r.score):'—')+'</b></li>';}).join('')+'</ol>';
 }
 function compBar(c,total){
   if(!total) return '<p class="empty">No one is on the roll yet.</p>';
@@ -3807,7 +3823,7 @@ function compBar(c,total){
     '<div class="comp-l">'+keys.map(function(k){return '<span><i class="dot d-'+k+'"></i>'+(k==='U'?'':'<b class="mcode">'+MCODE[k]+'</b> ')+MSHORT[k]+' <b class="num">'+c[k]+'</b></span>';}).join('')+'</div>';
 }
 function trendChart(dates,all){
-  if(!dates.length) return '<p class="empty">No parades recorded yet.</p>';
+  if(!dates.length) return '<p class="empty">No parades in '+D.slice(0,4)+' yet.</p>';
   var W=320,H=150,pad=10,step=(W-pad*2)/Math.max(dates.length,1),bw=Math.min(24,step*0.58),out='<svg viewBox="0 0 '+W+' '+(H+34)+'" class="chart" role="img" aria-label="Strength for the last '+dates.length+' parades">';
   [25,50,75].forEach(function(g){var y=H-(H-30)*g/100;out+='<line x1="0" x2="'+W+'" y1="'+y+'" y2="'+y+'" class="b-grid"/>';});
   dates.forEach(function(d,i){
@@ -3960,7 +3976,8 @@ VIEWS.command=function(){
   if(!seesAny()){view.innerHTML=head('Command','')+'<section class="card"><p class="empty">This login does not see any attendance group yet. The Owner can add groups to its role under Staff › Roles › Attendance.</p></section>'+dutyStrip();return;}
   var state=paradeState(D), st=state.st, shut=state.shut, auto=state.auto, stLabel=state.label, stCls=state.cls, pd=ST.parades[D]||{}, all=seen(), c=countsOn(D,all), on=onP(c), posted=all.length;
   var bySec={}; SECTIONS.forEach(function(s){bySec[s]=all.filter(function(p){return p.section===s;}).length;});
-  var recent=paradeDates().filter(function(d){return d<=D;}).slice(-8), rc=zero();
+  /* each year starts from nothing: the rate and the trend never look back into the year before the date shown */
+  var recent=paradeDates().filter(function(d){return d<=D&&d.slice(0,4)===D.slice(0,4);}).slice(-8), rc=zero();
   recent.forEach(function(d){var x=countsOn(d,all);for(var k in rc)rc[k]+=x[k];});
   var rate=rateOf(rc), last=recent.length?countsOn(recent[recent.length-1],all):null;
   var take=canSee('members')&&!canSee('desk')?'#members':canSee('desk')&&!canSee('members')?'#desk':canSee('members')?'#members':'';
@@ -3977,7 +3994,7 @@ VIEWS.command=function(){
     kpi('roster','On the roll',String(posted),fullView()?bySec.officers+' officers, '+bySec.primers+' primers, '+bySec.members+' members':'Posted in '+scopeName())+
     kpi('desk','On parade',on+'<small>/'+posted+'</small>',fmtPct(pct(on,posted))+' strength, '+c.L+' late')+
     kpi('changes','Still to mark',String(c.U),c.A+' absent, '+c.E+' on leave')+
-    kpi('year','Attendance rate',rate==null?'—':fmtPct(rate),'Last '+plural(recent.length,'parade'),true)+'</div>';
+    kpi('year','Attendance rate',rate==null?'—':fmtPct(rate),recent.length?'Last '+plural(recent.length,'parade'):'No parades in '+D.slice(0,4)+' yet',true)+'</div>';
   var acts='';
   if(canEdit('run')&&st!=='off'){
     if(st==='dismissed') acts+='<button class="btn sm" data-act="reopen">Reopen parade</button>';
@@ -3990,10 +4007,10 @@ VIEWS.command=function(){
       (st==='off'?'<div class="empty">No parade: '+esc(pd.reason||'parade off')+'</div>':compBar(c,posted))+
       '<div class="minis"><div class="mini"><span>Strength</span><b>'+fmtPct(pct(on,posted))+'</b></div><div class="mini"><span>Marked</span><b>'+(posted-c.U)+'/'+posted+'</b></div><div class="mini"><span>'+(st==='dismissed'?(auto?'Dismissed':'Dismissed by'):'Status')+'</span><b>'+esc(st==='dismissed'?(auto?AUTO_CUT_SHORT:(pd.dismissedBy||'—')):stLabel)+'</b></div></div>'+
       '<div class="row-btns">'+acts+'</div></section>'+
-    '<section class="card"><div class="card-h"><div><h2>Strength trend</h2><p class="card-s">Last '+plural(recent.length,'parade')+'</p></div>'+(canSee('report')?'<a class="ibtn sm" href="#report" aria-label="Open the report">'+ICON.arrowur+'</a>':'')+'</div>'+
+    '<section class="card"><div class="card-h"><div><h2>Strength trend</h2>'+(recent.length?'<p class="card-s">Last '+plural(recent.length,'parade')+'</p>':'')+'</div>'+(canSee('report')?'<a class="ibtn sm" href="#report" aria-label="Open the report">'+ICON.arrowur+'</a>':'')+'</div>'+
       (last?'<p class="big num">'+fmtPct(pct(ptsOf(last),posted))+'<small>latest parade</small></p>':'')+trendChart(recent,all)+'</section>'+
     (fullView()?'<section class="card"><div class="card-h"><div><h2>Squad award</h2><p class="g card-s">By attendance points: '+RULES_TXT+'</p></div></div>'+segHTML('award',[['parade','Parade'],['month','Month'],['all','All time']],AW).replace('class="seg"','class="seg seg-fill"')+
-      '<ol class="rank-list">'+award(AW).map(function(r,i){return '<li><span><span class="rk">'+(i+1)+'</span><b>Squad '+r.n+'</b> <span class="small muted">'+plural(r.dates,'parade')+'</span></span><b class="num">'+fmtPct(r.score)+'</b></li>';}).join('')+'</ol></section>':'')+'</div>';
+      awardHTML()+'</section>':'')+'</div>';
   var bars=scopeGroups().map(function(g){var mem=inGroup(g);if(!mem.length&&g==='helper')return '';var x=countsOn(D,mem),v=pct(ptsOf(x),mem.length);return '<li><span class="bl">'+GROUP_LABEL[g]+'</span><span class="bar"><i style="width:'+v+'%"></i></span><span class="bv">'+onP(x)+'/'+mem.length+'&nbsp;&nbsp;'+fmtPct(v)+'</span></li>';}).join('');
   html+='<div class="g-2"><section class="card"><div class="card-h"><div><h2>Formation</h2></div>'+(canSee('report')?'<a class="btn sm" href="#report">Full report</a>':'')+'</div><ul class="bars">'+bars+'</ul></section>';
   if(canEdit('run')) html+=st==='off'
@@ -4527,7 +4544,7 @@ ACT.excelMany=function(){
    REPORT (each section from the highest score down, who passes for the 1-year Service Badge, and the awards). The sums are real formulas, so a
    mark changed in Excel changes the numbers. As in the company's file, the % is the score ÷ all parades held, so a parade with no mark counts
    as 0; N/A in 1H or 2H leaves it out there. */
-var DIV_SHORT={sr:'SNR',jr:'JNR',pj:'P-JNR','':'-'}, XY_AWARD=90;
+var DIV_SHORT={sr:'SNR',jr:'JNR',pj:'P-JNR','':'-'}, XY_AWARD=90, XY_SV=['3-year','Long Year'];
 /* The BB section a member was in on a date: the changes saved since then are taken back, newest first. */
 function divOn(p,d){
   var v=p.division||''; (p.sectionHistory||[]).filter(function(h){return h&&Date.parse(h.at)>0;}).sort(function(a,b){return a.at<b.at?1:-1;}).every(function(h){if(klNow(new Date(h.at)).date<=d)return false;if(DIV_LABEL[h.from])v=h.from;return true;});
@@ -4620,7 +4637,7 @@ function xySave(X){
   var R=xbSheet('REPORT'), N=q.ds.length, min=oyRule().min, r=1, nH=q.half.length, cT=1+nH, cP=2+nH, cF=3+nH, B={bd:1}, NB={h:'left',i:1,bd:1}, NM='#,##0.00;-#,##0.00;"-"', svc=q.full&&!q.staff?xySvc(q):{of:{},any:false,js:[],link:[]};
   var cY=svc.any?cF+1:0, cN=svc.any||q.moved.length?cF+(cY?2:1):0, cS=svc.any?cN+1:0, info=[], divIn=function(p){return q.sec[p.id].r;}, when=q.full?' for '+y:', '+q.span, title='Attendance Report'+when+(q.who?', '+q.who:''), pass='('+min+'% and above)';
   var fillRow=function(ro,st){for(var c=0;c<=cF;c++)R.put(ro,c,'',st);}, lab=function(k){return DIV_LABEL[k]?DIV_LABEL[k]+' Section':GROUP_LABEL[k]||'Section not set';};
-  var secs=['sr','jr','pj',''].concat(GROUPS).filter(function(k){return q.ppl.some(function(p){return divIn(p)===k;});}), tot=secs.reduce(function(t,k){return t+q.ppl.filter(function(p){return divIn(p)===k;}).length+3;},0), three=[], rN=tot+3, rP=tot+4, $N='$B$'+rN, $P='$B$'+rP;
+  var secs=['sr','jr','pj',''].concat(GROUPS).filter(function(k){return q.ppl.some(function(p){return divIn(p)===k;});}), tot=secs.reduce(function(t,k){return t+q.ppl.filter(function(p){return divIn(p)===k;}).length+3;},0), up=[[],[]], rN=tot+3, rP=tot+4, $N='$B$'+rN, $P='$B$'+rP;
   secs.forEach(function(k){
     var H={b:1,bg:YEL,h:'center',v:'center',w:1,bd:1}, big={b:1,sz:16,h:'center',v:'center'}, mem=isDiv(k), l=q.ppl.filter(function(p){return divIn(p)===k;}).map(function(p){var s=q.half.map(function(h){return score(p,h.ds);}),t=Math.round(s.reduce(function(a,b){return a+b;},0)*100)/100;return {p:p,s:s,t:t,pc:N?t/N:0};});
     l.sort(function(a,b){return b.t-a.t||(nm[a.p.id]<nm[b.p.id]?-1:1);}); l.forEach(function(x){x.rank=1+l.filter(function(o){return o.t>x.t;}).length;x.aw=!DIV_LABEL[k]||!x.t?'':x.rank<=(+XM.best[k]||1)?'best':Math.round(x.pc*1e4)>=XY_AWARD*100?'good':'';});
@@ -4632,8 +4649,8 @@ function xySave(X){
       R.put(r,cT,x.t,st({h:'right',i:1,nf:NM}),'SUM(B'+r+':'+L(nH)+r+')'); R.put(r,cP,x.pc,st({h:'right',i:1,nf:'0.00%'}),'IF('+$N+'>0,'+L(cT)+r+'/'+$N+',0)');
       if(mem) R.put(r,cF,ok?'Passed':'Failed',st({b:1,h:'center'}),'IF(ROUND('+E+',4)>='+$P+',"Passed","Failed")');
       else R.put(r,cF,q.ds.filter(function(d){return /[PLH]/.test(markOf(d,x.p.id));}).length,st({h:'center'}),q.half.map(function(h){var o=ref[h.k];return 'SUMPRODUCT(('+o.who+'=$A'+r+')*(('+o.mk+'="P")+('+o.mk+'="LT")+('+o.mk+'="H")))';}).join('+'));
-      var v=svc.of[x.p.id], o=q.sec[x.p.id], say=[], n=v?v.n+(ok||v.given?1:0):0, el=v&&k==='sr'&&ok&&n>=3&&!v.three;
-      if(v) R.put(r,cY,n,{h:'center'},v.given?'':v.n+'+IF('+L(cF)+r+'="Passed",1,0)'); if(el){three.push(nm[x.p.id]);say.push('3-year Service Badge');R.put(r,cS,'Eligible',{b:1,h:'center',bg:'C6E0B4',bd:1});}
+      var v=svc.of[x.p.id], o=q.sec[x.p.id], say=[], n=v?v.n+(v.now||(ok?1:0)):0, el=v&&v.up?v.up(n):[];
+      if(v) R.put(r,cY,n,{h:'center'},v.now?'':v.n+'+IF('+L(cF)+r+'="Passed",1,0)'); el.forEach(function(w,i){if(!w)return;up[i].push(nm[x.p.id]);say.push(XY_SV[i]+' Service Badge');R.put(r,cS,'Eligible',{b:1,h:'center',bg:'C6E0B4',bd:1});});
       if(o.from!==o.to&&DIV_LABEL[o.to]) say.push('Moved to '+DIV_LABEL[o.to]+(q.full?' during '+y:'')); if(say.length) R.put(r,cN,say.join('. '),{h:'left',i:1}); r++;});
     info.push({k:k,l:l,f:f,e:r-1,mem:mem}); fillRow(r,B); r++;
   });
@@ -4646,8 +4663,8 @@ function xySave(X){
     [['Best','best','The highest % in each section'],['Good','good','Others with '+XY_AWARD+'% or more']].forEach(function(w){at[w[1]]=[];head(award(w[0]),w[2]);
       mems.forEach(function(s){if(!s.k)return;var l=s.l.filter(function(x){return x.aw===w[1];});(l.length?l:[null]).forEach(function(x,i){row(i?'':'- '+lab(s.k));R.put(r,1,x?nm[x.p.id]:'-',{h:'center',bd:1});R.merge(r,1,r,2);at[w[1]].push([i?'':DIV_LABEL[s.k],r,x?nm[x.p.id]:'-']);r++;});});});
   }
-  var lists=q.full&&mems.length?['3-year Service Badges qualified (Senior)','Junior Service Badges','Link Badge']:[]; at.lists=[];
-  lists.forEach(function(t,i){var l=i?svc[i===1?'js':'link'].map(function(id){return nm[id];}):three, o=[];head(t,!svc.any?'':i?'Given in Badges in '+y:'3 One Year Service badges or more, with '+y);l.concat(['','','']).forEach(function(n){row(n);if(n)R.put(r,1,'Eligible',{b:1,h:'center',bg:'C6E0B4',bd:1});o.push([r,n]);r++;});at.lists.push([t,o]);});
+  var lists=q.full&&mems.length?[XY_SV[0]+' Service Badges qualified (Senior)',XY_SV[1]+' Service Badges qualified (Senior)','Junior Service Badges','Link Badge']:[]; at.lists=[];
+  lists.forEach(function(t,i){var l=i>1?svc[i===2?'js':'link'].map(function(id){return nm[id];}):up[i], o=[];head(t,!svc.any?'':i>1?'Given in Badges in '+y:(i?'5th':'3rd')+' One Year Service badge in '+y);l.concat(['','','']).forEach(function(n){row(n);if(n)R.put(r,1,'Eligible',{b:1,h:'center',bg:'C6E0B4',bd:1});o.push([r,n]);r++;});at.lists.push([t,o]);});
   var made='Made by Parade HQ, '+fmtStamp(new Date(nowMs()).toISOString()); R.put(r+1,0,made,{sz:9,c:'7F7F7F'});
   R.cols=[50.3].concat(q.half.map(function(){return 15.2;}),[21.6,21.6,29.1]); if(cY) R.cols[cY]=14.6; if(cN) R.cols[cN]=34; if(cS) R.cols[cS]=19.3;
   xbBreaks(R,info.map(function(s){return s.f-2;}).concat(rem),r+1,cF+1,0); R.area='$A$1:$'+L(cF)+'$'+(r+1); R.freeze=[1,0]; R.tab=YEL; R.cf=mems.map(function(s){return [L(cF)+s.f+':'+L(cF)+s.e,[['"Passed"','','00B050'],['"Failed"','','FF0000']]];}); sheets.push(R);
@@ -4682,23 +4699,26 @@ function xySave(X){
     for(var i=0;i<n;i++){[[1,at.best[i],'FFF2CC'],[7,at.good[i],'D6DCE4']].forEach(function(x){var v=x[1];if(!v)return;td(x[0],2,v[0],{h:'left',b:1,sz:10});td(x[0]+2,4,v[2],Object.assign({h:'left'},nm2,v[2]==='-'?{}:{bg:x[2]}),RP+'$B$'+v[1]);});r++;} M.high[r]=12; r++;
   }
   if(at.lists.length){
-    ['3-year Service Badge','Junior Service Badge','Link Badge'].forEach(function(t,i){bar(1+i*4,4,t);}); r++;
-    for(var i2=0,n2=Math.max.apply(null,at.lists.map(function(x){return x[1].length;}));i2<n2;i2++){at.lists.forEach(function(x,i){var v=x[1][i2];if(v)td(1+i*4,4,v[1],{h:'left',fit:1,sz:10},'IF('+RP+'$A$'+v[0]+'="","",'+RP+'$A$'+v[0]+')');else td(1+i*4,4,'',{});});r++;}
+    [0,2].forEach(function(a){
+      if(a){M.high[r]=12;r++;} [0,1].forEach(function(i){bar(1+i*6,6,[XY_SV[0]+' Service Badge',XY_SV[1]+' Service Badge','Junior Service Badge','Link Badge'][a+i]);}); r++; var two=at.lists.slice(a,a+2);
+      for(var i2=0,n2=Math.max(two[0][1].length,two[1][1].length);i2<n2;i2++){two.forEach(function(x,i){var v=x[1][i2];if(v)td(1+i*6,6,v[1],{h:'left',fit:1,sz:10},'IF('+RP+'$A$'+v[0]+'="","",'+RP+'$A$'+v[0]+')');else td(1+i*6,6,'',{});});r++;}});
   }
   M.put(r+1,1,made,{sz:9,c:'7F7F7F'}); M.cols=[1.5]; for(var c2=0;c2<K;c2++) M.cols.push(8.1); M.area='$A$1:$'+L(K)+'$'+(r+1); M.page=1; M.tab=NAVY; sheets.unshift(M);
   var dash=function(d){return fmtDate(d).replace(/\//g,'-');};
   saveFile(q.full&&!q.who?y+' Attendance Record and Summary.xlsx':'Attendance '+(q.who?q.who+' ':'')+dash(q.ds[0])+' to '+dash(q.ds[N-1])+'.xlsx',xbBook(X,sheets),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Excel downloaded');
 }
-/* The One Year Service badges each Senior and Junior already had before the year (their own section's badge), if this login may see badges.
-   given: this year's is already given. three: already has the Three Year Service Badge. js, link: who was given the Junior Service Badge and the
+/* The One Year Service badges each Senior and Junior had before the year (n) and got in it (now), their own section's badge, if this login may see
+   badges. up(total): for a Senior, whether the 3-year and the Long Year badge come this year (the 3rd or the 5th One Year Service badge, or given by
+   hand this year). js, link: who was given the Junior Service Badge and the
    Link Badge this year; the officers decide those, so nothing is worked out. */
 function xySvc(q){
   var o={of:{},any:false,js:[],link:[]}; if(!yrSeeBadges()) return o;
   q.ppl.forEach(function(p){var k=q.sec[p.id].r, id=regOf(p); if(!id) return; var bs=regBadges(ST.register[id]);
     [['js',/^junior service badge/i],['link',/^link badge/i]].forEach(function(w){if(bs.some(function(x){return w[1].test(x.name)&&x.times.concat(x.bOn||[]).some(function(d){return String(d).slice(0,4)===q.y;});}))o[w[0]].push(p.id);});
-    if(k!=='sr'&&k!=='jr') return; var b=bs.filter(function(x){return bgOneYear(x.name)&&x.sec===k;})[0], ys={};
-    (b?b.times:[]).forEach(function(d){ys[String(d).slice(0,4)]=1;}); o.any=true;
-    o.of[p.id]={n:Object.keys(ys).filter(function(v){return v<q.y;}).length,given:!!ys[q.y],three:bs.some(function(x){return /\b(three|3)[ -]year service/i.test(x.name);})};});
+    if(k!=='sr'&&k!=='jr') return; var t=[], now=0, v; o.any=true;
+    bs.forEach(function(x){if(bgOneYear(x.name)&&x.sec===k)x.times.forEach(function(d){if(t.indexOf(d)<0)t.push(d);});}); now=t.filter(function(d){return d.slice(0,4)===q.y;}).length;
+    v=o.of[p.id]={n:t.filter(function(d){return d.slice(0,4)<q.y;}).length,now:now};
+    if(k==='sr') v.up=function(n){return SV.map(function(s){var h=bs.filter(function(x){return !x.svc&&s.re.test(x.name);})[0];return h?h.on.slice(0,4)===q.y:v.n<s.n&&n>=s.n;});};});
   return o;
 }
 /* A small Excel writer for files that need more than the Excel tool can write: fonts, fills, borders, formulas with their answers, colours by
@@ -5556,10 +5576,10 @@ function regSecKey(r){return r&&r.section==='Primer'?'pm':DIV_FROM_REG[r&&r.sect
 function bgStageRank(st){return st==='Advanced'?2:st==='Basic'?1:0;}
 /* Everything a member holds: [{id,name,sec,group,on,st,bOn}]. */
 function regBadges(r){
-  var out=Object.keys(r.badges||{}).map(function(id){var e=r.badges[id]||{},b=bgItem(id);return {id:id,name:b?b.name:(e.n||'Badge'),sec:b?b.sec:'',group:b?b.group||'':'',o:b?b.o:null,on:e.on||'',st:e.st||'',bOn:e.bOn||'',times:bgTimes(e),rep:bgRep(b),auto:!!e.hrs};});
+  var got=bgGot(r), out=Object.keys(got).map(function(id){var e=got[id]||{},b=bgItem(id);return {id:id,name:b?b.name:(e.n||'Badge'),sec:b?b.sec:'',group:b?b.group||'':'',o:b?b.o:null,on:e.on||'',st:e.st||'',bOn:e.bOn||'',times:bgTimes(e),rep:bgRep(b),auto:!!e.hrs,svc:e.svc||0};});
   return out.sort(function(a,b){return (a.on||'0')<(b.on||'0')?1:(a.on||'0')>(b.on||'0')?-1:bgSort(a,b);});
 }
-function bgHolders(id){var n=0;Object.keys(ST.register||{}).forEach(function(k){if((ST.register[k].badges||{})[id])n++;});return n;}
+function bgHolders(id){var n=0;Object.keys(ST.register||{}).forEach(function(k){if(bgGot(ST.register[k])[id])n++;});return n;}
 function bgMembers(sec){return Object.keys(ST.register||{}).map(function(k){return Object.assign({id:k},ST.register[k]);}).filter(function(r){return regSecKey(r)===sec;}).sort(function(a,b){return String(a.englishName||'').localeCompare(String(b.englishName||''));});}
 /* Members with any badge, or old award fields left from the Excel import. */
 function bgAnyCount(){return Object.keys(ST.register||{}).filter(function(k){var r=ST.register[k];return Object.keys(r.badges||{}).length||Object.keys(r.awards||{}).length||(r.customAwards||[]).length;}).length;}
@@ -5574,7 +5594,7 @@ function bgViewHTML(r){
   return '<div class="bgv"><div class="bgv-sum"><span><b>'+tot+'</b> '+(tot===1?'badge':'badges')+'</span>'+(adv?'<span><b>'+adv+'</b> Advanced</span>':'')+(dates.length?'<span>Latest <b>'+esc(fmtDate(dates[dates.length-1]))+'</b></span>':'')+'</div>'+
     keys.map(function(k){return '<div class="bgv-g"><h4>'+esc(k)+' <span>'+bgTotal(groups[k])+'</span></h4><ul class="bgv-l">'+groups[k].map(function(x){var t=x.times||[],many=t.length>1;
       return '<li><span class="bgv-n">'+esc(x.name)+(many?' <em>×'+t.length+'</em>':'')+'</span>'+(x.st?'<span class="bgv-lv'+(x.st==='Advanced'?' adv':'')+'">'+esc(x.st)+'</span>':'<span></span>')+
-        '<span class="bgv-d">'+(many?t.map(function(d){return esc(fmtDate(d));}).join('<br>'):x.on?esc(fmtDate(x.on)):'<i>No date</i>')+(x.bOn?'<small>Basic '+esc(fmtDate(x.bOn))+'</small>':'')+(x.auto?'<small class="bgv-auto">From service hours</small>':'')+'</span></li>';}).join('')+'</ul></div>';}).join('')+'</div>';
+        '<span class="bgv-d">'+(many?t.map(function(d){return esc(fmtDate(d));}).join('<br>'):x.on?esc(fmtDate(x.on)):'<i>No date</i>')+(x.bOn?'<small>Basic '+esc(fmtDate(x.bOn))+'</small>':'')+(x.auto?'<small class="bgv-auto">From service hours</small>':x.svc?'<small class="bgv-auto">From One Year Service</small>':'')+'</span></li>';}).join('')+'</ul></div>';}).join('')+'</div>';
 }
 function bgChip(x,withDate){var n=(x.times||[]).length;return '<span class="bg-chip">'+esc(x.name)+(x.st?' · '+esc(x.st):'')+(n>1?' · ×'+n:'')+(withDate?'<small>'+(n>1?x.times.map(fmtDate).join(', '):x.on?esc(fmtDate(x.on)):'date not set')+(x.bOn?' · Basic '+esc(fmtDate(x.bOn)):'')+'</small>':'')+'</span>';}
 /* Groups added on their own (config/badges.groups: [{name,sec}]) are kept even while no badge is in them. */
@@ -5590,9 +5610,9 @@ VIEWS.badges=function(){
   var ed=canEdit('badges'), items=bgItems();
   var html=head('Badges',G('Give badges to members, see who has which badge and when they got it, and keep the badge list for each section.'))+
     (ed?'':'<div class="notice">'+ICON.alert+'<div><b>View only</b>You can see badges but not give or change them.</div></div>')+
-    '<div class="row-btns">'+segHTML('bgTab',[['give','Give badges'],['mem','Members'],['oys','One Year Service'],['list','Badge list']],BG.tab)+'</div>';
+    '<div class="row-btns bg-tabs">'+segHTML('bgTab',[['give','Give badges'],['mem','Members'],['oys','One Year Service'],['svc','3 Year & Long Year'],['list','Badge list']],BG.tab)+'</div>';
   if(!items.length&&BG.tab!=='list') html+='<section class="card"><p class="empty">The badge list is empty. '+(ed?'Open the <b>Badge list</b> tab and press <b>Add the full badge list</b>.':'Ask someone who can change badges to set up the badge list.')+'</p></section>';
-  else html+=BG.tab==='list'?bgListView(ed):BG.tab==='mem'?bgMemView(ed):BG.tab==='oys'?oyView(ed):bgGiveView(ed);
+  else html+=BG.tab==='list'?bgListView(ed):BG.tab==='mem'?bgMemView(ed):BG.tab==='oys'?oyView(ed):BG.tab==='svc'?svView():bgGiveView(ed);
   view.innerHTML=html;
 };
 ACT.bgTab=function(b){BG.tab=b.dataset.v;render();};
@@ -5604,10 +5624,32 @@ function bgTimes(e){if(!e)return [];var t=(e.times&&e.times.length?e.times:(e.on
    given in 2025 and 2026 = 2 badges. Every other badge counts once, whatever its dates. */
 function bgCount(e){return e?Math.max(1,bgTimes(e).length):0;}
 function bgOneYear(name){return /one year service/i.test(name||'');}
+/* ---- Three Year and Long Year Service Badges (Senior) ----
+   Nobody gives these: the 3rd Senior One Year Service badge unlocks the Three Year one and the 5th unlocks the Long Year one, dated that day.
+   They are worked out from the One Year Service dates each time and never saved, so taking a year away takes them away too. One given by hand
+   stays as it was given. bgGot(r): all the badges of a member, these included (svc: 3 or 5). */
+var SV=[{n:3,re:/\b(three|3)[ -]?years? service/i},{n:5,re:/\blong([ -]?years?)? service|\b(five|5)[ -]?years? service/i}], SVC=null;
+/* ids: the Senior One Year Service badge(s) in the list. at: the Three Year and the Long Year badge in the list, or nothing. */
+function svCfg(){
+  var cfg=ST.badgeCfg; if(SVC&&SVC.cfg===cfg) return SVC;
+  var l=bgItems().filter(function(b){return b.sec==='sr';}).sort(function(a,b){return (a.retired?1:0)-(b.retired?1:0);});
+  return (SVC={cfg:cfg,ids:l.filter(function(b){return bgOneYear(b.name);}).map(function(b){return b.id;}),at:SV.map(function(s){return l.filter(function(b){return s.re.test(b.name);})[0]||null;})});
+}
+function svTimes(r){var own=(r&&r.badges)||{},t=[];svCfg().ids.forEach(function(id){t=t.concat(bgTimes(own[id]));});return t.filter(function(d,i){return t.indexOf(d)===i;}).sort();}
+function bgGot(r){
+  var own=(r&&r.badges)||{}, t=svTimes(r), out=own; if(t.length<SV[0].n) return own;
+  SV.forEach(function(s,i){var b=svCfg().at[i];if(!b||own[b.id]||t.length<s.n)return;if(out===own)out=Object.assign({},own);out[b.id]={on:t[s.n-1],st:'',n:b.name,svc:s.n};});
+  return out;
+}
+/* What a save is about to unlock, for the message after it: '', or '. Three Year Service Badge unlocked for 2 members'. */
+function svGain(ops){
+  return SV.map(function(s,i){var b=svCfg().at[i],n=!b?0:ops.filter(function(o){var r=ST.register[o.path.split('/')[1]]||{},x=bgGot({badges:Object.assign({},r.badges,o.data.badges)})[b.id];return x&&x.svc&&!bgGot(r)[b.id];}).length;
+    return n?'. '+b.name+' unlocked for '+plural(n,'member'):'';}).join('');
+}
 function bgNum(x){return x?(bgOneYear(x.name)?Math.max(1,(x.times||[]).length):1):0;}
 function bgTotal(bs){return (bs||[]).reduce(function(n,x){return n+bgNum(x);},0);}
 /* Does a member already hold this badge (at this level or higher)? Repeatable badges: given in the same year as the date. */
-function bgHolds(r,b,st,on){var e=(r.badges||{})[b.id];if(!e)return false;
+function bgHolds(r,b,st,on){var e=bgGot(r)[b.id];if(!e)return false;if(e.svc)return true;
   if(bgRep(b)){var y=String(on||BG.on||today()).slice(0,4);return bgTimes(e).some(function(d){return d.slice(0,4)===y;});}
   if(!st)return true;return bgStageRank(e.st)>=bgStageRank(st);}
 /* -- Give badges: one badge, one date, tick the members -- */
@@ -5624,8 +5666,8 @@ function bgGiveView(ed){
     '<div class="bg-empty">'+ICON.badges+'<b>Choose a badge</b><p>Pick a badge from the list to see who has it and tick the '+esc(bgSecLabel(BG.sec))+' members who passed.</p></div>')+'</div></section>';
 }
 function bgListHTML(){
-  var mem=bgMembers(BG.sec), q=bgKey(BG.bq), list=bgSecBadges().filter(function(b){return bgMatch(b,q);});
-  var cnt=function(b,m){var n=m.filter(function(r){return (r.badges||{})[b.id];}).length;return '<span class="bg-cnt'+(n?'':' z')+'" title="'+plural(n,'member has','members have')+' it">'+n+'</span>';};
+  var mem=bgMembers(BG.sec), q=bgKey(BG.bq), got={}, list=bgSecBadges().filter(function(b){return bgMatch(b,q);});
+  var cnt=function(b,m){var n=m.filter(function(r){return (got[r.id]=got[r.id]||bgGot(r))[b.id];}).length;return '<span class="bg-cnt'+(n?'':' z')+'" title="'+plural(n,'member has','members have')+' it">'+n+'</span>';};
   var row=function(b,other){return '<button type="button" class="bg-row" role="listitem" data-act="bgPickBadge" data-id="'+esc(b.id)+'"'+(other?' data-sec="'+esc(b.sec)+'"':'')+' aria-pressed="'+(b.id===BG.badge)+'"><span class="grow">'+bgHi(b.name,q)+(other?'<small>'+esc(bgSecLabel(b.sec))+(b.group?' · '+esc(b.group):'')+'</small>':'')+'</span>'+cnt(b,other?bgMembers(b.sec):mem)+'</button>';};
   var gg=bgGroupsOf(list), html=gg.order.map(function(g){return (gg.order.length>1||g?'<div class="bg-gh">'+esc(g||'Other')+'</div>':'')+gg.g[g].map(function(b){return row(b);}).join('');}).join('');
   if(q){var others=bgItems().filter(function(b){return !b.retired&&b.sec&&b.sec!==BG.sec&&bgMatch(b,q);}).sort(bgSort);
@@ -5641,7 +5683,7 @@ function bgHi(name,q){if(!q)return esc(name);var k=String(name).toLowerCase(),ou
 function bgRightHTML(b,ed){
   var mem=bgMembers(BG.sec), on=BG.on||today(), st=BG.st||'Basic', rp=bgRep(b), yr=on.slice(0,4);
   var has=mem.filter(function(r){return bgHolds(r,b,st,on);}), need=mem.filter(function(r){return !bgHolds(r,b,st,on);});
-  var nTick=need.filter(function(r){return BG.pick[r.id];}).length, anyN=mem.filter(function(r){return (r.badges||{})[b.id];}).length;
+  var nTick=need.filter(function(r){return BG.pick[r.id];}).length, anyN=mem.filter(function(r){return bgGot(r)[b.id];}).length;
   var h='<div class="bg-rh"><div class="bg-rt"><span class="eyebrow">'+esc(bgSecLabel(BG.sec))+(b.group?' · '+esc(b.group):'')+'</span><h2>'+esc(b.name)+'</h2>'+
       '<span class="small muted">'+(rp?'Given once a year · '+plural(has.length,'member')+' given it in '+yr+(anyN>has.length?' · '+anyN+' have it from any year':''):has.length?plural(has.length,'member')+' of '+mem.length+' '+(has.length===1?'has':'have')+' it'+(st==='Advanced'?' at Advanced':''):'Nobody in '+esc(bgSecLabel(BG.sec))+' has it yet')+'</span></div>'+
     '<div class="bg-ctl"><div class="field"><span>Level</span>'+segHTML('bgLv',BG_STAGES.map(function(x){return [x,x];}),st)+'</div>'+
@@ -5652,7 +5694,7 @@ function bgRightHTML(b,ed){
     (need.length?'<ul class="bg-mlist">'+need.map(function(r){var e=(r.badges||{})[b.id];
       return '<li><label><input type="checkbox" data-on="bgPick" value="'+esc(r.id)+'"'+(BG.pick[r.id]?' checked':'')+(ed?'':' disabled')+'>'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+(r.chineseName?' · '+esc(r.chineseName):'')+'</small></span>'+(rp?(e?'<span class="bg-tag">'+bgCount(e)+'× so far · last '+esc(bgTimes(e).length?fmtDate(bgTimes(e).slice(-1)[0]):'no date')+'</span>':''):e&&e.st?'<span class="bg-tag">Has '+esc(e.st)+'</span>':'')+'</label></li>';}).join('')+'</ul>'
       :'<p class="bg-none">Everyone in '+esc(bgSecLabel(BG.sec))+' has it'+(rp?' for '+yr:'')+'.</p>');
-  if(has.length) h+='<div class="bg-sh"><b>'+(rp?'Given in '+yr:'Already '+(has.length===1?'has':'have')+' it')+' <span>'+has.length+'</span></b></div><ul class="bg-mlist done">'+has.map(function(r){var e=r.badges[b.id]||{},t=bgTimes(e),d=rp?t.filter(function(x){return x.slice(0,4)===yr;}).slice(-1)[0]:e.on;
+  if(has.length) h+='<div class="bg-sh"><b>'+(rp?'Given in '+yr:'Already '+(has.length===1?'has':'have')+' it')+' <span>'+has.length+'</span></b></div><ul class="bg-mlist done">'+has.map(function(r){var e=bgGot(r)[b.id]||{},t=bgTimes(e),d=rp?t.filter(function(x){return x.slice(0,4)===yr;}).slice(-1)[0]:e.on;
       return '<li><div class="bg-mi">'+ICON.check+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+esc(r.rank||'')+'</small></span><span class="bg-tag ok">'+(e.st?esc(e.st)+' · ':'')+(d?esc(fmtDate(d)):'no date')+(rp&&t.length>1?' · '+t.length+'× in all':'')+'</span></div></li>';}).join('')+'</ul>';
   h+='</div>';
   if(ed&&nTick) h+='<div class="pr-save bg-give" role="status"><span><b>'+esc(b.name)+' · '+esc(st)+'</b>'+(rp?' for '+yr:'')+' to '+plural(nTick,'member')+' · '+esc(fmtDate(on))+'</span><button type="button" class="btn sm primary" data-act="bgGive">'+ICON.check+'Give badge</button></div>';
@@ -5675,11 +5717,11 @@ ACT.bgGive=function(){
   if(late.length){ids=ids.filter(function(k){return late.indexOf(k)<0;});
     toast('Not given to '+late.map(function(k){return ST.register[k].englishName||'a member';}).join(', ')+': Advanced must be in a later year than their Basic.');
     if(!ids.length) return;}
-  Store.commit(ids.map(function(k){var old=(ST.register[k].badges||{})[b.id], e={on:on,st:st,n:b.name,by:ME.name,at:now};
+  var ops=ids.map(function(k){var old=(ST.register[k].badges||{})[b.id], e={on:on,st:st,n:b.name,by:ME.name,at:now};
       if(rp){var t=bgTimes(old).concat([on]).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();e.times=t;e.on=t[t.length-1];if(old&&bgStageRank(old.st)>bgStageRank(st))e.st=old.st;}
       else if(old&&old.st==='Basic'&&st==='Advanced') e.bOn=old.on||'';
-      var m={};m[b.id]=e;return {path:'register/'+k,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}))
-    .then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+(rp?' for '+on.slice(0,4):'')+' given to '+plural(ids.length,'member'));bgRender();},function(e){toast(e.message);});
+      var m={};m[b.id]=e;return {path:'register/'+k,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}), more=svGain(ops);
+  Store.commit(ops).then(function(){BG.pick={};toast(b.name+(st?' ('+st+')':'')+(rp?' for '+on.slice(0,4):'')+' given to '+plural(ids.length,'member')+more);bgRender();},function(e){toast(e.message);});
 };
 /* -- One Year Service: who meets the company's attendance rule for a year (config/badges.oys {min:%,leave:true = Leave parades left out}).
    Junior members get the Junior badge, Senior members the Senior one. The rate is for the whole year, as in the year report: points ÷ all
@@ -5712,8 +5754,10 @@ function oyView(ed){
     var rows=all.filter(function(x){return x.b.id===b.id;}), ok=rows.filter(function(x){return oyOk(x,R);}), close=rows.filter(function(x){return oyClose(x,R);}),
         has=rows.filter(function(x){return x.has;}), below=rows.length-ok.length-close.length-has.length;
     var tickN=ok.concat(close).filter(function(x){return OY.pick[x.r.id];}).length; nTick+=tickN;
+    /* this year's badge is the 3rd or the 5th one */
+    var un=function(r){var n=b.sec==='sr'?svTimes(r).length+1:0;return SV.map(function(s,i){var v=svCfg().at[i];return v&&n===s.n&&!bgGot(r)[v.id]?'<small class="oy-un">+ '+esc(v.name.replace(/ service.*$/i,''))+'</small>':'';}).join('');};
     var li=function(x){var c=x.rate>=R.min?'hi':'mid';return '<li><label><input type="checkbox" data-on="oyPick" value="'+esc(x.r.id)+'"'+(OY.pick[x.r.id]?' checked':'')+(ed?'':' disabled')+'>'+avatar(x.r.englishName||'?','sm')+
-      '<span class="grow"><b>'+esc(x.r.englishName||'')+'</b><small>'+esc(x.r.rank||'')+(x.r.rank?' · ':'')+(x.n<x.N?x.n+' of '+plural(x.N,'parade')+' marked':plural(x.N,'parade'))+'</small></span><span class="oy-pc '+c+'">'+x.rate+'%</span></label></li>';};
+      '<span class="grow"><b>'+esc(x.r.englishName||'')+'</b><small>'+esc(x.r.rank||'')+(x.r.rank?' · ':'')+(x.n<x.N?x.n+' of '+plural(x.N,'parade')+' marked':plural(x.N,'parade'))+'</small>'+un(x.r)+'</span><span class="oy-pc '+c+'">'+x.rate+'%</span></label></li>';};
     var sh=function(t,n,btn){return '<div class="bg-sh"><b>'+t+' <span>'+n+'</span></b>'+(btn||'')+'</div>';};
     var allOn=ok.length&&ok.every(function(x){return OY.pick[x.r.id];});
     h+='<section class="card oy-card"><div class="oy-h"><span class="eyebrow">'+esc(bgSecLabel(b.sec))+'</span><h2>'+esc(b.name)+'</h2></div>'+
@@ -5737,11 +5781,25 @@ ACT.oyAllT=function(b){var R=oyRule(),on=b.dataset.v==='1';oyAll().forEach(funct
 ACT.oyGive=function(){
   var R=oyRule(), on=oyOn(), now=new Date().toISOString();
   var go=oyAll().filter(function(x){return OY.pick[x.r.id]&&!x.has&&(oyOk(x,R)||oyClose(x,R));}); if(!go.length) return;
-  Store.commit(go.map(function(x){var old=(x.r.badges||{})[x.b.id],t=bgTimes(old).concat([on]).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();
-      var m={};m[x.b.id]={on:t[t.length-1],times:t,st:(old&&old.st)||'',n:x.b.name,by:ME.name,at:now};return {path:'register/'+x.r.id,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}))
-    .then(function(){OY.pick={};toast('One Year Service '+on.slice(0,4)+' given to '+plural(go.length,'member'));render();},function(e){toast(e.message);});
+  var ops=go.map(function(x){var old=(x.r.badges||{})[x.b.id],t=bgTimes(old).concat([on]).filter(function(d,i,a){return a.indexOf(d)===i;}).sort();
+      var m={};m[x.b.id]={on:t[t.length-1],times:t,st:(old&&old.st)||'',n:x.b.name,by:ME.name,at:now};return {path:'register/'+x.r.id,merge:true,data:{badges:m,updatedAt:now,updatedBy:ME.name}};}), more=svGain(ops);
+  Store.commit(ops).then(function(){OY.pick={};toast('One Year Service '+on.slice(0,4)+' given to '+plural(go.length,'member')+more);render();},function(e){toast(e.message);});
 };
 RO_ACT.oyYearSel=1;RO_ON.oyYearSel=1;
+/* -- 3 Year & Long Year: how many One Year Service badges each Senior has, and who has unlocked which -- */
+function svView(){
+  var c=svCfg(), top=SV[1].n, got=c.at.map(function(){return [];}), rest=[];
+  if(!c.ids.length||!c.at.some(Boolean)) return '<section class="card"><p class="empty">No Three Year or Long Year Service Badge in the badge list.</p></section>';
+  bgMembers('sr').forEach(function(r){var p=personOfReg(r); if(p&&p.active===false) return;
+    var x={r:r,n:svTimes(r).length,e:null}, all=bgGot(r), i=c.at[1]&&all[c.at[1].id]?1:c.at[0]&&all[c.at[0].id]?0:-1; if(i>=0) x.e=all[c.at[i].id]; (i<0?rest:got[i]).push(x);});
+  var li=function(x,of){var pips='';for(var i=0;i<top;i++)pips+='<i'+(i<x.n?' class="on"':'')+'></i>';
+      return '<li><button type="button" class="bg-mrow sv-r" data-act="bgMem" data-q="year service" data-r="'+esc(x.r.id)+'">'+avatar(x.r.englishName||'?','sm')+'<span class="grow"><b>'+esc(x.r.englishName||'')+'</b><small>'+esc(x.r.rank||'')+(x.e?(x.r.rank?' · ':'')+(x.e.on?esc(fmtDate(x.e.on)):'No date'):'')+'</small></span>'+
+        '<span class="sv-m" aria-hidden="true">'+pips+'</span><span class="sv-n'+(of-x.n===1?' near':'')+'">'+(of?x.n+' of '+of:x.n)+'</span></button></li>';},
+    sec=function(t,l,of){if(!l.length)return '';l.sort(function(a,b){return b.n-a.n||String(a.r.englishName||'').localeCompare(String(b.r.englishName||''));});
+      return '<section class="card sv-card"><div class="bg-sh"><b>'+t+' <span>'+l.length+'</span></b></div><ul class="bg-mem">'+l.map(function(x){return li(x,of);}).join('')+'</ul></section>';};
+  return G('<p class="g small muted">3 Senior One Year Service badges unlock the Three Year Service Badge, 5 unlock the Long Year Service Badge. Tap a member to add a year.</p>')+
+    (sec(c.at[1]?esc(c.at[1].name):'',got[1],0)+sec(c.at[0]?esc(c.at[0].name):'',got[0],c.at[1]?top:0)+sec('Not yet',rest,c.at[0]?SV[0].n:top)||'<section class="card"><p class="empty">No Senior members in Members Data yet.</p></section>');
+}
 /* -- Members: each member's badges, edit one member -- */
 function bgMemShown(){var q=bgKey(BG.q);return bgMembers(BG.sec).filter(function(r){return !q||bgKey((r.englishName||'')+' '+(r.chineseName||'')).indexOf(q)>=0||regBadges(r).some(function(x){return bgKey(x.name).indexOf(q)>=0;});});}
 function bgMemView(ed){
@@ -5753,9 +5811,10 @@ function bgMemRows(mem,ed){
   return mem.map(function(r){var bs=regBadges(r);return '<li><button type="button" class="bg-mrow" data-act="bgMem" data-r="'+esc(r.id)+'">'+avatar(r.englishName||'?','sm')+'<span class="grow"><b>'+esc(r.englishName||'')+'</b><small>'+(bs.length?esc(bs.slice(0,3).map(function(x){return x.name;}).join(', '))+(bs.length>3?' and '+(bs.length-3)+' more':''):'No badges yet')+'</small></span><span class="pill c-brand">'+bgTotal(bs)+'</span>'+(ed?ICON.edit:ICON.eye)+'</button></li>';}).join('');
 }
 ON.bgQ=function(t){BG.q=t.value;var el=$('#bgMemList');if(el)el.innerHTML=bgMemRows(bgMemShown(),canEdit('badges'));};
-ACT.bgMem=function(b){bgMemberModal(b.dataset.r);};
-function bgMemberModal(rid){
-  var r=ST.register[rid]; if(!r) return; var ed=canEdit('badges'), mine=regSecKey(r), cur=Object.assign({},r.badges||{});
+ACT.bgMem=function(b){bgMemberModal(b.dataset.r,b.dataset.q);};
+/* find: open the sheet on these badges, as if typed in its search */
+function bgMemberModal(rid,find){
+  var r=ST.register[rid]; if(!r) return; var ed=canEdit('badges'), mine=regSecKey(r), cur=Object.assign({},r.badges||{}), got=bgGot(r);
   if(!ed){
     var bs=regBadges(r);
     openModal({title:r.englishName||'Badges',html:'<p class="small muted">'+esc(r.section||'')+(r.rank?' · '+esc(r.rank):'')+'</p>'+bgViewHTML(r),actions:[{label:'Close',value:'close',kind:'primary'}]});
@@ -5766,17 +5825,23 @@ function bgMemberModal(rid){
   function rowHTML(b){var e=cur[b.id];if(bgRep(b))return '<li class="bg-er rep'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+' <small>(once a year)</small>'+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
     '<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>'+
     '<div class="bg-times" data-bgtimes="'+esc(b.id)+'">'+bgTimes(e).map(function(d){return timeHTML(b.id,d);}).join('')+'<button type="button" class="btn sm ghost" data-tadd="'+esc(b.id)+'">'+ICON.plus+'Add a year</button></div></li>';
-    return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label>'+
+    return '<li class="bg-er'+(e?' on':'')+'"><label class="check"><input type="checkbox" data-bg="'+esc(b.id)+'"'+(e?' checked':'')+'><span class="grow">'+esc(b.name)+(b.retired?' <small>(no longer given)</small>':'')+'</span></label><span class="bg-auto"></span>'+
     ('<select class="input sm bg-st" data-bgst="'+esc(b.id)+'" aria-label="Level for '+esc(b.name)+'"'+(e?'':' disabled')+'>'+opt('','Level…',e&&e.st||'')+BG_STAGES.map(function(x){return opt(x,x,e&&e.st||'');}).join('')+'</select>')+
     (function(){var adv=e&&e.st==='Advanced', bd=adv?(e.bOn||''):(e&&e.on||''), ad=adv?(e.on||''):'';
       return '<span class="bg-dts"><label class="bg-dl"><span>Basic</span><input class="input sm" type="date" data-bgon="'+esc(b.id)+'" value="'+esc(bd)+'" max="'+today()+'" aria-label="Date Basic was received for '+esc(b.name)+'"'+(e?'':' disabled')+'></label>'+
         '<label class="bg-dl bg-adv"'+(adv?'':' hidden')+'><span>Advanced</span><input class="input sm" type="date" data-bga="'+esc(b.id)+'" value="'+esc(ad)+'" max="'+today()+'" aria-label="Date Advanced was received for '+esc(b.name)+'"'+(e?'':' disabled')+'></label></span>';})()+'</li>';}
-  function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return cur[b.id];}).length, gg=bgGroupsOf(list);
+  function secHTML(k,open){var list=all.filter(function(b){return b.sec===k&&(!b.retired||cur[b.id]);}).sort(bgSort);if(!list.length)return '';var n=list.filter(function(b){return got[b.id];}).length, gg=bgGroupsOf(list);
     return '<details class="bg-sec"'+(open?' open':'')+'><summary>'+esc(bgSecLabel(k))+' badges <span class="pill">'+n+' / '+list.length+'</span></summary>'+gg.order.map(function(g){return (g?'<h4>'+esc(g)+'</h4>':'')+'<ul class="bg-ed">'+gg.g[g].map(rowHTML).join('')+'</ul>';}).join('')+'</details>';}
   var html='<form class="form"><p class="small muted">'+esc(r.section||'')+(r.rank?' · '+esc(r.rank):'')+'.'+G(' Tick a badge, choose Basic or Advanced and set the date of each level. Basic and Advanced are received in different years, so an Advanced badge has two dates. Badges from other sections (for example ones earned in an earlier section) are further down.')+'</p>'+
     '<div class="searchbox bg-msq">'+ICON.search+'<input class="input" type="search" id="bgMq" placeholder="Search badges" aria-label="Search badges" autocomplete="off"></div><p class="bg-none" id="bgMqNone" hidden>No badge matches.</p>'+
     secs.map(function(k,i){return secHTML(k,i===0);}).join('')+
     '</form>';
+  /* Three Year and Long Year follow the One Year Service dates on the sheet as they change. Ticked by hand before: left alone. */
+  function svRefresh(w){
+    var t=[];svCfg().ids.forEach(function(id){var c=$('[data-bg="'+id+'"]',w);if(c&&c.checked)[].forEach.call(w.querySelectorAll('[data-bgt="'+id+'"]'),function(i){if(i.value&&t.indexOf(i.value)<0)t.push(i.value);});});t.sort();
+    SV.forEach(function(s,i){var b=svCfg().at[i],c=b&&$('[data-bg="'+b.id+'"]',w);if(!c||c.checked&&!c.dataset.auto)return;
+      var on=t.length>=s.n,li=c.closest('li');if(on)c.dataset.auto='1';else delete c.dataset.auto;c.checked=c.disabled=on;li.classList.toggle('on',on);li.classList.toggle('auto',on);$('.bg-auto',li).textContent=on?fmtDate(t[s.n-1]):'';});
+  }
   openModal({title:'Badges · '+(r.englishName||''),html:html,actions:[{label:'Cancel',value:'no'},{label:'Save',value:'save',kind:'primary'}],
     onInput:function(e,w){if(e.target.id!=='bgMq')return;var q=bgKey(e.target.value),any=0;
       [].forEach.call(w.querySelectorAll('.bg-sec'),function(d){var vis=0;
@@ -5784,9 +5849,9 @@ function bgMemberModal(rid){
         [].forEach.call(d.querySelectorAll('h4'),function(h){var ul=h.nextElementSibling;h.hidden=!!q&&!(ul&&ul.querySelector('.bg-er:not([hidden])'));});
         d.hidden=!vis; if(q&&vis)d.open=true; any+=vis;});
       $('#bgMqNone',w).hidden=!!any;},
-    onOpen:function(w){w.addEventListener('click',function(e){
-      var a=e.target.closest('[data-tadd]');if(a){var id=a.dataset.tadd,box=a.parentNode,t=document.createElement('span');t.innerHTML=timeHTML(id,today());box.insertBefore(t.firstChild,a);var c=$('[data-bg="'+id+'"]',w);if(!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}return;}
-      var x=e.target.closest('[data-tdel]');if(x){x.parentNode.remove();}});},
+    onOpen:function(w){svRefresh(w);if(find){var fq=$('#bgMq',w);fq.value=find;fq.dispatchEvent(new Event('input',{bubbles:true}));}w.addEventListener('change',function(){setTimeout(function(){svRefresh(w);},0);});w.addEventListener('click',function(e){
+      var a=e.target.closest('[data-tadd]');if(a){var id=a.dataset.tadd,box=a.parentNode,t=document.createElement('span');t.innerHTML=timeHTML(id,today());box.insertBefore(t.firstChild,a);var c=$('[data-bg="'+id+'"]',w);if(!c.checked){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));}svRefresh(w);return;}
+      var x=e.target.closest('[data-tdel]');if(x){x.parentNode.remove();svRefresh(w);}});},
     onChange:function(e,w){
       var t=e.target;
       if(t.dataset.bgon){delete t.dataset.auto;return;}
@@ -5799,7 +5864,7 @@ function bgMemberModal(rid){
     onAction:function(v,w){
       if(v!=='save') return;
       var now=new Date().toISOString(), nb={}, clash=[];
-      [].forEach.call(w.querySelectorAll('[data-bg]'),function(c){if(!c.checked)return;var id=c.dataset.bg,b=bgItem(id),s=$('[data-bgst="'+id+'"]',w),st=s?s.value:'',was=cur[id];
+      [].forEach.call(w.querySelectorAll('[data-bg]'),function(c){if(!c.checked||c.dataset.auto)return;var id=c.dataset.bg,b=bgItem(id),s=$('[data-bgst="'+id+'"]',w),st=s?s.value:'',was=cur[id];
         if(!$('[data-bgon="'+id+'"]',w)){var t=[].map.call(w.querySelectorAll('[data-bgt="'+id+'"]'),function(i){return i.value;}).filter(Boolean);t=t.filter(function(d,i){return t.indexOf(d)===i;}).sort();
           if(was&&bgTimes(was).join()===t.join()&&(was.st||'')===st){nb[id]=was;return;}
           nb[id]={on:t.length?t[t.length-1]:'',times:t,st:st,n:b?b.name:(was&&was.n)||'',by:ME.name,at:now};return;}
