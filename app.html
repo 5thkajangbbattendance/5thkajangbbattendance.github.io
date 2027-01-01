@@ -1997,6 +1997,9 @@ tr[data-dragrow].is-drag > td{background:var(--accent-soft)}
 .lv-set{display:flex;flex-direction:column;gap:14px}
 .lv-set .check{align-items:flex-start}.lv-set .check input{margin-top:2px;flex:none}
 .lv-set .check b{display:block;font-weight:600}.lv-set .check small{display:block;color:var(--muted);font-size:.8rem}
+/* ---------- search on Staff Attendance and Members ---------- */
+.mk-find .input{width:100%}.mk-out{display:contents}
+@media (max-width:999px){.mk-out.on{display:flex;flex-direction:column;gap:20px;min-height:100vh}}   /* room to scroll the box up, even with one name found */
 /* ---------- Live parade screen: fills a TV or projector; everything is sized from --u, 1/100 of a 16:9 screen ---------- */
 .lsc{--u:min(1vw,1.778vh);--b:#0B1530;--c:#14213F;--i:#fff;--m:#AEBBD6;--n:#2A3A5E;--go:#F4B63F;--P:#46C486;--L:#A9DC7C;--H:#9FABC0;--E:#F2A25C;--A:#FF8078;--U:#2C3C60;
   position:fixed;inset:0;z-index:var(--z-modal);background:var(--b);color:var(--i);display:flex;flex-direction:column;gap:calc(var(--u)*1.6);padding:calc(var(--u)*2) calc(var(--u)*2.4) calc(var(--u)*2.2);overflow:auto;font-variant-numeric:tabular-nums}
@@ -2730,6 +2733,7 @@ function onData(key){got[key]=true;CSB=null;if(LSC.el)lscPaint();if(/^(register|
 function scheduleRender(){
   var a=document.activeElement, typing=a&&view.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='date'&&!(a.dataset.pp&&!a.value);
   if(a&&a.dataset&&a.dataset.pp&&!a.value&&!typing) PP_FOCUS=a.id; /* an empty name search box: redraw now and keep the cursor in it */
+  if(a&&a.id==='mkQ'&&!document.querySelector('.modal-wrap')){mkPaint();return;}
   if(document.querySelector('.modal-wrap')||typing||DRAG){pendingRender=true;return;}
   render();
 }
@@ -3321,6 +3325,7 @@ function route(){
   if(h==='data'){h='person';ROUTE_ARG='';history.replaceState(null,'','#person');} /* Members Data now lives in Member profiles */
   if(h==='year'){h='person';ROUTE_ARG='';history.replaceState(null,'','#person');} /* Year Record now lives in Member profiles › Attendance */
   if(!canSee(h)){h=startPage();ROUTE_ARG='';history.replaceState(null,'','#'+(h==='none'?'':h));}
+  if(h!==currentPage) MKQ='';
   currentPage=h; document.body.classList.toggle('pg-inventory',h==='inventory');
   $$('#sideNav a,#bnav [data-page]').forEach(function(a){var on=a.dataset.page===h||(a.dataset.page==='__more'&&BNAV.indexOf(h)<0);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   $('#mTitle').textContent=h==='none'?'Parade HQ':pageOf(h).label;
@@ -4057,17 +4062,37 @@ function board(groups){
       (mem.length?'<ul class="roster">'+mem.map(rowHTML).join('')+'</ul>':'<p class="empty">No one posted here yet. The Owner adds people under Roster.</p>')+'</section>';
   }).join('');
 }
-VIEWS.desk=function(){
-  view.innerHTML=head('Staff Attendance','Officers, primers and helpers for '+fmtLong(D)+'.'+G(' Member squads are marked under Members.'),datebar())+lockNote()+markKey()+board(['officers','primers','helper'].filter(pageSees));
-};
-var MSQ='all';
-VIEWS.members=function(){
+/* Staff Attendance and Members. Logins that run parades (Owner, Admin) also get a search box: it finds anyone on the roll from
+   either page, this page's people first, and their mark buttons work right there. */
+var MSQ='all', MKQ='';
+function mkFind(){return canEdit('run');}
+function mkFound(first){
+  var words=MKQ.toLowerCase().trim().split(/\s+/), gs=first.concat(GROUPS.filter(function(g){return first.indexOf(g)<0&&pageSees(g);})), out='';
+  gs.forEach(function(g){var l=inGroup(g).filter(function(p){var hay=(p.name+' '+dispName(p)+' '+pfCn(p)).toLowerCase();return words.every(function(w){return hay.indexOf(w)>=0;});});
+    if(l.length) out+='<section class="card board mk-hit"><div class="card-h board-h"><div><h2>'+GROUP_LABEL[g]+'</h2></div></div><ul class="roster">'+l.map(rowHTML).join('')+'</ul></section>';});   /* no All Present here: it would mark the whole squad, not only the names shown */
+  return out||'<section class="card"><p class="empty">No names match “'+esc(MKQ.trim())+'”.</p></section>';
+}
+function mkHits(first){return (paradeStatus(D)==='off'?lockNote():'')+mkFound(first)+markKey();}
+function mkPage(){
+  var find=mkFind()&&MKQ.trim();
+  if(currentPage==='desk'){var gs=['officers','primers','helper'].filter(pageSees);
+    return {title:'Staff Attendance',sub:'Officers, primers and helpers for '+fmtLong(D)+'.'+G(' Member squads are marked under Members.'),body:find?mkHits(gs):lockNote()+markKey()+board(gs)};}
   var sqs=['sq1','sq2','sq3','sq4'].filter(pageSees), mine=sqs.length===1; if(sqs.indexOf(MSQ)<0) MSQ='all';
-  var groups=mine?sqs:(MSQ==='all'?sqs:[MSQ]);
-  var mem=[].concat.apply([],groups.map(inGroup)), c=countsOn(D,mem);
-  view.innerHTML=head(mine?GROUP_LABEL[sqs[0]]:'Members',onP(c)+'/'+mem.length+' on parade · '+c.U+' unmarked on '+fmtLong(D)+'.'+G(' All Present and All Absent only fill people still unmarked.'),datebar())+
-    (mine?'':segHTML('msq',[['all',sqs.length===4?'All squads':'All my squads']].concat(sqs.map(function(g){return [g,GROUP_LABEL[g]+' · '+inGroup(g).length];})),MSQ))+lockNote()+markKey()+board(groups);
+  var groups=mine?sqs:(MSQ==='all'||find?sqs:[MSQ]), mem=[].concat.apply([],groups.map(inGroup)), c=countsOn(D,mem);
+  return {title:mine?GROUP_LABEL[sqs[0]]:'Members',sub:onP(c)+'/'+mem.length+' on parade · '+c.U+' unmarked on '+fmtLong(D)+'.'+G(' All Present and All Absent only fill people still unmarked.'),
+    body:find?mkHits(groups):(mine?'':segHTML('msq',[['all',sqs.length===4?'All squads':'All my squads']].concat(sqs.map(function(g){return [g,GROUP_LABEL[g]+' · '+inGroup(g).length];})),MSQ))+lockNote()+markKey()+board(groups)};
+}
+VIEWS.desk=VIEWS.members=function(){
+  var m=mkPage();
+  view.innerHTML=head(m.title,m.sub,datebar())+(mkFind()?'<div class="searchbox mk-find">'+ICON.search+'<input class="input" type="search" id="mkQ" data-input="mkQ" placeholder="Search a name…" aria-label="Search a name to mark" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" value="'+esc(MKQ)+'"></div>':'')+'<div class="mk-out'+(mkFind()&&MKQ.trim()?' on':'')+'" id="mkOut">'+m.body+'</div>';
 };
+/* While the search box is in use, only what is around it is redrawn, so the cursor (and the phone's keyboard) stays. */
+function mkPaint(){var o=$('#mkOut',view);if(!o)return render();var m=mkPage(),t=$('.ph .sub',view);o.innerHTML=m.body;o.classList.toggle('on',!!MKQ.trim());if(t)t.textContent=m.sub;}
+ON.mkQ=function(t){MKQ=t.value;mkPaint();mkTop(t);};
+/* On a phone the keyboard covers the lower half: once typing starts, the box moves up under the top bar so the names show above the keyboard. */
+function mkTop(t){if(!MKQ.trim()||innerWidth>=1000)return;var bar=$('.mtop'),y=t.getBoundingClientRect().top-(bar?bar.getBoundingClientRect().bottom:0)-10;if(Math.abs(y)>4)window.scrollBy(0,y);}
+document.addEventListener('focusin',function(e){if(e.target.id==='mkQ'&&e.target.value)e.target.select();});   /* back in the box after a mark: typing replaces the last name */
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='mkQ'){e.preventDefault();e.target.blur();}});   /* Search on a phone's keyboard puts the keyboard away */
 ACT.msq=function(b){MSQ=b.dataset.v;render();};
 ACT.mark=function(b){
   var pid=b.dataset.p, s=b.dataset.s, cur=markOf(D,pid), ns=(s===cur&&s!=='U')?'U':s;

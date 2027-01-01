@@ -97,3 +97,48 @@ test('last week stays as it was when today is marked', async () => {
   assert.deepEqual((await a.db())['parades/' + LAST_SAT], was);
   await a.ctx.close();
 });
+
+const shown = a => a.page.$$eval('#view .row[data-pid]', r => r.map(x => x.dataset.pid));
+const find = async (a, q) => { await a.page.fill('#mkQ', q); };
+test('the search finds anyone from either page, and marks only that person', async () => {
+  const a = await t.open({ go: 'members' }), db = await a.db(), name = p => db['people/' + p].name;
+  await a.act('msq', '[data-v="sq4"]').click(); await find(a, name('p13').slice(0, 9).toLowerCase());   /* a Squad 1 name, with Squad 4 open */
+  assert.deepEqual(await shown(a), ['p13']); assert.match(await a.text('#view .mk-hit h2'), /Squad 1/);
+  assert.equal(await a.page.locator('#view [data-act="bulk"],#view [data-act="revoke"]').count(), 0, 'nothing here marks a whole squad');
+  await a.mark('p13', 'L').click(); await saved(a, 'p13', 'L'); await a.page.waitForSelector('#view .row[data-pid="p13"] .mk[data-s="L"][aria-pressed="true"]');
+  assert.deepEqual(Object.keys((await a.db())['parades/' + SAT].marks).filter(k => k !== 'p13'), []); assert.match(await a.text('#view .ph .sub'), /^1\/53 on parade/);
+  assert.equal(await a.page.inputValue('#mkQ'), name('p13').slice(0, 9).toLowerCase(), 'the search stays');
+  await a.page.click('#mkQ'); await a.page.keyboard.type(name('p1').split(' ').slice(-1)[0]);           /* typing replaces the last name; p1 is an officer */
+  assert.ok((await shown(a)).includes('p1')); await a.mark('p1', 'P').click(); await saved(a, 'p1', 'P');
+  await find(a, 'zzzz'); assert.match(await a.text('#mkOut'), /No names match “zzzz”/);
+  await find(a, ''); assert.equal((await shown(a)).length, 14, 'back to the squad that was open');
+  await find(a, 'a'); await a.go('desk'); assert.equal(await a.page.inputValue('#mkQ'), ''); assert.equal((await shown(a)).length, 11);
+  await find(a, name('p13')); assert.deepEqual(await shown(a), ['p13']); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('the search keeps the cursor while marks arrive, and while the same box is still in use', async () => {
+  const a = await t.open({ phone: true, go: 'members' }); await a.page.tap('#mkQ'); await a.page.keyboard.type('hannah');
+  /* on an iPhone, tapping a button leaves the cursor in the search box */
+  await a.page.$eval('#view .row[data-pid="p13"] .mk[data-s="P"]', b => b.click());
+  await a.page.waitForSelector('#view .row[data-pid="p13"] .mk[data-s="P"][aria-pressed="true"]'); await saved(a, 'p13', 'P');
+  assert.equal(await a.page.evaluate(() => document.activeElement.id), 'mkQ'); await a.page.keyboard.type(' siow'); assert.equal(await a.page.inputValue('#mkQ'), 'hannah siow'); assert.deepEqual(await shown(a), ['p13']);
+  assert.deepEqual(await a.sticksOut(), []); await a.page.keyboard.press('Enter'); assert.notEqual(await a.page.evaluate(() => document.activeElement.id), 'mkQ');
+  assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('on a phone the names found show above the keyboard, and the page does not jump after a mark', async () => {
+  for (const phone of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+    const a = await t.open({ phone, go: 'members' }), top = sel => a.page.$eval(sel, e => e.getBoundingClientRect().top), bar = await a.page.$eval('.mtop', e => e.getBoundingClientRect().bottom);
+    await a.page.tap('#mkQ'); await a.page.keyboard.type('hannah siow');
+    const y = await top('#mkQ'), b = await a.page.$eval('#view .row[data-pid="p13"] .mk[data-s="A"]', e => e.getBoundingClientRect().bottom);
+    assert.ok(y >= bar && y < bar + 30, 'the box is right under the top bar: ' + y); assert.ok(b < phone.height * 0.56, 'the buttons are above the keyboard: ' + b);
+    await a.mark('p13', 'A').tap(); await a.page.waitForSelector('#view .row[data-pid="p13"] .mk[data-s="A"][aria-pressed="true"]'); await saved(a, 'p13', 'A');
+    assert.ok(Math.abs(await top('#mkQ') - y) < 3, 'the page stays where it was'); assert.deepEqual(await a.sticksOut(), []); assert.deepEqual(a.errors, []); await a.ctx.close();
+  }
+});
+
+test('the search is for logins that run parades: Owner and Admin, not squad leaders or the commander', async () => {
+  for (const [who, page, n] of [['demo-admin', 'members', 1], ['demo-admin', 'desk', 1], ['demo-sq1', 'members', 0], ['demo-pc', 'desk', 0]]) {
+    const a = await t.open({ as: who, go: page }); assert.equal(await a.page.locator('#mkQ').count(), n, who + ' on ' + page); await a.ctx.close();
+  }
+});
