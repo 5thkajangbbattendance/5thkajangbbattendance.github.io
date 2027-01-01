@@ -40,6 +40,16 @@ test('changed records show what differs, and go back only when ticked', async ()
   const now = await a.db(); assert.equal(now['people/p13'].rank, old.p13.rank); assert.equal(now['people/p27'].squad, 4); assert.equal(now['enquiries/q1'].status, 'closed'); await a.ctx.close();
 });
 
+test('an old backup never closes or opens the staff panel', async () => {
+  const shut = { on: true, title: 'Closed' }, a = await t.open(), file = fileOf(await a.db(), d => { d.config.org.hqClosed = shut; });
+  await openRestore(a); await give(a, file); await a.page.locator('#brBox', { hasText: 'Nothing to restore' }).waitFor(); await a.press('close');
+  for (const now of ['changed', 'deleted']) {
+    await a.edit((db, x) => { if (x === 'deleted') delete db['config/org']; else db['config/org'].code = 'NEW'; }, now); await openRestore(a); await give(a, file); await part(a, 'Settings').waitFor(); await part(a, 'Settings').locator('.br-all').check(); await go(a).click(); await a.press('yes'); await a.page.locator('#brSt', { hasText: 'Done.' }).waitFor();
+    const o = (await a.db())['config/org']; assert.equal(o.code, '5THKJBB', now); assert.equal(o.hqClosed, undefined, now); await a.press('close');
+  }
+  await a.ctx.close();
+});
+
 test('logins, roles and logs are never offered', async () => {
   const a = await t.open(), file = fileOf(await a.db(), d => { d.collections.staff = Object.assign({}, d.collections.staff, { gone: { name: 'Old Login', duty: 'admin', active: true } }); d.collections.roles = { r9: { name: 'Old Role' } }; d.collections.logins = { old: { uid: 'x' } }; d.collections.activity = { z: { by: 'x' } }; d.config.owner = { uid: 'someone-else' }; d.config.rosterIndex = {}; });
   await openRestore(a); await give(a, file); await a.page.locator('#brBox', { hasText: 'Nothing to restore' }).waitFor(); assert.equal(await go(a).isVisible(), false); await a.ctx.close();

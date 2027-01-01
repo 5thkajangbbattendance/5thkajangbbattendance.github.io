@@ -62,6 +62,13 @@ test('the Owner closes the website: visitors see the notice on a real page, and 
   await own.page.waitForSelector('.ws-card.on'); await q.reload(); await q.waitForSelector('#bbst'); assert.match(await q.innerText('#bbst'), /maintenance[^]*Back soon <b>/i); assert.equal(await q.evaluate(() => document.body.inert), true);
   await own.act('wsOpen').click(); await until(async () => (await r.read('config/status')).on === false, 'open'); await q.clock.runFor(125000); await q.waitForSelector('#bbst', { state: 'detached' }); assert.equal(await q.evaluate(() => document.body.inert), false); assert.deepEqual(v.errors, []); await v.ctx.close();
 });
+test('the Owner closes the staff panel: a squad leader already inside is stopped at once, keeps what was typed, and gets back in', async () => {
+  const p = own.page, q = sq.page; await p.keyboard.press('Escape'); await sq.go('members'); await q.evaluate(() => { const i = document.querySelector('#gsearch'); i.value = 'half typed'; });
+  await own.go('website'); await p.locator('.ws-card[data-ws="hq"] [data-act="wsClose"]').click(); await own.dialog(); await own.press('go'); await q.waitForSelector('#hqShut'); assert.equal(await q.evaluate(() => document.body.inert), true); assert.equal(await p.locator('#hqShut').count(), 0);
+  const n = await signIn('squad1', 'password1'); await n.page.waitForSelector('#hqShut'); assert.match(await n.text('#hqShut'), /under maintenance/); await n.page.click('[data-hq="out"]'); await n.page.waitForSelector('#lgForm'); assert.equal(await n.page.locator('#hqShut').count(), 0); await n.ctx.close();
+  assert.equal(await q.evaluate(() => firebase.firestore().doc('config/org').set({ hqClosed: { on: false } }, { merge: true }).then(() => 'saved', e => e.code)), 'permission-denied', 'only the Owner can open it');
+  await p.locator('.ws-card[data-ws="hq"] [data-act="wsOpen"]').click(); await q.waitForSelector('#hqShut', { state: 'detached' }); assert.equal(await q.evaluate(() => document.body.inert), false); assert.equal(await q.inputValue('#gsearch'), 'half typed');
+});
 test('Restore from backup puts deleted records back exactly, dates included, and saves a safety copy first', async () => {
   const p = own.page, fs = require('node:fs'), when = new Date('2026-11-01T04:05:06.789Z'), T = { __time: when.toISOString() }; await p.keyboard.press('Escape');
   const inv = { name: 'Belt', section: 'general', category: 'Parts', stock: 5, threshold: 1, priceSen: 100, createdAt: '2026-01-01', updatedAt: '2026-01-01', by: 'Someone', byUid: 'someone' };

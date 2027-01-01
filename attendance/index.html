@@ -1431,6 +1431,13 @@ button.act-area:hover{filter:brightness(.95);text-decoration:underline}
 .eq-mail{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .eq-mail h2{display:flex;align-items:center;gap:8px}
 .ws-card>div:first-child{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}.ws-card .ws-t{margin-top:8px}.ws-card .ws-x{white-space:pre-line}.ws-card.on{border-color:color-mix(in srgb,var(--a) 40%,var(--line))}
+#hqShut{position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#142B57;color:#fff;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));font-family:var(--f);font-size:17px;line-height:1.6;color-scheme:dark}
+html.hq-shut,html.hq-shut body{overflow:hidden!important}
+#hqShut .in{width:100%;max-width:540px;min-width:0;text-align:center;display:grid;gap:14px;justify-items:center;overflow-wrap:anywhere}#hqShut img{width:84px;height:84px;padding:8px;border-radius:20px;background:#fff;object-fit:contain;margin-bottom:6px}
+#hqShut h1{margin:0;color:#fff;font:600 clamp(1.7rem,6.5vw,2.5rem)/1.15 var(--fd);text-wrap:balance}#hqShut h1:focus{outline:none}#hqShut p{margin:0;color:#D5DFF2;white-space:pre-line}#hqShut .hq-by{color:#fff;font-weight:700}#hqShut .hq-by span{color:#F0B545}
+#hqShut .ac{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px}#hqShut .ac a,#hqShut .ac button{min-height:48px;padding:0 22px;border-radius:10px;border:1px solid #fff;background:#fff;color:#142B57;font-family:inherit;font-size:1rem;font-weight:600;line-height:1.2;display:inline-flex;align-items:center;text-decoration:none;cursor:pointer}
+#hqShut .ac .gh{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}#hqShut a:focus-visible,#hqShut button:focus-visible{outline:3px solid #F0B545;outline-offset:3px}
+@media (max-width:359px){.datebar{max-width:100%}.datebar input{min-width:0;flex:1 1 auto}.datebar .btn{padding-inline:6px;flex:none}}
 .lv.ws-k{display:grid;grid-template-columns:repeat(3,auto);border-radius:var(--r-sm)}.lv.ws-k span{width:100%;justify-content:center;border-radius:8px;padding:0 6px}
 @media (max-width:640px){.ws-card .row-btns{width:100%}.ws-card .row-btns .btn{flex:1}}
 .eq-err{margin-top:10px;overflow-wrap:anywhere}
@@ -2451,16 +2458,18 @@ function netInfo(){
   openModal({title:st==='off'?'You are offline':st==='send'?'Sending changes':'All sent',html:html,actions:[{label:'OK',value:'close',kind:'primary'}],keepActions:true});
 };
 /* Sign out wipes this phone's copy of the records (so the next person on a shared phone can't read them). Warn first if changes are still waiting. */
-function signOutSafely(){
+/* step: called just before the question about unsent changes (the staff panel notice steps aside for it). */
+function signOutSafely(step){
+  var warn=function(){if(step)step();return signOutWarn();};
   var go=function(){return Auth.signOut().then(function(){location.reload();});};
   if(MODE!=='firebase'||!netWaiting()) return go();
   /* Online: the last changes are usually a moment from being sent, so wait for them (up to 8 s) before warning. */
   if(NET.on){
     toast('Sending your last changes…');
     var sent=Fire.fs.waitForPendingWrites().then(function(){return true;},function(){return false;});
-    return Promise.race([sent,new Promise(function(r){setTimeout(function(){r(false);},8000);})]).then(function(ok){return ok?go():signOutWarn();});
+    return Promise.race([sent,new Promise(function(r){setTimeout(function(){r(false);},8000);})]).then(function(ok){return ok?go():warn();});
   }
-  return signOutWarn();
+  return warn();
 }
 function signOutWarn(){
   var go=function(){return Auth.signOut().then(function(){location.reload();});};
@@ -2694,7 +2703,7 @@ function keepBack(was){
   });
 }
 function startSubs(){
-  unsubs.push(Store.subDoc('config/org',function(v){ST.org=v||{};paintOrg();onData('org');}));
+  unsubs.push(Store.subDoc('config/org',function(v){ST.org=v||{};paintOrg();hqGate();onData('org');}));
   var anyG=seesAny(), ppl=anyG||can('roster')||can('cs')||can('promo')||can('person')||canEdit('leave'), colls=ppl?['people','services','csgroups','cshours']:[];
   if(anyG||can('person')||canEdit('leave')) colls.splice(1,0,'parades'); else {ST.parades={};got.parades=true;}
   if(!ppl){ST.people={};got.people=true;}
@@ -3290,7 +3299,7 @@ function invFrameSize(){var f=$('#invFrame');if(!f)return;var bn=$('#bnav'),bh=b
   f.style.height=Math.max(420,Math.floor(window.innerHeight-f.getBoundingClientRect().top-bh-12))+'px';}
 window.addEventListener('resize',function(){if(currentPage==='inventory')invFrameSize();});
 new MutationObserver(function(){document.querySelectorAll('#view input:not([autocomplete]),#view textarea:not([autocomplete]),.modal-wrap input:not([autocomplete]),.modal-wrap textarea:not([autocomplete])').forEach(function(e){if(/^(checkbox|radio|file|date|hidden|range|color)$/.test(e.type))return;e.setAttribute('autocomplete','off');if(e.type==='email')e.setAttribute('spellcheck','false');});}).observe(document.body,{childList:true,subtree:true});
-function render(){pendingRender=false;if(!ME||!ready)return;var was=KEPT.filter(function(f){return view.contains(f);}),at=keepOf(document.activeElement)&&document.activeElement;(VIEWS[currentPage]||VIEWS.none)();keepBack(was);if(at&&view.contains(at))at.focus({preventScroll:true});bkStrip();wsStrip();lockView(view);ppRefocus();}
+function render(){pendingRender=false;if(!ME||!ready)return;hqGate();var was=KEPT.filter(function(f){return view.contains(f);}),at=keepOf(document.activeElement)&&document.activeElement;(VIEWS[currentPage]||VIEWS.none)();keepBack(was);if(at&&view.contains(at))at.focus({preventScroll:true});bkStrip();wsStrip();lockView(view);ppRefocus();}
 /* The Owner sees a backup reminder on every page while the last backup is over 30 days old (or there is none). */
 function bkStrip(){
   if(!isOwner()||currentPage==='command'||$('.bk-strip',view)) return;
@@ -3299,11 +3308,11 @@ function bkStrip(){
   var h=$('.ph',view); if(!h) return;
   h.insertAdjacentHTML('afterend','<div class="bk-strip" role="status">'+ICON.alert+'<span>'+(d==null?'You have not made a backup yet.':'Your last backup was '+plural(d,'day')+' ago.')+'</span><span class="bk-acts"><button type="button" class="btn sm ghost" data-act="bkLater">Later</button><button type="button" class="btn sm" data-act="bkRun">'+ICON.dl+'Back up to Google Drive</button></span></div>');
 }
-/* While the website is closed the Owner sees it on every page, so it is not forgotten. */
+/* While the website or the staff panel is closed the Owner sees it on every page, so it is not forgotten. */
 function wsStrip(){
-  if(!isOwner()||!wsOn()||currentPage==='website'||$('.ws-strip',view)) return;
+  if(!isOwner()||currentPage==='website'||$('.ws-strip',view)) return;
   var h=$('.ph',view); if(!h) return;
-  h.insertAdjacentHTML('afterend','<div class="bk-strip ws-strip" role="status">'+ICON.alert+'<span>The website is closed to visitors.</span><span class="bk-acts"><button type="button" class="btn sm" data-act="wsOpen">Open the website</button></span></div>');
+  ['hq','site'].forEach(function(w){if(wsOn(w))h.insertAdjacentHTML('afterend','<div class="bk-strip ws-strip" role="status">'+ICON.alert+'<span>'+cap1(WS[w].the)+' is closed to '+WS[w].own+'.</span><span class="bk-acts"><button type="button" class="btn sm" data-act="wsOpen" data-w="'+w+'">Open '+WS[w].the+'</button></span></div>');});
 }
 /* Press / anywhere (not while typing) to search people. */
 document.addEventListener('keydown',function(e){if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;var a=document.activeElement;if(a&&(/INPUT|TEXTAREA|SELECT/.test(a.tagName)||a.isContentEditable))return;if(document.querySelector('.modal-wrap'))return;var g=$('#gsearch');if(!g||!g.offsetParent)return;e.preventDefault();g.focus();});
@@ -5630,7 +5639,7 @@ function postList(){return Object.keys(ST.posts).map(function(k){return Object.a
 VIEWS.website=function(){
   if(!canEdit('unisetup')&&(WB.tab==='uniform'||WB.tab==='payment')) WB.tab='posts';
   var list=postList(), t=today(), live=list.filter(function(p){return p.published;}).length;
-  var html=head('Website',G('Publish events, camps and news on the public website, and keep the contact details up to date.'),(ROOT?'<a class="btn" href="'+ROOT+(isOwner()&&wsOn()?'?peek=1':'')+'" target="_blank" rel="noopener">'+ICON.arrowur+'View website</a>':'')+'<button class="btn primary" data-act="wbNew">'+ICON.plus+'New post</button>')+wsCard()+
+  var html=head('Website',G('Publish events, camps and news on the public website, and keep the contact details up to date.'),(ROOT?'<a class="btn" href="'+ROOT+(isOwner()&&wsOn()?'?peek=1':'')+'" target="_blank" rel="noopener">'+ICON.arrowur+'View website</a>':'')+'<button class="btn primary" data-act="wbNew">'+ICON.plus+'New post</button>')+wsCard('site')+wsCard('hq')+
     '<div class="kpis">'+kpi('website','Published',String(live),'Visible to everyone')+kpi('edit','Drafts',String(list.length-live),'Only staff can see these')+kpi('dates','Upcoming',String(list.filter(function(p){return p.published&&(p.endDate||p.date)>=t;}).length),'Shown under “Upcoming events”',true)+'</div>'+
     segHTML('wbTab',[['posts','Posts'],['team','Our team']].concat(canEdit('unisetup')?[['uniform','Uniform items'],['payment','Payment']]:[]).concat([['site','Site details']]),WB.tab);
   if(WB.tab==='team'){ html+=teamPanel(); }
@@ -5656,35 +5665,45 @@ VIEWS.website=function(){
   view.innerHTML=html;
 };
 ACT.wbTab=function(b){WB.tab=b.dataset.v;render();};
-/* ---------- Website: open or closed ----------
-   config/status, read by every public page before it loads (bb-status.js). Only the Owner can change it; Parade HQ itself never closes. */
-var WS_KIND={maint:['Maintenance','We’re doing some maintenance','The website will be back soon. Thank you for your patience.'],down:['Website down','The website is down for now','We know about it and are working on it.'],other:['Other','','']};
-function wsOn(){return !!(ST.webStat&&ST.webStat.on===true);}
+/* ---------- Website and staff panel: open or closed (Owner only) ----------
+   site: config/status, read by every public page before it loads (bb-status.js).
+   hq:   hqClosed on config/org, which every login reads before Parade HQ opens. Everyone except the Owner sees the notice
+         instead of Parade HQ (hqGate), so the Owner can always open it again. */
+var WS={
+  site:{name:'Website',the:'the website',own:'visitors',get:function(){return ST.webStat;},kinds:{maint:['Maintenance','We’re doing some maintenance','The website will be back soon. Thank you for your patience.'],down:['Website down','The website is down for now','We know about it and are working on it.'],other:['Other','','']},
+    about:'When closed, visitors see your notice on every public page. Staff can still use Parade HQ.',help:'Only shown to visitors. The website stays closed until you open it.',
+    op:function(d){return {path:'config/status',data:d};},put:function(d){ST.webStat=clone(d);}},
+  hq:{name:'Staff panel',the:'the staff panel',own:'staff',get:function(){return (ST.org||{}).hqClosed;},kinds:{maint:['Maintenance','Parade HQ is under maintenance','It will be back soon. Thank you for your patience.'],down:['Problem','Parade HQ is closed for now','We know about a problem and are working on it.'],other:['Other','','']},
+    about:'When closed, every login except yours sees your notice instead of Parade HQ. The website stays open.',help:'Squad leaders cannot mark attendance while it is closed. It stays closed until you open it.',
+    op:function(d){return {path:'config/org',merge:true,data:{hqClosed:d}};},put:function(d){ST.org=Object.assign({},ST.org,{hqClosed:clone(d)});}}
+};
+function wsOn(w){var s=WS[w||'site'].get();return !!(s&&s.on===true);}
 function wsBack(u){return u?(u.length>10?fmtStamp(u+':00+08:00'):fmtDate(u)):'';}
-function wsCard(){
-  var on=wsOn(), s=ST.webStat||{}, own=isOwner(); if(!on&&!own) return '';
-  return '<section class="card eq-mail ws-card'+(on?' on':'')+'"><div><h2>Website '+(on?'<span class="pill c-A">Closed</span>':'<span class="pill c-P">Open</span>')+'</h2>'+
-    (on?'<p class="ws-t"><b>'+esc(s.title)+'</b></p>'+(s.text?'<p class="card-s ws-x">'+esc(s.text)+'</p>':'')+'<p class="card-s">'+(s.until?'Back by '+esc(wsBack(s.until))+' · ':'')+'Closed by '+esc(s.by||'the Owner')+(s.at?', '+esc(fmtStamp(s.at)):'')+'</p>':G('<p class="card-s">Close it during maintenance or a problem. Visitors see your notice on every public page. Parade HQ stays open.</p>'))+'</div>'+
-    (own?'<div class="row-btns">'+(on?'<button class="btn" data-act="wsClose">Edit notice</button><button class="btn primary" data-act="wsOpen">Open the website</button>':'<button class="btn" data-act="wsClose">Close the website</button>')+'</div>':'')+'</section>';
+function wsPast(u){var n=klNow(new Date());return n.date+'T'+n.time>=u.slice(0,10)+'T'+(u.slice(11)||'23:59');}
+function wsCard(w){
+  var W=WS[w], on=wsOn(w), s=W.get()||{}, own=isOwner(); if(!own&&!(on&&w==='site')) return '';
+  return '<section class="card eq-mail ws-card'+(on?' on':'')+'" data-ws="'+w+'"><div><h2>'+W.name+' '+(on?'<span class="pill c-A">Closed</span>':'<span class="pill c-P">Open</span>')+'</h2>'+
+    (on?'<p class="ws-t"><b>'+esc(s.title)+'</b></p>'+(s.text?'<p class="card-s ws-x">'+esc(s.text)+'</p>':'')+'<p class="card-s">'+(s.until?'Back by '+esc(wsBack(s.until))+' · ':'')+'Closed by '+esc(s.by||'the Owner')+(s.at?', '+esc(fmtStamp(s.at)):'')+'</p>':G('<p class="card-s">'+W.about+'</p>'))+'</div>'+
+    (own?'<div class="row-btns">'+(on?'<button class="btn" data-act="wsClose" data-w="'+w+'">Edit notice</button><button class="btn primary" data-act="wsOpen" data-w="'+w+'">Open '+W.the+'</button>':'<button class="btn" data-act="wsClose" data-w="'+w+'">Close '+W.the+'</button>')+'</div>':'')+'</section>';
 }
 /* Waits for the server, so "closed" or "open" is only said when it is true. */
-function wsSave(d){
+function wsSave(w,d){
   if(MODE==='firebase'&&!NET.on) return Promise.reject(new Error('You are offline. Try again when there is internet.'));
-  return Store.write(withLog([{path:'config/status',data:d}])).then(function(){ST.webStat=clone(d);scheduleRender();},function(e){throw (e&&e.code==='permission-denied')?new Error('Not saved. Publish the latest firestore.rules in Firebase first, then try again.'):friendly(e);});
+  return Store.write(withLog([WS[w].op(d)])).then(function(){WS[w].put(d);scheduleRender();},function(e){throw (e&&e.code==='permission-denied')?new Error('Not saved. Publish the latest firestore.rules in Firebase first, then try again.'):friendly(e);});
 }
-ACT.wsClose=function(){
+ACT.wsClose=function(b){
   if(!isOwner()) return;
-  var on=wsOn(), s=on?ST.webStat:{kind:'maint',title:WS_KIND.maint[1],text:WS_KIND.maint[2]}, u=String(s.until||''), kind=WS_KIND[s.kind]?s.kind:'other';
-  openModal({title:on?'Edit notice':'Close the website',keepActions:true,
-    html:'<form class="form"><div class="field"><span>Reason</span><div class="lv ws-k" role="radiogroup" aria-label="Reason">'+Object.keys(WS_KIND).map(function(k){return '<label><input type="radio" name="wsK" value="'+k+'"'+(k===kind?' checked':'')+'><span>'+WS_KIND[k][0]+'</span></label>';}).join('')+'</div></div>'+
+  var w0=b.dataset.w, W=WS[w0], K=W.kinds, on=wsOn(w0), s=on?W.get():{kind:'maint',title:K.maint[1],text:K.maint[2]}, u=String(s.until||''), kind=K[s.kind]?s.kind:'other';
+  openModal({title:on?'Edit notice':'Close '+W.the,keepActions:true,
+    html:'<form class="form"><div class="field"><span>Reason</span><div class="lv ws-k" role="radiogroup" aria-label="Reason">'+Object.keys(K).map(function(k){return '<label><input type="radio" name="wsK" value="'+k+'"'+(k===kind?' checked':'')+'><span>'+K[k][0]+'</span></label>';}).join('')+'</div></div>'+
       '<label class="field"><span>Title</span><input class="input" id="wsT" maxlength="80" value="'+esc(s.title||'')+'"></label>'+
       '<label class="field"><span>Message <i>(optional)</i></span><textarea class="input" id="wsX" rows="3" maxlength="500">'+esc(s.text||'')+'</textarea></label>'+
-      '<div class="field"><span>Back by <i>(optional)</i></span><div class="grid2"><input class="input" type="date" id="wsD" value="'+esc(u.slice(0,10))+'" min="'+today()+'" aria-label="Back by date"><input class="input" type="time" id="wsH" value="'+esc(u.slice(11))+'" aria-label="Back by time"></div>'+G('<small>Only shown to visitors. The website stays closed until you open it.</small>')+'</div></form>',
-    actions:[{label:'Cancel',value:'no'},{label:on?'Save':'Close the website',value:'go',kind:on?'primary':'danger'}],
+      '<div class="field"><span>Back by <i>(optional)</i></span><div class="grid2"><input class="input" type="date" id="wsD" value="'+esc(u.slice(0,10))+'" min="'+today()+'" aria-label="Back by date"><input class="input" type="time" id="wsH" value="'+esc(u.slice(11))+'" aria-label="Back by time"></div>'+G('<small>'+W.help+'</small>')+'</div></form>',
+    actions:[{label:'Cancel',value:'no'},{label:on?'Save':'Close '+W.the,value:'go',kind:on?'primary':'danger'}],
     onChange:function(e,w){
       if(e.target.name!=='wsK') return;
       /* A new reason brings its own words, unless the Owner has written something else. */
-      var t=$('#wsT',w), x=$('#wsX',w), was=function(i,v){return !v.trim()||Object.keys(WS_KIND).some(function(k){return WS_KIND[k][i]===v;});}, n=WS_KIND[e.target.value];
+      var t=$('#wsT',w), x=$('#wsX',w), was=function(i,v){return !v.trim()||Object.keys(K).some(function(k){return K[k][i]===v;});}, n=K[e.target.value];
       if(was(1,t.value)&&was(2,x.value)){t.value=n[1];x.value=n[2];}
       if(!t.value) t.focus();
     },
@@ -5693,15 +5712,37 @@ ACT.wsClose=function(){
       var g=function(i){return $('#'+i,w).value.trim();}, d=g('wsD'), h=g('wsH'), c=((ST.site||{}).contacts||[]).filter(function(x){return x&&x.phone;})[0];
       if(!g('wsT')) throw new Error('Enter a title.');
       if(h&&!d) throw new Error('Choose the date as well as the time.');
-      if(d&&klNow(new Date()).date+'T'+klNow(new Date()).time>=d+'T'+(h||'23:59')) throw new Error('“Back by” is already past.');
-      return wsSave({on:true,kind:$('input[name=wsK]:checked',w).value,title:g('wsT'),text:g('wsX'),until:d?d+(h?'T'+h:''):'',phone:(ST.site||{}).phone||(c&&c.phone)||'+60 18-368 3984',at:new Date().toISOString(),by:ME.name})
-        .then(function(){toast(on?'Notice saved':'The website is closed to visitors');});
+      var until=d?d+(h?'T'+h:''):'';
+      if(until&&wsPast(until)) throw new Error('“Back by” is already past.');
+      var rec={on:true,kind:$('input[name=wsK]:checked',w).value,title:g('wsT'),text:g('wsX'),until:until,at:new Date().toISOString(),by:ME.name};
+      if(w0==='site') rec.phone=(ST.site||{}).phone||(c&&c.phone)||'+60 18-368 3984';
+      return wsSave(w0,rec).then(function(){toast(on?'Notice saved':cap1(W.the)+' is closed to '+W.own);});
     }});
 };
+function cap1(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 ACT.wsOpen=function(b){
-  if(!isOwner()) return; b.disabled=true;
-  wsSave({on:false,at:new Date().toISOString(),by:ME.name}).then(function(){toast('The website is open');},function(e){b.disabled=false;toast(e.message);});
+  if(!isOwner()) return; var w=b.dataset.w; b.disabled=true;
+  wsSave(w,{on:false,at:new Date().toISOString(),by:ME.name}).then(function(){toast(cap1(WS[w].the)+' is open');},function(e){b.disabled=false;toast(e.message);});
 };
+/* The notice over Parade HQ. What is underneath stays as it was, so nothing half-typed is lost when it opens again. */
+function hqGate(){
+  var s=WS.hq.get(), on=!!(ME&&!isOwner()&&s&&s.on===true&&!document.body.classList.contains('login-mode')), el=document.getElementById('hqShut');
+  if(!on){if(el){el.remove();document.body.inert=false;document.documentElement.classList.remove('hq-shut');}return;}
+  var b=s.until&&!wsPast(s.until)?wsBack(s.until):'';
+  var html='<div class="in"><img src="'+ROOT+'bb-crest.png" alt="" width="84" height="84"><h1 tabindex="-1">'+esc(s.title||'Parade HQ is closed for now')+'</h1>'+(s.text?'<p>'+esc(s.text)+'</p>':'')+(b?'<p class="hq-by">Back by <span>'+esc(b)+'</span></p>':'')+
+    '<div class="ac">'+(MODE==='demo'?'<button type="button" data-hq="owner">Back to the Owner preview</button>':'<button type="button" data-hq="out">Sign out</button>')+(ROOT?'<a class="gh" href="'+ROOT+'">Go to the website</a>':'')+'</div></div>';
+  if(el&&el._h===html) return;
+  var first=!el; if(first){el=document.createElement('div');el.id='hqShut';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Parade HQ is closed');document.documentElement.appendChild(el);}
+  el.innerHTML=html; el._h=html; document.body.inert=true; document.documentElement.classList.add('hq-shut');
+  if(first) $('h1',el).focus({preventScroll:true});
+}
+document.documentElement.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-hq]'); if(!b) return;
+  if(b.dataset.hq==='owner'){var k=Object.keys(ST.staff).filter(function(x){return ST.staff[x].duty==='owner';})[0],s=ST.staff[k];ME={uid:k,name:s.name,duty:s.duty,squad:null,access:null,roles:null};buildNav();route();hqGate();return;}
+  /* Signing out may first ask about changes not sent yet, so the notice steps aside for that question. */
+  b.disabled=true; b.textContent='Signing out…';
+  signOutSafely(function(){var x=document.getElementById('hqShut');if(x){x.hidden=true;document.body.inert=false;}}).catch(function(){}).then(function(){var x=document.getElementById('hqShut');if(x){x.remove();hqGate();}});
+});
 VIEWS.unisetup=function(){
   if(WB.tab!=='payment') WB.tab='uniform';
   view.innerHTML=head('Uniform setup',G('The parts, prices, size charts and header on the Uniform page, and how parents pay.'),ROOT?'<a class="btn" href="'+ROOT+'uniform/" target="_blank" rel="noopener">'+ICON.arrowur+'View Uniform page</a>':'')+
@@ -7729,7 +7770,7 @@ var ACT_ST={leaveRequests:'leave',people:'people',staff:'staff',orders:'orders',
 /* Fields that are bookkeeping, not content. */
 var ACT_SKIP={badges:1,rankHistory:1,sectionHistory:1,rankSince:1,lastBackupBy:1,lastBackupFolder:1,updatedAt:1,updatedBy:1,handledAt:1,handledBy:1,joined:1,rolesAt:1,rolesBy:1,createdAt:1,createdBy:1,at:1,by:1,byUid:1,byName:1,access:1,
   loginChangedAt:1,loginChangedBy:1,order:1,thumb:1,recoveryKey:1,dismissedAt:1,connectedAt:1,connectedBy:1};
-var ACT_FIELD={declineWhy:'Decline reason',pid:'Member',dates:'Dates',prev:'Marks before',cutDays:'Last day to apply',cutTime:'Apply by',after:'Explain a missed parade',show:'On the website',note:'Note',status:'Status',title:'Title',name:'Name',published:'Published',body:'Text',desc:'Description',date:'Date',endDate:'End date',price:'Price',
+var ACT_FIELD={hqClosed:'Staff panel',declineWhy:'Decline reason',pid:'Member',dates:'Dates',prev:'Marks before',cutDays:'Last day to apply',cutTime:'Apply by',after:'Explain a missed parade',show:'On the website',note:'Note',status:'Status',title:'Title',name:'Name',published:'Published',body:'Text',desc:'Description',date:'Date',endDate:'End date',price:'Price',
   priceSen:'Price',stock:'Stock',threshold:'Reorder level',section:'Section',category:'Category',squad:'Squad',rank:'Rank',duty:'Duty',active:'Active',
   roles:'Roles',perms:'Permissions',groups:'Attendance',color:'Colour',reason:'Reason',payProof:'Payment proof',handover:'Handover photos',picked:'Parts handed over',
   payChecked:'Payment checked',payMethod:'Pays by',notes:'Notes',items:'Items',total:'Total',parentName:'Parent',childName:'Child',phone:'Phone',open:'Open',
@@ -7757,6 +7798,7 @@ function actVal(k,v,names){
     return plural(v.length,'entry','entries');
   }
   if(k==='perms'||k==='groups'){var ks=Object.keys(v);return ks.length?cut(ks.map(function(a){var x=AREAS.filter(function(y){return y.id===a;})[0];return (x?x.label:GROUP_LABEL[a]||a)+': '+(LEVEL_LABEL[v[a]]||v[a]);}).join(', '),120):'None';}
+  if(k==='hqClosed') return v.on?'Closed: '+cut(v.title||'',60):'Open';
   if(k==='payChecked') return v.by?'Yes, by '+v.by:'Yes';
   var s=JSON.stringify(v); return s==='{}'?'—':cut(s,80);
 }
@@ -8137,7 +8179,7 @@ ACT.bkRun=function(){
    Logins, roles and the two logs are left out on purpose: putting an old login back would give someone their access back. */
 var BR_SKIP={changes:1,staff:1,roles:1,logins:1,activity:1,inventoryMeta:1};
 var BR_CFG=[['badges','Badge list'],['org','Organisation details'],['site','Site details'],['uniform','Uniform ordering'],['leave','Leave form settings'],['drive','Photo storage'],['payproof','Payment proof link']];
-var BR_NOISE={updatedAt:1,updatedBy:1}, BR_NOISE_IN={'config/org':{lastBackupAt:1,lastBackupBy:1,lastBackupFolder:1},inventoryItems:{by:1,byUid:1}};
+var BR_NOISE={updatedAt:1,updatedBy:1}, BR_NOISE_IN={'config/org':{lastBackupAt:1,lastBackupBy:1,lastBackupFolder:1,hqClosed:1},inventoryItems:{by:1,byUid:1}};
 function brObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
 function brKey(v){return Array.isArray(v)?'['+v.map(brKey).join(',')+']':brObj(v)?'{'+Object.keys(v).filter(function(k){return v[k]!==undefined;}).sort().map(function(k){return JSON.stringify(k)+':'+brKey(v[k]);}).join(',')+'}':JSON.stringify(v===undefined?null:v);}
 function brParse(text){
@@ -8191,7 +8233,7 @@ function brOps(pt,rows,cur){
   var ops=rows.map(function(r){
     var d=clone(r.data);
     if(pt.key==='inventoryItems'){d.by=ME.name;d.byUid=ME.uid;if(r.now) d.createdAt=r.now.createdAt;}
-    if(r.path==='config/org'&&r.now) Object.keys(BR_NOISE_IN['config/org']).forEach(function(k){delete d[k];if(r.now[k]!==undefined)d[k]=r.now[k];});
+    if(r.path==='config/org') Object.keys(BR_NOISE_IN['config/org']).forEach(function(k){if(!r.now&&k!=='hqClosed')return;delete d[k];if(r.now&&r.now[k]!==undefined)d[k]=r.now[k];});
     if(MODE!=='firebase') d=(function un(v){if(Array.isArray(v))return v.map(un);if(!brObj(v))return v;if(typeof v.__time==='string')return v.__time;var o={};Object.keys(v).forEach(function(k){o[k]=un(v[k]);});return o;})(d);
     return {path:r.path,data:d};
   });
@@ -8327,7 +8369,7 @@ function openSettings(){
 /* ---------- sign-in, first-time setup, recovery ---------- */
 var busyAuth=false;
 function loginShell(panel){
-  document.body.classList.add('login-mode');
+  document.body.classList.add('login-mode'); hqGate();
   view.innerHTML='<div class="login"><section class="login-brand"><div class="lb-top"><img class="crest" src="'+ROOT+'bb-crest.png" alt="" width="44" height="44" onerror="this.remove()"><div><b translate="no">Parade HQ</b><span>The 5th Kajang Boys’ Brigade Company</span></div></div>'+
     '<div class="lb-mid"><h1>Staff sign-in</h1><p>For officers and squad leaders of the 5th Kajang Company. Take the roll, check reports and keep member records.</p>'+
     '</div>'+
