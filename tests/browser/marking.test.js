@@ -142,3 +142,9 @@ test('the search is for logins that run parades: Owner and Admin, not squad lead
     const a = await t.open({ as: who, go: page }); assert.equal(await a.page.locator('#mkQ').count(), n, who + ' on ' + page); await a.ctx.close();
   }
 });
+
+test('Command counts Half-day as on parade in Formation too, the same as the total above it', async () => {
+  const a = await t.open({ edit: (db, d) => { const m = {}; Object.keys(db).filter(k => k.startsWith('people/') && db[k].squad === 1 && db[k].active !== false).forEach((k, i) => { m[k.slice(7)] = { s: i < 3 ? 'H' : i < 5 ? 'L' : 'P' }; }); db['parades/' + d] = { status: 'open', marks: m }; }, editArg: SAT, go: 'command' });
+  assert.match((await a.text('#view .kpis > :nth-child(2)')).replace(/\s+/g, ' '), /13 ?\/64/); assert.match((await a.text('#view .bars li:nth-child(4)')).replace(/\s+/g, ' '), /Squad 1 ?13\/13/);
+  assert.deepEqual(a.errors, []); await a.ctx.close();
+});
