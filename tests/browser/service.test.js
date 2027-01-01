@@ -37,6 +37,8 @@ test('the tracker lists every Senior by what they have unlocked, and how far the
     assert.deepEqual(await a.sticksOut(), []);
     /* a member opens on the service badges, with the two unlocked ones following the dates */
     await a.page.locator('.sv-r').first().click(); await a.page.waitForSelector('.modal-wrap'); assert.equal(await a.page.inputValue('#bgMq'), 'year service'); assert.equal(await a.page.isVisible('[data-bg="b7"]'), false); assert.equal(await a.page.isVisible('[data-bg="b1"]'), true); assert.deepEqual(await a.sticksOut(), []);
+    /* the date stands beside the name */
+    assert.deepEqual(await a.page.evaluate(() => [...document.querySelectorAll('.modal-wrap .bg-er.auto')].map(l => { const n = l.querySelector('.check').getBoundingClientRect(), d = l.querySelector('.bg-auto').getBoundingClientRect(); return d.left >= n.right && d.top < n.bottom && d.bottom > n.top; })), [true, true]);
     assert.deepEqual(a.errors, []); await a.ctx.close();
   }
 });
