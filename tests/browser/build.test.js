@@ -17,3 +17,8 @@ test('no roster files or spreadsheets are in the repo', () => {
   const files = execFileSync('git', ['ls-files'], { cwd: ROOT }).toString();
   assert.doesNotMatch(files, /\.(csv|xlsx?|db)$/im); assert.doesNotMatch(files, /^data\//m);
 });
+
+test('no two functions in Parade HQ have the same name (the later one would silently replace the first)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8'), main = src.slice(src.indexOf('<!-- BB-REVIEW -->')), names = [...main.matchAll(/^(?:function (\w+)\(|(ACT\.\w+|ON\.\w+|VIEWS\.\w+)=)/gm)].map(m => m[1] || m[2]);
+  assert.ok(names.length > 500, names.length + ' found'); assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), []);
+});
