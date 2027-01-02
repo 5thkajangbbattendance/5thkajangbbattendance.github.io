@@ -2387,6 +2387,8 @@ button.td-g{cursor:pointer}button.td-g:active{transform:scale(.985)}button.td-g:
 }
 @media (min-width:601px) and (max-width:1500px){.rg .o9,.rg .o5{display:none}.rg-hd,.rg .row{grid-template-columns:minmax(0,1fr) 262px 56px}}
 }
+/* Uniform setup on narrow phones: the buttons stay inside their box, on a second line when there is no room */
+@media (max-width:389px){.ui-ft{flex-wrap:wrap;gap:8px}.ui-ft .acts{gap:4px;margin-left:auto}.ui-ft .acts .ibtn{width:40px;min-width:40px}}
 /* a short phone: closer rows, so more names show */
 @media (max-height:620px){@container (max-width:560px){.rg .row{padding:5px 16px 9px}.rg .marks{margin-top:3px}.rg .mk{height:42px;min-height:42px}.rg-n{min-height:40px}}}
 @media (max-width:359px){.rg .mk .mk-w,.rc .mk .mk-w{font-size:.78rem;letter-spacing:-.03em}.rg .marks,.rc .marks{gap:4px}.td-ring{width:112px;height:112px}.td-ring b{font-size:2.1rem}.td-sum{gap:14px}.td-head h1{font-size:1.45rem}.td-head h1 span{white-space:nowrap}.td-g .n{font-size:1.45rem}}

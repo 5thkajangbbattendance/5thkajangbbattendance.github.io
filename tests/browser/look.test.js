@@ -122,6 +122,15 @@ test('the buttons stand in straight columns on every size, with no past parade t
   }));
 });
 
+test('Uniform setup: the buttons of an item stay inside its box on narrow phones', async () => {
+  await Promise.all([320, 345, 360, 375, 390, 412].map(async width => {
+    const ctx = await t.browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', timezoneId: 'Asia/Kuala_Lumpur' }), a = await t.open({ context: ctx, as: 'demo-uni', go: 'unisetup' });
+    await a.page.waitForSelector('#view .ui-ft .acts');
+    const g = await a.page.evaluate(() => [...document.querySelectorAll('#view .ui-it')].map(e => { const b = e.getBoundingClientRect(); return [...e.querySelectorAll('.ibtn')].map(x => x.getBoundingClientRect()).filter(x => x.width && (x.right > b.right || x.left < b.left || x.width < 40 || x.height < 40)).length; }));
+    assert.ok(g.length > 3, 'items at ' + width); assert.deepEqual(g.filter(Boolean), [], 'buttons outside the box at ' + width); assert.deepEqual(await a.sticksOut(), [], 'page at ' + width); await ctx.close();
+  }));
+});
+
 test('the state beside the date follows the clock: opens at 1, open until 5, dismissed', async () => {
   const a = await t.open({ as: 'demo-sq1', at: at(SAT, '12:58'), go: 'members' }), st = () => a.text('#n2St'); assert.match(await st(), /^Opens/); assert.equal(await a.mark('p13', 'P').isDisabled(), true);
   await a.page.clock.runFor(150000); assert.match(await st(), /^Open until 5:00 pm$/); assert.equal(await a.mark('p13', 'P').isDisabled(), false); await a.mark('p13', 'P').click(); await saved(a, 'p13', 'P');
