@@ -76,6 +76,8 @@ test('search finds a page or a person from anywhere: the button, or / on a keybo
   const a = await t.open({ go: 'badges' }); await a.page.keyboard.press('/'); await a.page.waitForSelector('#n2q'); assert.equal(await a.page.evaluate(() => document.activeElement.id), 'n2q');
   await a.page.keyboard.type('hannah siow'); await a.page.keyboard.press('Enter'); await a.page.waitForFunction(() => location.hash === '#person/p13'); await gone(a);
   await a.page.click('#sideNav [data-act="n2find"]'); await a.page.fill('#n2q', 'duty'); await a.page.keyboard.press('Enter'); await a.page.waitForFunction(() => location.hash === '#duty'); await gone(a);
+  /* names with a word that starts like this come before names that only have it inside */
+  await a.page.keyboard.press('/'); await a.page.fill('#n2q', 'han'); assert.match(await a.text('#n2r li:nth-child(3)'), /Hannah/); assert.doesNotMatch(await a.text('#n2r li:nth-child(8)'), /Hannah/); await a.page.keyboard.press('Escape'); await gone(a);
   await a.page.keyboard.press('/'); await a.page.fill('#n2q', 'zzzz'); assert.match(await a.text('#n2r'), /Nothing matches/); await a.page.keyboard.press('Enter'); assert.equal(await a.hash(), '#duty'); await a.page.keyboard.press('Escape'); await gone(a);
   /* the arrows choose; what is typed is shown as plain text */
   await a.page.keyboard.press('/'); await a.page.fill('#n2q', 'hannah'); await a.page.keyboard.press('ArrowDown'); assert.equal(await a.page.$$eval('#n2r li', l => l.findIndex(x => x.classList.contains('on'))), 1); await a.page.fill('#n2q', '<b>x'); assert.equal(await a.page.locator('#n2r b').count(), 0); await a.page.keyboard.press('Escape'); await gone(a);
@@ -107,6 +109,17 @@ test('the past Saturdays and the year’s rate beside a name are the same as on 
   const heads = await a.page.$$eval('.rg-hd .o5,.rg-hd .o9', l => l.map(x => x.textContent)); assert.equal(heads.length, Math.min(ds.length, 9)); assert.equal(heads[heads.length - 1], '12Dec');
   for (const p of ['p13', 'p12', 'p18']) { const got = await a.page.$$eval(`#view .row[data-pid="${p}"] .rg-c`, l => l.map(x => x.className.match(/k-(\w)/)[1])), want = ds.slice(-9).map(d => ((db['parades/' + d].marks || {})[p] || { s: 'U' }).s); assert.deepEqual(got, want, p); }
   const pct = await a.text('#view .row[data-pid="p13"] .rg-p'); await a.go('person/p13'); const rate = parseFloat((await a.text()).match(/Attendance 2026\s+([\d.]+)%/i)[1]); assert.equal(pct, Math.round(rate) + '%'); await a.ctx.close();
+});
+
+test('the buttons stand in straight columns on every size, with no past parade this year, one, and many', async () => {
+  const wipe = (db, keep) => { for (const k of Object.keys(db)) if (k.startsWith('parades/2027') && k !== 'parades/' + keep) delete db[k]; if (keep) { const m = {}; Object.keys(db).filter(k => k.startsWith('people/')).forEach(k => { m[k.slice(7)] = { s: 'P' }; }); db['parades/' + keep] = { status: 'dismissed', marks: m }; } };
+  await Promise.all([[1440, 900], [1180, 760], [1020, 760], [820, 1100], [844, 390], [390, 844], [320, 568]].map(async ([width, height]) => {
+    for (const [date, keep, past] of [['2027-01-02', null, 0], ['2027-01-09', '2027-01-02', 1], [SAT, null, 7]]) {
+      const ctx = await t.browser.newContext({ viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000, serviceWorkers: 'block', timezoneId: 'Asia/Kuala_Lumpur' }), a = await t.open({ context: ctx, at: at(date), edit: wipe, editArg: keep, go: 'members/sq1' });
+      const g = await a.page.evaluate(() => { const x = s => [...new Set([...document.querySelectorAll(s)].map(e => Math.round(e.getBoundingClientRect().left)))], w = [...document.querySelectorAll('#view .row .mk')].map(e => e.getBoundingClientRect().width); return { rows: document.querySelectorAll('#view .row').length, cols: ['P', 'L', 'H', 'E', 'A'].map(s => x('#view .row .mk[data-s="' + s + '"]').length), min: Math.min(...w), past: document.querySelectorAll('#view .row:first-child .rg-c').length, hd: [...document.querySelectorAll('.rg-hd')].filter(e => e.offsetHeight > 70).length }; }), why = [date, width, JSON.stringify(g)].join(' ');
+      assert.equal(g.rows, 13, why); assert.deepEqual(g.cols, [1, 1, 1, 1, 1], why); assert.ok(g.min >= 36, why); assert.equal(g.past, past, why); assert.equal(g.hd, 0, why); assert.deepEqual(await a.sticksOut(), [], why); assert.deepEqual(a.errors, [], why); await ctx.close();
+    }
+  }));
 });
 
 test('the state beside the date follows the clock: opens at 1, open until 5, dismissed', async () => {
@@ -161,8 +174,8 @@ test('a name opens that person’s record: beside the list on a computer, a shee
 test('on a phone a squad opens full screen with its own bar, and the phone’s back button goes back to the squads', async () => {
   for (const phone of [PH, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
     const a = await t.open({ phone, go: 'command' }); assert.equal(await a.page.locator('#view .row').count(), 0, 'the squads first'); await a.act('n2g', '[data-g="sq3"]').click(); await a.page.waitForSelector('#view .row'); assert.equal(await a.hash(), '#command/sq3'); assert.equal(await a.page.locator('#view .row').count(), 13);
-    const g = await a.page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); scrollTo(0, 1e6); const rows = [...document.querySelectorAll('#view .row')]; return { last: rows[rows.length - 1].getBoundingClientRect().bottom, foot: r('.rg-foot').top, footB: r('.rg-foot').bottom, nav: r('#bnav').top, top: r('.rg-top').top }; });
-    assert.ok(g.last <= g.foot + 1, 'the last name is not behind the bar: ' + JSON.stringify(g)); assert.ok(g.footB <= g.nav + 1); assert.ok(Math.abs(g.top) < 2, 'the squad’s name stays at the top');
+    const g = await a.page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const rows = [...document.querySelectorAll('#view .row')]; scrollTo(0, 300); const inView = rows.filter(x => { const q = x.getBoundingClientRect(); return q.top >= r('.rg-top').bottom - 1 && q.bottom <= r('.rg-foot').top + 1; }).length; scrollTo(0, 1e6); return { inView, last: rows[rows.length - 1].getBoundingClientRect().bottom, foot: r('.rg-foot').top, footB: r('.rg-foot').bottom, nav: r('#bnav').height ? r('#bnav').top : innerHeight, top: r('.rg-top').top }; });
+    assert.ok(g.inView >= (phone.height > 700 ? 4 : 3), 'enough names between the bars: ' + JSON.stringify(g)); assert.ok(g.last <= g.foot + 1, 'the last name is not behind the bar: ' + JSON.stringify(g)); assert.ok(g.footB <= g.nav + 1); assert.ok(Math.abs(g.top) < 2, 'the squad’s name stays at the top');
     const small = await a.page.$$eval('#view .row .mk,#view .rg-foot button,#view .rg-back,#view .more-b', b => b.filter(x => x.offsetWidth && (x.offsetWidth < 40 || x.offsetHeight < 40)).map(x => x.className + ' ' + x.offsetWidth + 'x' + x.offsetHeight)); assert.deepEqual(small, []);
     await a.act('bulk', ':visible').click(); const ids = await a.page.$$eval('#view .row', l => l.map(x => x.dataset.pid)); await saved(a, ids[0], 'P'); await a.act('n2g', '[data-next]:visible').click(); await a.page.waitForFunction(() => location.hash === '#command/sq4'); await a.page.goBack(); await a.page.waitForFunction(() => location.hash === '#command'); assert.equal(await a.page.locator('.td-gl .ok').count(), 1);
     await a.act('n2g', '[data-g="sq1"]').click(); await a.act('n2back').click(); await a.page.waitForFunction(() => location.hash === '#command'); assert.deepEqual(a.errors, []); await a.ctx.close();

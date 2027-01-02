@@ -26,6 +26,7 @@ Playwright is not in `package.json`, because the cloud sessions already have it 
 | `browser/marking` | Marks, notes, points and the attendance rate |
 | `browser/hours` | Marking opens and closes on time; dismiss, open and reopen |
 | `browser/leave` | Approve, decline, undo |
+| `browser/look` | The new look: the switch in Settings, menu and tabs, squad cards, register, Undo, search, one person's record, the Year sheet, outlines that can be seen in light and dark |
 | `browser/permissions` | Which pages each login can open |
 | `browser/memberlogin` | Codes, set-up, the member's own page (Seniors only) |
 | `browser/records` | Badges, service hours, age, roster, report, orders |
@@ -42,6 +43,14 @@ Playwright is not in `package.json`, because the cloud sessions already have it 
 | `rules/public` | What a visitor can send |
 | `rules/member` | A member sees only their own record |
 | `rules/live` | The real pages with real sign-in, from first setup to a revoked login |
+
+## Two looks
+
+Parade HQ has a new look (`hq-look.css`, `hq-look.js`) on top of the old one. The Owner chooses in Settings. The tests run in the new look; this runs the same files in the old one:
+
+```bash
+BB_LOOK=old node run.js browser
+```
 
 ## Adding a test
 

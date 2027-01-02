@@ -134,7 +134,7 @@ function n2Hits(q){
   var w=q.toLowerCase().trim().split(/\s+/).filter(Boolean), ok=function(s){s=s.toLowerCase();return w.every(function(x){return s.indexOf(x)>=0;});}, out=[];
   n2Places().forEach(function(pl){if(pl[0]==='today'){if(ok('Today attendance mark parade'))out.push(['g:'+(canSee('command')?'command':n2Pages(pl)[0]),ICON[pl[2]],'Today','']);return;}
     n2Pages(pl).forEach(function(id){if(ok(pl[1]+' '+pageOf(id).label))out.push(['g:'+id,ICON[id]||ICON[pl[2]],pageOf(id).label,pl[1]===pageOf(id).label?'':pl[1]]);});});
-  if(w.length&&canSee('person')) out=pfPool().filter(function(p){return ok([p.name,dispName(p),pfCn(p),p.rank||'',GROUP_LABEL[groupOf(p)],DIV_LABEL[divOf(p)]||''].join(' '));}).slice(0,8).map(function(p){return ['p:'+p.id,'',stripRank(p.name),[p.rank,GROUP_LABEL[groupOf(p)],p.active===false?'not on the roll':''].filter(Boolean).join(' · '),p.name];}).concat(out);
+  if(w.length&&canSee('person')) out=pfPool().filter(function(p){return ok([p.name,dispName(p),pfCn(p),p.rank||'',GROUP_LABEL[groupOf(p)],DIV_LABEL[divOf(p)]||''].join(' '));}).map(function(p,i){var n=' '+stripRank(p.name).toLowerCase(),k=w.filter(function(x){return n.indexOf(' '+x)>=0;}).length;return {p:p,k:k*1e4-i};}).sort(function(a,b){return b.k-a.k;}).slice(0,8).map(function(x){var p=x.p;return ['p:'+p.id,'',stripRank(p.name),[p.rank,GROUP_LABEL[groupOf(p)],p.active===false?'not on the roll':''].filter(Boolean).join(' · '),p.name];}).concat(out);
   return out.length?out.map(function(r,i){return '<li'+(i?'':' class="on"')+'><button type="button" data-m="'+esc(r[0])+'">'+(r[1]?'<span class="wl-i">'+r[1]+'</span>':avatar(r[4]))+'<span><b>'+esc(r[2])+'</b>'+(r[3]?'<small>'+esc(r[3])+'</small>':'')+'</span></button></li>';}).join(''):'<li><p class="empty">Nothing matches.</p></li>';
 }
 RO_ACT.n2find=1;
@@ -163,7 +163,11 @@ function n2More(){
 
 /* ---------- Today: who is here, one group at a time ---------- */
 /* Every group this login may see on Command, Members or Staff Attendance; only the last two open a group to mark. */
-function n2Gs(){var cmd=canSee('command');return N2G.filter(function(g){return ((cmd&&sees(g))||pageSees(g))&&(g!=='helper'||inGroup(g).length);});}
+/* Worked out once for each drawing of the page, not once for each name. */
+var N2C={};
+function n2Dates(){return N2C.d||(N2C.d=paradeDates());}
+function n2In(g){if(!N2C.g){N2C.g={};roll().forEach(function(p){var k=groupOf(p);(N2C.g[k]=N2C.g[k]||[]).push(p);});}return N2C.g[g]||[];}
+function n2Gs(){var cmd=canSee('command');return N2G.filter(function(g){return ((cmd&&sees(g))||pageSees(g))&&(g!=='helper'||n2In(g).length);});}
 function n2Pick(gs){var r=gs.filter(pageSees);if(!r.length)return '';if(r.indexOf(ROUTE_ARG)>=0)N2S.g=ROUTE_ARG;if(r.indexOf(N2S.g)<0)N2S.g=r[0];return N2S.g;}
 function n2State(){
   var s=paradeState(D), t=today(), pd=ST.parades[D]||{};
@@ -174,19 +178,19 @@ function n2State(){
 }
 /* one tick is one person, with a small space between the groups */
 function n2Ring(gs){
-  var n=0,k=0,out='',ms=gs.map(function(g){return inGroup(g);}); ms.forEach(function(m){n+=m.length;}); if(!n) return '';
+  var n=0,k=0,out='',ms=gs.map(n2In); ms.forEach(function(m){n+=m.length;}); if(!n) return '';
   var gap=gs.length>1?.9:0, tot=n+gs.length*gap, w=Math.min(6,270/tot*.58);
   ms.forEach(function(m){m.forEach(function(p){var a=(k+.5)/tot*2*Math.PI-Math.PI/2,c=Math.cos(a),s=Math.sin(a),v=markOf(D,p.id);out+='<line class="'+(v==='U'?'':'s1-'+v)+'" x1="'+(50+38.5*c).toFixed(2)+'" y1="'+(50+38.5*s).toFixed(2)+'" x2="'+(50+46*c).toFixed(2)+'" y2="'+(50+46*s).toFixed(2)+'"/>';k++;});k+=gap;});
   return '<svg viewBox="0 0 100 100" stroke-width="'+w.toFixed(2)+'" aria-hidden="true">'+out+'</svg>';
 }
 function n2Strip(mem){return '<span class="n2-strip" aria-hidden="true">'+mem.map(function(p){var v=markOf(D,p.id);return '<i'+(v==='U'?'':' class="s1-'+v+'"')+'></i>';}).join('')+'</span>';}
 function n2Card(g,cur){
-  var m=inGroup(g), c=countsOn(D,m), n=m.length-c.U, done=m.length&&!c.U, ok=pageSees(g), lab=GROUP_LABEL[g]+': '+n+' of '+m.length+' marked';
+  var m=n2In(g), c=countsOn(D,m), n=m.length-c.U, done=m.length&&!c.U, ok=pageSees(g), lab=GROUP_LABEL[g]+': '+n+' of '+m.length+' marked';
   var html='<span class="t"><b>'+GROUP_LABEL[g]+'</b>'+(done?'<span class="ok">'+ICON.check+'</span>':'')+'</span><span class="n">'+n+'<small>/'+m.length+'</small></span>'+n2Strip(m);
   return '<li>'+(ok?'<button type="button" class="td-g" data-act="n2g" data-g="'+g+'" aria-pressed="'+(g===cur&&n2Wide())+'" aria-label="'+lab+'">'+html+'</button>':'<div class="td-g" role="img" aria-label="'+lab+'">'+html+'</div>')+'</li>';
 }
 /* The last parades before the date shown, in the same year. */
-function n2Past(){return paradeDates().filter(function(d){return d<D&&d.slice(0,4)===D.slice(0,4);}).slice(-9);}
+function n2Past(){return n2Dates().filter(function(d){return d<D&&d.slice(0,4)===D.slice(0,4);}).slice(-9);}
 function n2Asked(){var m={};if(can('leave'))lvNewIds().forEach(function(k){var r=lvGet(k);if((r.dates||[]).indexOf(D)>=0){var p=lvWho(r);if(p)m[p.id]=1;}});return m;}
 function n2Marks(p){
   var s=markOf(D,p.id), ok=canMark(p,D), lv=canLeave(), lock=ok&&heldMark(markRec(D,p.id))&&!lv, ks=MARKS.filter(function(k){return k!=='E'||lv||s==='E';}); if(lock) ok=false;
@@ -194,7 +198,7 @@ function n2Marks(p){
     return '<button type="button" class="mk'+(N2S.hit===p.id+k?' hit':'')+'" data-act="mark" data-p="'+esc(p.id)+'" data-s="'+k+'" aria-pressed="'+(s===k)+'" aria-label="'+STATUS[k]+'" title="'+STATUS[k]+' ('+POINTS[k]+' point'+(POINTS[k]===1?'':'s')+')"'+(ok?'':' disabled')+'><b class="mk-c">'+MCODE[k]+'</b><span class="mk-w">'+(k==='H'?'Half':MSHORT[k])+'</span></button>';}).join('')+'</div>';
 }
 function n2Row(p,ds,asked){
-  var s=markOf(D,p.id), rec=markRec(D,p.id), memo=memoOf(rec), note=canMemo(p,D), nm=esc(stripRank(p.name)), r=pfAtt(p.id,D.slice(0,4)).rate;
+  var s=markOf(D,p.id), rec=markRec(D,p.id), memo=memoOf(rec), note=canMemo(p,D), nm=esc(stripRank(p.name)), r=pfAtt(p.id,D.slice(0,4),n2Dates()).rate;
   return '<li class="row s-'+s+(N2S.rec===p.id?' sel':'')+'" data-pid="'+esc(p.id)+'"><div class="rg-nm"><div class="rg-x"><button type="button" class="rg-n" data-act="n2rec" data-p="'+esc(p.id)+'">'+avatar(p.name)+'<span class="nm"><b>'+nm+'</b>'+(p.squadLeader?'<span class="tag">Squad leader</span>':'')+'</span></button>'+
       (asked[p.id]?'<p class="ask">Asked for leave</p>':'')+(rec&&(rec.s==='E'||rec.lk)&&rec.why?'<p class="why">'+esc(rec.why)+'</p>':'')+
       (memo?(note?'<button type="button" class="mk-note" data-act="mkNote" data-p="'+esc(p.id)+'" aria-label="Note for '+nm+': '+esc(memo)+'. Change it">'+esc(memo)+'</button>':'<p class="mk-note">'+esc(memo)+'</p>'):'')+'</div>'+
@@ -207,12 +211,13 @@ function n2Rows(mem,ds,head){
   return (head?'<div class="rg-hd" aria-hidden="true"><span class="nm0">Name</span>'+ds.map(function(d,i){return '<span class="'+(i<ds.length-5?'o9':'o5')+'">'+day(d)+'</span>';}).join('')+'<span class="now"><b>'+(D===today()?'Today':DAYS_FULL[dowOf(D)])+'</b>'+(+D.slice(8))+' '+MONTHS[+D.slice(5,7)-1].slice(0,3)+'</span><span class="pc0">Year</span></div>':'')+
     '<ul class="rg-l">'+mem.map(function(p){return n2Row(p,ds,a);}).join('')+'</ul>';
 }
-function n2H(ds){return ' style="--h:'+ds.length+';--h5:'+Math.min(5,ds.length)+'"';}
-function n2Next(g,gs){var r=gs.filter(pageSees),k=r.indexOf(g);return r.slice(k+1).concat(r.slice(0,Math.max(k,0))).filter(function(x){return inGroup(x).some(function(p){return markOf(D,p.id)==='U'&&canMark(p,D);});})[0]||'';}
+/* the columns for past parades; none at all before the second parade of a year (repeat(0) is not allowed in CSS) */
+function n2H(ds){var n=ds.length,r=function(k,w){return 'repeat('+k+','+w+'px)';};return n?' style="--hc:'+r(n,33)+';--hc5:'+r(Math.min(5,n),33)+';--hb:'+r(n,7)+'"':'';}
+function n2Next(g,gs){var r=gs.filter(pageSees),k=r.indexOf(g);return r.slice(k+1).concat(r.slice(0,Math.max(k,0))).filter(function(x){return n2In(x).some(function(p){return markOf(D,p.id)==='U'&&canMark(p,D);});})[0]||'';}
 function n2Undos(){return N2S.undo.filter(function(u){return u.d===D;});}
 function n2Register(g,gs){
   if(!g) return '';
-  var mem=inGroup(g), c=countsOn(D,mem), ed=mem.some(function(p){return canMark(p,D);}), left=mem.filter(function(p){return markOf(D,p.id)==='U';}).length, nx=ed?n2Next(g,gs):'', ds=n2Past(), un=n2Undos().length, here=onP(c);
+  var mem=n2In(g), c=countsOn(D,mem), ed=mem.some(function(p){return canMark(p,D);}), left=mem.filter(function(p){return markOf(D,p.id)==='U';}).length, nx=ed?n2Next(g,gs):'', ds=n2Past(), un=n2Undos().length, here=onP(c);
   var main=!ed?'':left?'<button type="button" class="btn primary" data-act="bulk" data-g="'+g+'" data-s="P">Mark the rest present</button>':nx?'<button type="button" class="btn primary" data-act="n2g" data-g="'+nx+'" data-next="1">Next: '+GROUP_LABEL[nx]+'</button>':'';
   var undo=function(cls,t){return '<button type="button" class="'+cls+'" data-act="n2undo" aria-label="Undo" title="Undo"'+(un?'':' disabled')+'>'+ICON.undo+(t?'Undo':'')+'</button>';};
   return '<section class="card rg board"'+n2H(ds)+' aria-label="'+GROUP_LABEL[g]+'"><div class="rg-top">'+(gs.length>1?'<button type="button" class="rg-back" data-act="n2back" aria-label="Back">'+ICON.left+'</button>':'')+'<div class="grow"><h2>'+GROUP_LABEL[g]+'</h2><p class="rg-s">'+(!mem.length?'Nobody here yet':(left?(mem.length-left)+' of '+mem.length+' marked':'All marked')+(left<mem.length?', '+here+' here':''))+'</p></div>'+
@@ -223,13 +228,13 @@ function n2Register(g,gs){
 /* Searching: everyone whose name matches, from any group this login may mark, the marks right there. */
 function n2Found(gs){
   var w=MKQ.toLowerCase().trim().split(/\s+/), ds=n2Past(), out='';
-  gs.filter(pageSees).forEach(function(g){var l=inGroup(g).filter(function(p){var hay=(p.name+' '+dispName(p)+' '+pfCn(p)).toLowerCase();return w.every(function(x){return hay.indexOf(x)>=0;});});
+  gs.filter(pageSees).forEach(function(g){var l=n2In(g).filter(function(p){var hay=(p.name+' '+dispName(p)+' '+pfCn(p)).toLowerCase();return w.every(function(x){return hay.indexOf(x)>=0;});});
     if(l.length) out+='<section class="card rg board rg-hit"'+n2H(ds)+'><div class="rg-top"><h2>'+GROUP_LABEL[g]+'</h2></div>'+n2Rows(l,ds,false)+'</section>';});
   return (paradeStatus(D)==='off'?lockNote():'')+(out||'<section class="card"><p class="empty">No names match “'+esc(MKQ.trim())+'”.</p></section>');
 }
 function n2Body(g,gs,one){return mkFind()&&MKQ.trim()?n2Found(gs):n2Wide()||one?n2Register(g,gs):'';}
 /* Typing in the search box redraws only the names, so the cursor and the phone's keyboard stay. */
-function n2MkPaint(){var o=$('#mkOut',view), gs=n2Gs(), q=!!MKQ.trim();if(!o)return render();o.innerHTML=n2Body(n2Pick(gs),gs,!!$('.td.at-reg',view));o.classList.toggle('on',q);$('.td',view).classList.toggle('finding',q);netPaint();}
+function n2MkPaint(){var o=$('#mkOut',view);if(!o)return render();N2C={};var gs=n2Gs(), q=!!MKQ.trim();o.innerHTML=n2Body(n2Pick(gs),gs,!!$('.td.at-reg',view));o.classList.toggle('on',q);$('.td',view).classList.toggle('finding',q);netPaint();}
 
 /* What is waiting for this login. Each line opens its page; a leave request can be answered here. */
 function n2Waiting(){
@@ -268,7 +273,7 @@ function n2Side(){
 document.addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('td-off'))N2S.off=e.target.open;},true);
 function n2Low(all){
   if(!canSee('command')) return '';
-  var ds=paradeDates().filter(function(d){return d<=D&&d.slice(0,4)===D.slice(0,4);}).slice(-8), t=zero();
+  var ds=n2Dates().filter(function(d){return d<=D&&d.slice(0,4)===D.slice(0,4);}).slice(-8), t=zero();
   ds.forEach(function(d){var x=countsOn(d,all);for(var k in t)t[k]+=x[k];}); var r=rateOf(t);
   return '<div class="td-low"><section class="card"><div class="card-h"><div><h2>Attendance</h2>'+(ds.length?'<p class="card-s">Last '+plural(ds.length,'parade')+'</p>':'')+'</div>'+(r==null?'':'<b class="big num">'+fmtPct(r)+'</b>')+'</div>'+trendChart(ds,all)+'</section>'+
     (fullView()?'<section class="card"><div class="card-h"><h2>Squad award</h2></div>'+segHTML('award',[['parade','Parade'],['month','Month'],['all','All time']],AW).replace('class="seg"','class="seg seg-fill"')+awardHTML()+'</section>':'')+'</div>';
@@ -276,7 +281,7 @@ function n2Low(all){
 /* One person, beside the register on a computer and as a sheet on a phone. */
 function n2Record(pid){
   var p=ST.people[pid]&&Object.assign({id:pid},ST.people[pid]); if(!p||!pageSees(groupOf(p))){N2S.rec='';return '';}
-  var y=D.slice(0,4), a=pfAtt(pid,y), l=a.list.filter(function(x){return x.s!=='U';}), rec=markRec(D,pid), memo=memoOf(rec), note=canMemo(p,D), row=0, st=N2S.had===pid?' st':'';
+  var y=D.slice(0,4), a=pfAtt(pid,y,n2Dates()), l=a.list.filter(function(x){return x.s!=='U';}), rec=markRec(D,pid), memo=memoOf(rec), note=canMemo(p,D), row=0, st=N2S.had===pid?' st':'';
   for(var i=l.length-1;i>=0&&l[i].s==='A';i--) row++;
   var lv=can('leave')?lvNewIds().map(lvGet).filter(function(r){var w=lvWho(r);return w&&w.id===pid;}):[];
   N2S.had=pid;
@@ -288,7 +293,7 @@ function n2Record(pid){
     (pfOk(pid)&&canSee('person')?'<a class="btn" href="#person/'+esc(pid)+'">Open profile</a>':'')+'</section>';
 }
 function n2Today(){
-  var gs=n2Gs(), g=n2Pick(gs), wide=n2Wide();
+  N2C={}; var gs=n2Gs(), g=n2Pick(gs), wide=n2Wide();
   if(!gs.length){view.innerHTML=head('Today','')+'<section class="card"><p class="empty">This login does not see any attendance group yet.'+(isOwner()?'':' Ask the Owner.')+'</p></section>'+dutyStrip();return;}
   var all=roll().filter(function(p){return gs.indexOf(groupOf(p))>=0;}), c=countsOn(D,all), st=n2State(), arg=gs.length>1&&ROUTE_ARG===g&&!!g;
   var one=!wide&&!!g&&(arg||gs.length===1), q=mkFind()&&MKQ.trim(), rec=N2S.rec?n2Record(N2S.rec):'', body=n2Body(g,gs,one), side=(wide&&rec)||n2Side();
@@ -337,19 +342,20 @@ ACT.n2undo=function(){
 
 /* ---------- Year sheet: every Saturday of half a year, one line for each person ---------- */
 function n2SheetGs(){return N2G.filter(function(g){return (can('reports')?sees(g):pageSees(g))&&inGroup(g).length;});}
-function n2Years(){var l=[today().slice(0,4)];paradeDates().forEach(function(d){var y=d.slice(0,4);if(l.indexOf(y)<0)l.push(y);});return l.sort();}
+function n2Years(){var l=[today().slice(0,4)];n2Dates().forEach(function(d){var y=d.slice(0,4);if(l.indexOf(y)<0)l.push(y);});return l.sort();}
 function n2Sheet(){
-  var gs=n2SheetGs(), ys=n2Years(), t=today(); if(ys.indexOf(N2S.y)<0) N2S.y=ys.indexOf(D.slice(0,4))>=0?D.slice(0,4):t.slice(0,4);
-  var y=N2S.y, h=N2S.half==null?(y===t.slice(0,4)&&t.slice(5,7)<'07'?0:1):N2S.half, from=y+(h?'-07-01':'-01-01'), to=y+(h?'-12-31':'-06-30'), set={}, d=addDays(from,(6-dowOf(from)+7)%7);
+  N2C={}; var gs=n2SheetGs(), ys=n2Years(), t=today(); if(ys.indexOf(N2S.y)<0) N2S.y=ys.indexOf(D.slice(0,4))>=0?D.slice(0,4):t.slice(0,4);
+  var y=N2S.y, yd=n2Dates().filter(function(x){return x.slice(0,4)===y;}), h=N2S.half==null?(y===t.slice(0,4)&&t.slice(5,7)<'07'?0:1):N2S.half, from=y+(h?'-07-01':'-01-01'), to=y+(h?'-12-31':'-06-30'), set={}, d=addDays(from,(6-dowOf(from)+7)%7);
   for(;d<=to;d=addDays(d,7)) set[d]=1;
   Object.keys(ST.parades).forEach(function(x){if(x>=from&&x<=to&&!emptyParade(x))set[x]=1;});
-  var ds=Object.keys(set).sort(), show=N2S.sg!=='all'&&gs.indexOf(N2S.sg)>=0?[N2S.sg]:gs, prof=canSee('person'), cl=function(x){return paradeStatus(x)==='off'?'no':x===t?'now':'';}, i=ys.indexOf(y);
-  view.innerHTML=head('Year sheet','',(canSee('report')&&paradeDates().length?'<button class="btn" data-act="excelMany">'+ICON.dl+'Download Excel</button>':''))+
+  var ds=Object.keys(set).sort(), show=N2S.sg!=='all'&&gs.indexOf(N2S.sg)>=0?[N2S.sg]:gs, prof=canSee('person'), i=ys.indexOf(y), off={}, day={};
+  ds.forEach(function(x){off[x]=paradeStatus(x)==='off';day[x]=esc(fmtDate(x))+': ';}); var cl=function(x){return off[x]?'no':x===t?'now':'';};
+  view.innerHTML=head('Year sheet','',(canSee('report')&&n2Dates().length?'<button class="btn" data-act="excelMany">'+ICON.dl+'Download Excel</button>':''))+
     '<div class="ys-t"><div class="seg" role="group" aria-label="Group">'+[['all','Everyone']].concat(gs.map(function(g){return [g,GROUP_LABEL[g]];})).map(function(o){return '<button type="button" data-act="n2sg" data-v="'+o[0]+'" aria-pressed="'+(o[0]===(show.length===1&&gs.length>1?show[0]:'all'))+'">'+o[1]+'</button>';}).join('')+'</div>'+
       '<div class="ys-y"><button type="button" class="ibtn" data-act="n2y" data-v="'+(ys[i-1]||'')+'" aria-label="Year before"'+(ys[i-1]?'':' disabled')+'>'+ICON.left+'</button><span>'+y+'</span><button type="button" class="ibtn" data-act="n2y" data-v="'+(ys[i+1]||'')+'" aria-label="Year after"'+(ys[i+1]?'':' disabled')+'>'+ICON.right+'</button>'+segHTML('n2half',[['0','Jan to Jun'],['1','Jul to Dec']],String(h))+'</div></div>'+
-    '<section class="card ys-w"><div class="ys-s" tabindex="0" role="region" aria-label="Year sheet"><table class="ys"><thead><tr><th class="n" scope="col">Name</th><th class="tt" scope="col">Year</th>'+ds.map(function(x){var o=paradeStatus(x)==='off';return '<th scope="col" class="'+cl(x)+'" title="'+esc(fmtLong(x)+(o?': '+((ST.parades[x]||{}).reason||'parade off'):''))+'"><b>'+(+x.slice(8))+'</b>'+MONTHS[+x.slice(5,7)-1].slice(0,3)+'</th>';}).join('')+MARKS.map(function(k){return '<th class="tt" scope="col" title="'+STATUS[k]+', whole year"><b>'+MCODE[k]+'</b></th>';}).join('')+'</tr></thead><tbody>'+
-      show.map(function(g){return (show.length>1?'<tr class="g"><td class="n">'+GROUP_LABEL[g]+'</td><td colspan="'+(ds.length+1+MARKS.length)+'"></td></tr>':'')+inGroup(g).map(function(p){var a=pfAtt(p.id,y), nm=esc(stripRank(p.name));
-        return '<tr><td class="n">'+(prof?'<a href="#person/'+esc(p.id)+'">'+nm+'</a>':nm)+'</td><td class="tt">'+(a.rate==null?'–':Math.round(a.rate)+'%')+'</td>'+ds.map(function(x){var off=paradeStatus(x)==='off',v=off?'U':markOf(x,p.id);return '<td class="'+cl(x)+'">'+(v==='U'?'':'<i class="ys-c k-'+v+'" title="'+esc(fmtDate(x)+': '+STATUS[v])+'"><span class="sr">'+STATUS[v]+'</span><span aria-hidden="true">'+(v==='P'?ICON.check:MCODE[v])+'</span></i>')+'</td>';}).join('')+MARKS.map(function(k){return '<td class="tt'+(a.c[k]?'':' z')+'">'+(a.c[k]||'·')+'</td>';}).join('')+'</tr>';}).join('');}).join('')+
+    '<section class="card ys-w"><div class="ys-s" tabindex="0" role="region" aria-label="Year sheet"><table class="ys"><thead><tr><th class="n" scope="col">Name</th><th class="tt" scope="col">Year</th>'+ds.map(function(x){var o=off[x];return '<th scope="col" class="'+cl(x)+'" title="'+esc(fmtLong(x)+(o?': '+((ST.parades[x]||{}).reason||'parade off'):''))+'"><b>'+(+x.slice(8))+'</b>'+MONTHS[+x.slice(5,7)-1].slice(0,3)+'</th>';}).join('')+MARKS.map(function(k){return '<th class="tt" scope="col" title="'+STATUS[k]+', whole year"><b>'+MCODE[k]+'</b></th>';}).join('')+'</tr></thead><tbody>'+
+      show.map(function(g){return (show.length>1?'<tr class="g"><td class="n">'+GROUP_LABEL[g]+'</td><td colspan="'+(ds.length+1+MARKS.length)+'"></td></tr>':'')+n2In(g).map(function(p){var a=pfAtt(p.id,y,yd), nm=esc(stripRank(p.name));
+        return '<tr><td class="n">'+(prof?'<a href="#person/'+esc(p.id)+'">'+nm+'</a>':nm)+'</td><td class="tt">'+(a.rate==null?'–':Math.round(a.rate)+'%')+'</td>'+ds.map(function(x){var v=off[x]?'U':markOf(x,p.id);return '<td class="'+cl(x)+'">'+(v==='U'?'':'<i class="ys-c k-'+v+'" title="'+day[x]+STATUS[v]+'"><span class="sr">'+STATUS[v]+'</span><span aria-hidden="true">'+(v==='P'?ICON.check:MCODE[v])+'</span></i>')+'</td>';}).join('')+MARKS.map(function(k){return '<td class="tt'+(a.c[k]?'':' z')+'">'+(a.c[k]||'·')+'</td>';}).join('')+'</tr>';}).join('');}).join('')+
     '</tbody></table></div></section>';
   /* open at the newest parade when the half year does not fit */
   var s=$('.ys-s',view), last=ds.filter(function(x){return x<=t;}).length; if(s&&N2S.sx!=null&&N2S.sk===y+h) s.scrollLeft=N2S.sx; else if(s&&last){var th=$$('thead th',s)[last+1];if(th)s.scrollLeft=Math.max(0,th.offsetLeft+th.offsetWidth-s.clientWidth+60);}

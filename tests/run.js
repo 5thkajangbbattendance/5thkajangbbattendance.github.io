@@ -5,7 +5,7 @@
 'use strict';
 const { spawn } = require('node:child_process'), fs = require('node:fs'), path = require('node:path'), net = require('node:net'), os = require('node:os');
 const want = process.argv[2] || '', AT_ONCE = Math.max(1, Math.min(4, os.cpus().length));
-const files = ['browser', 'rules'].flatMap(d => fs.readdirSync(path.join(__dirname, d)).filter(f => f.endsWith('.test.js')).map(f => d + '/' + f)).filter(f => !want || (['browser', 'rules'].includes(want) ? f.startsWith(want + '/') : f.includes(want)));
+const files = ['browser', 'rules'].flatMap(d => fs.readdirSync(path.join(__dirname, d)).filter(f => f.endsWith('.test.js')).map(f => d + '/' + f)).filter(f => !want || (['browser', 'rules'].includes(want) ? f.startsWith(want + '/') : f.includes(want)) && !(process.env.BB_LOOK === 'old' && f === 'browser/look.test.js'));   /* that file is about the new look only */
 if (!files.length) { console.error('No test file matches "' + want + '".'); process.exit(1); }
 const busy = port => new Promise(r => { const s = net.connect(port, '127.0.0.1'); s.on('connect', () => { s.destroy(); r(true); }).on('error', () => r(false)); });
 
