@@ -4245,7 +4245,7 @@ VIEWS.person=function(){
   var sub=[GROUP_LABEL[g],divOf(p)?DIV_LABEL[divOf(p)]:'',p.rank||''].filter(Boolean).join(' · ');
   /* attendance */
   if(pfAttOk(g)){
-    var a=pfAtt(p.id,PF.year), miss=pfMissed(p.id), recent=paradeDates().filter(function(d){return d<=today();}).slice(-12);
+    var a=pfAtt(p.id,PF.year), miss=pfMissed(p.id), recent=a.list.slice(-12);   /* of the year shown only */
     var yb='<div class="datebar"><button class="icon-btn" data-act="pfYear" data-v="-1" aria-label="Previous year">'+ICON.left+'</button><b class="num" style="padding:0 8px">'+PF.year+'</b><button class="icon-btn" data-act="pfYear" data-v="1" aria-label="Next year"'+(PF.year>=today().slice(0,4)?' disabled':'')+'>'+ICON.right+'</button></div>';
     cards.push(pfCard('Attendance',ICON.members,
       (miss>=2&&p.active!==false?'<div class="notice">'+ICON.alert+'<div><b>Absent at the last '+miss+' parades</b>Worth a call to the parents.</div></div>':'')+
@@ -4253,7 +4253,7 @@ VIEWS.person=function(){
         return '<div class="pf-att"><div class="pf-att-h"><div><span class="pf-k">Attendance rate · '+PF.year+'</span><b class="pf-att-rate '+pfRateCls(a.rate)+'">'+(a.rate==null?'—':fmtPct(a.rate))+'</b></div><span class="small muted">'+plural(tot,'parade')+' marked</span></div>'+
           (tot?'<div class="pf-bar" role="img" aria-label="'+esc(ks.map(function(k){return MSHORT[k]+' '+a.c[k];}).join(', '))+'">'+ks.filter(function(k){return a.c[k];}).map(function(k){return '<span class="s-'+k+'" style="flex:'+a.c[k]+'"></span>';}).join('')+'</div>':'')+
           '<ul class="pf-leg">'+ks.map(function(k){return '<li class="s-'+k+'"><i aria-hidden="true"></i>'+MSHORT[k]+'<b>'+a.c[k]+'</b></li>';}).join('')+'</ul></div>';})()+
-      (recent.length?'<div><p class="pf-sh">Last '+recent.length+' parades</p><ol class="pf-strip">'+recent.map(function(d){var s=markOf(d,p.id);return '<li class="m-'+s+'" title="'+esc(fmtLong(d)+': '+MSHORT[s])+'"><b>'+(s==='U'?'–':MCODE[s])+'</b><span>'+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)+'</span></li>';}).join('')+'</ol></div>':'<p class="empty">No parades recorded yet.</p>')+pfNotes(p)+pfYearList(p),yb));
+      (recent.length?'<div><p class="pf-sh">Last '+plural(recent.length,'parade')+'</p><ol class="pf-strip">'+recent.map(function(x){var d=x.d,s=x.s;return '<li class="m-'+s+'" title="'+esc(fmtLong(d)+': '+MSHORT[s])+'"><b>'+(s==='U'?'–':MCODE[s])+'</b><span>'+(+d.slice(8))+' '+MONTHS[+d.slice(5,7)-1].slice(0,3)+'</span></li>';}).join('')+'</ol></div>':'<p class="empty">No parades in '+PF.year+(PF.year===today().slice(0,4)?' yet':'')+'.</p>')+pfNotes(p)+pfYearList(p),yb));
   }
   /* rank and section history */
   if(can('promo')||can('roster')){

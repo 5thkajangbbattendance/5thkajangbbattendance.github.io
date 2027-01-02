@@ -137,3 +137,16 @@ test('half-typed hours, a new group and the Uniform page header survive other sa
   assert.equal(await q.inputValue('#hTi'), 'Order here'); assert.equal(await q.locator('.hero-chip [data-h="text"]').last().inputValue(), 'New tag'); await b.act('heroSave').click(); await b.toast(/Header saved/); await bl(); assert.equal((await b.db())['config/site'].uniformHero.title, 'Order here');
   await b.act('heroReset').click(); await b.press('yes'); await b.toast(/Header reset/); await bl(); assert.equal(await q.inputValue('#hTi'), 'Order uniform parts'); assert.deepEqual(b.errors, []); await b.ctx.close();
 });
+
+test('Member profiles: the boxes of the last parades belong to the year chosen; a new year starts empty', async () => {
+  const keep = (db, d) => { const m = {}; Object.keys(db).filter(k => k.startsWith('people/')).forEach(k => { m[k.slice(7)] = { s: 'L' }; }); for (const k of Object.keys(db)) if (k.startsWith('parades/2027')) delete db[k]; if (d) db['parades/' + d] = { status: 'dismissed', marks: m }; };
+  for (const [date, d] of [['2027-01-02', null], ['2027-01-09', '2027-01-02']]) {
+    const a = await t.open({ at: at(date), edit: keep, editArg: d, go: 'person/p13' }), p = a.page;
+    const see = () => p.evaluate(() => { const c = [...document.querySelectorAll('#view .card')].find(x => x.querySelector('.pf-att')); return { rate: c.querySelector('.pf-k').textContent, head: (c.querySelector('.pf-strip') || { previousElementSibling: {} }).previousElementSibling.textContent || '', days: [...c.querySelectorAll('.pf-strip li')].map(x => x.title), none: [...c.querySelectorAll('.empty')].map(x => x.textContent) }; });
+    await p.waitForSelector('.pf-att'); await until(async () => (await see()).rate.endsWith('2027'), 'opens on this year');
+    let g = await see(); assert.equal(g.days.length, d ? 1 : 0, JSON.stringify(g)); assert.ok(g.days.every(x => x.includes('/2027'))); assert.equal(g.head, d ? 'Last 1 parade' : ''); assert.ok(d || g.none.includes('No parades in 2027 yet.'), JSON.stringify(g.none));
+    await p.click('[data-act="pfYear"][data-v="-1"]'); await until(async () => (await see()).rate.endsWith('2026'), 'last year');
+    g = await see(); assert.ok(g.days.length > 1 && g.days.length <= 12, JSON.stringify(g)); assert.ok(g.days.every(x => x.includes('/2026')), JSON.stringify(g.days)); assert.equal(g.head, 'Last ' + g.days.length + ' parades');
+    assert.deepEqual(a.errors, []); await a.ctx.close();
+  }
+});
