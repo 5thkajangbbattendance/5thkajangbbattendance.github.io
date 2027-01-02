@@ -86,7 +86,7 @@ function n2Nav(){
 function n2Route(h){
   var pl=n2PlaceOf(h);
   $$('#sideNav a,#bnav a').forEach(function(a){if(pl&&a.dataset.place===pl[0])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  $('#mTitle').textContent=!pl||pl[0]==='today'?'Parade HQ':n2Label(pl);
+  $('#mTitle').textContent=!pl||pl[0]==='today'?'Parade HQ':n2Label(pl); $('#mTitle').style.setProperty('--l',Math.max(9,$('#mTitle').textContent.length));   /* a long title is a little smaller, never cut */
   N2S.rec=''; N2S.had='';
   document.body.classList.toggle('n2-today',n2IsToday()); document.body.classList.toggle('pg-forms',currentPage==='forms');
   /* an old link to Staff Attendance or Members opens Today with one of that page's groups */

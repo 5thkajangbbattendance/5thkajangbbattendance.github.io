@@ -26,7 +26,7 @@ Playwright is not in `package.json`, because the cloud sessions already have it 
 | `browser/marking` | Marks, notes, points and the attendance rate |
 | `browser/hours` | Marking opens and closes on time; dismiss, open and reopen |
 | `browser/leave` | Approve, decline, undo |
-| `browser/look` | The new look: the switch in Settings, menu and tabs, the phone's side menu, a commander's Home, Inventory without empty space, the staff Forms page, squad cards, register, Undo, search, one person's record, the Year sheet, outlines that can be seen in light and dark |
+| `browser/look` | The new look: the switch in Settings, menu and tabs, the phone's side menu, a commander's Home, Inventory without empty space, the staff Forms page, squad cards, register, Undo, search, one person’s record, the Year sheet, names that are never cut, outlines that can be seen in light and dark |
 | `browser/permissions` | Which pages each login can open |
 | `browser/memberlogin` | Codes, set-up, the member's own page (Seniors only) |
 | `browser/records` | Badges, service hours, age, roster, report, orders |

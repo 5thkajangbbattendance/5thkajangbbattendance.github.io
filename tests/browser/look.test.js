@@ -168,6 +168,20 @@ test('the cards, the ring and the totals count the marks, and the chosen group i
   await a.act('bulk', '[data-g="sq2"]').click(); await saved(a, 'p27', 'P'); await a.page.waitForSelector('#view [data-act="n2g"][data-g="sq3"][data-next]'); assert.deepEqual(await card('sq2'), ['13/13', true, 'true']); assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 
+/* A name that is cut is found by its text being wider than its box. */
+test('no name is cut: the squad cards when everyone is marked, and the page title on phones', async () => {
+  const all = (db, d) => { const m = {}; for (const k of Object.keys(db)) if (k.startsWith('people/')) m[k.slice(7)] = { s: 'P', by: 'x', byName: 'x', at: d + 'T06:00:00.000Z' }; db['parades/' + d] = { status: 'open', marks: m }; };
+  for (const size of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }, PH, { width: 320, height: 640 }]) {
+    const a = await t.open({ phone: size, go: 'command', edit: all, editArg: SAT });
+    const r = await a.page.evaluate(() => [...document.querySelectorAll('.td-g')].map(c => { const b = c.querySelector('.t b'), k = c.querySelector('.ok'), q = document.createRange(); q.selectNodeContents(b); const x = q.getBoundingClientRect(), y = k.getBoundingClientRect(), n = c.querySelector('.n').getBoundingClientRect(), hit = z => z.left < y.right - 2 && z.right > y.left + 2 && z.top < y.bottom - 2 && z.bottom > y.top + 2; return { name: b.textContent, cut: b.scrollWidth > b.clientWidth, over: hit(x) || hit(n), out: y.right > innerWidth || y.top < 0 }; }));
+    assert.ok(r.length >= 7); assert.deepEqual(r.filter(x => x.cut || x.over || x.out), [], size.width + ' wide'); await a.close();
+  }
+  for (const width of [430, 390, 360, 320]) {
+    const a = await t.open({ phone: { width, height: 800 }, go: 'command' });
+    for (const h of ['sheet', 'dates', 'duty', 'person', 'mlogins', 'cs', 'orders', 'inventory', 'website', 'staff']) { await a.go(h); const x = await a.page.evaluate(() => { const b = document.getElementById('mTitle'); return [b.textContent, b.scrollWidth, b.clientWidth]; }); assert.ok(x[1] <= x[2], width + ' wide: ' + x.join(' ')); }
+    await a.close();
+  }
+});
 test('the past Saturdays and the year’s rate beside a name are the same as on the person’s page', async () => {
   const a = await t.open({ go: 'members' }), db = await a.db(), ds = Object.keys(db).filter(k => k.startsWith('parades/')).map(k => k.slice(8)).filter(d => d < SAT && d >= '2026' && Object.keys(db['parades/' + d].marks || {}).length).sort();
   const heads = await a.page.$$eval('.rg-hd .o5,.rg-hd .o9', l => l.map(x => x.textContent)); assert.equal(heads.length, Math.min(ds.length, 9)); assert.equal(heads[heads.length - 1], '12Dec');
