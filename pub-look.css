@@ -1,0 +1,110 @@
+/* The new look (January 2027) for the public forms: leave.html and form.html. build.js puts this file into a page where it has
+   PUB-LOOK-CSS, after the page's own styles. Same colours, letters and shapes as Parade HQ's new look (hq-look.css):
+   a blue top that holds the title, and the questions in white cards on a rounded sheet under it. */
+html:root{
+  --deep:#10204F;--navy:#2344AE;--navy-2:#2344AE;--navy-deep:var(--deep);--gold:#F0B545;
+  --bg:#F2F2F5;--surface:#fff;--surface-2:#F5F5F8;--ink:#14161C;--ink-2:#2C303A;--muted:#5A5E6A;--line:#E4E4EA;--line-strong:#9DA1AF;
+  --accent:#2344AE;--accent-ink:#fff;--accent-text:#2344AE;--accent-soft:#E9ECF7;--ring:#2344AE;
+  --ok:#11683D;--ok-bg:#E2F2E9;--danger:#B3271F;--danger-bg:#FBE6E4;--danger-bd:#F0BCB7;
+  --r:18px;--r-sm:12px;--shadow:0 1px 2px rgba(16,18,28,.05),0 8px 24px -16px rgba(16,18,28,.18);--shadow-lg:0 18px 44px -14px rgba(16,18,28,.32);
+  --f:Figtree,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fd:var(--f);--fn:var(--f)}
+@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){
+  --deep:#0B1633;--bg:#12151C;--surface:#1A1E27;--surface-2:#20252F;--ink:#F0F2F6;--ink-2:#D3D7E0;--muted:#A6ACBA;--line:#2C323E;--line-strong:#5B6375;
+  --accent:#A3BCFF;--accent-ink:#0B0E14;--accent-text:#A3BCFF;--accent-soft:#2A3246;--ring:#A3BCFF;
+  --ok:#6FDCA6;--ok-bg:#12291F;--danger:#FF9C93;--danger-bg:#3A1B1A;--danger-bd:#6B302C;--shadow:none;--shadow-lg:0 20px 48px -14px rgba(0,0,0,.7)}}
+html:root[data-theme="dark"]{
+  --deep:#0B1633;--bg:#12151C;--surface:#1A1E27;--surface-2:#20252F;--ink:#F0F2F6;--ink-2:#D3D7E0;--muted:#A6ACBA;--line:#2C323E;--line-strong:#5B6375;
+  --accent:#A3BCFF;--accent-ink:#0B0E14;--accent-text:#A3BCFF;--accent-soft:#2A3246;--ring:#A3BCFF;
+  --ok:#6FDCA6;--ok-bg:#12291F;--danger:#FF9C93;--danger-bg:#3A1B1A;--danger-bd:#6B302C;--shadow:none;--shadow-lg:0 20px 48px -14px rgba(0,0,0,.7)}
+html{background:var(--bg)}
+body{font-size:1rem;line-height:1.45;font-variant-numeric:tabular-nums;overflow-x:hidden;overflow-x:clip}
+h1{font-weight:750;letter-spacing:-.022em}h2{font-weight:700;letter-spacing:-.01em}h3{font-weight:700}
+
+/* ---- the top bar ---- */
+.hdr{border:0}
+.hdr-in{min-height:66px;max-width:720px;gap:6px}
+.brand{gap:12px}.brand img{display:none}
+.brand::before{content:"";flex:none;width:42px;height:42px;border-radius:12px;background:#fff url(../bb-crest.png) 50% 26%/216% no-repeat}   /* only the anchor, not the wording under it */
+.brand b{font-size:1.125rem;font-weight:750;letter-spacing:-.015em}.brand span{display:none}
+.back,.hdr .ibtn{height:44px;min-height:44px;border:0;border-radius:12px;color:rgba(255,255,255,.88);font-weight:600;font-size:.9375rem}.hdr .ibtn{width:44px}
+.back:hover,.hdr .ibtn:hover{background:rgba(255,255,255,.12);color:#fff}
+@media (max-width:420px){.back span{display:inline}.back{padding:0 10px}}
+@media (max-width:359px){.back span{display:none}}
+.demo-flag{background:#FFF0D3;color:#7A4900}
+
+/* ---- the blue top with the title, and the rounded sheet that starts under it ---- */
+.wrap{padding-top:0;gap:14px}
+.wrap>*{order:2}.wrap>.fhead,.wrap>.ok-hero{order:0}.wrap>.preview{order:1}
+.wrap>.state,.wrap>.skel{margin-top:24px}
+.fhead,.ok-hero{position:relative;isolation:isolate;background:none;color:#fff;border:0;border-radius:0;overflow:visible;box-shadow:none;margin-bottom:-10px}
+.fhead::before,.ok-hero::before{content:"";position:absolute;z-index:-1;top:-1px;bottom:2px;left:50%;width:100vw;margin-left:-50vw;background:var(--deep)}
+.fhead::after,.ok-hero::after{content:"";position:absolute;z-index:-1;bottom:0;left:50%;width:100vw;height:24px;margin-left:-50vw;border-radius:24px 24px 0 0;background:var(--bg)}
+.fhead .cover{border-radius:16px;margin-top:8px}.fhead .fband{display:none}
+.fhead-b{padding:12px 2px 46px;gap:14px}
+.fhead h1{font-size:clamp(1.9rem,6.4vw,2.5rem);line-height:1.1;color:#fff;overflow-wrap:anywhere}.fhead h1:focus:not(:focus-visible){outline:none}
+.fhead .desc{color:rgba(255,255,255,.84)}.fhead .desc a{color:#fff}
+.fhead .reqnote{color:rgba(255,255,255,.74);font-size:.875rem}.fhead .reqnote b{color:#FF9C93}
+.chips{gap:8px}
+.fhead .chips>.chip{display:inline-flex;min-height:36px;padding:0 13px 0 11px!important;border-radius:12px!important;background:rgba(255,255,255,.13)!important;color:#fff;font-size:.9rem;font-weight:600}
+.fhead .chips>.chip svg{width:17px;height:17px;color:rgba(255,255,255,.8)}.fhead .chips>.chip.warn,.fhead .chips>.chip.warn svg{color:#F8C867!important}
+.cfgnote{border:0;border-radius:14px;background:rgba(255,255,255,.12);color:#fff}
+.preview{border:1.5px solid var(--line);border-radius:14px;background:var(--surface);font-weight:600}
+.prog{padding:0 4px}.prog-b{height:7px;border:0;background:var(--line)}
+
+/* ---- the questions: one card, a line between them ---- */
+.q{border-radius:var(--r);padding:18px 20px 20px;gap:11px;border-color:var(--line)}
+.q+.q{border-top-left-radius:0;border-top-right-radius:0;margin-top:-1px}
+.q:has(+.q){border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:none}
+.q+.hp+.send,.q+.send{margin-top:16px}
+.q.bad{border-color:var(--line);box-shadow:none}   /* what is missing turns red itself, with the message under it */
+.q.bad .input,.q.bad .opt,.q.bad .opts.cols .opt span,.q.bad .pickbtn,.q.bad .gwrap,.q.bad .fup-add{border-color:var(--danger)}
+.q-l{font-weight:650;font-size:1.0313rem}.req{font-weight:700}
+.q-h{font-size:.9rem;margin-top:-5px}.q-e{font-size:.9rem}
+.sec{padding:0 4px;margin:22px 0 12px}#theForm>.sec:first-child{margin-top:4px}
+.sec h2{font-size:1.3rem}.sec h2::before{display:none}
+.input{min-height:52px;border:1.5px solid var(--line-strong);border-radius:12px}
+.input:focus{border-color:var(--accent);outline:3px solid var(--accent-soft)}
+textarea.input{padding-block:13px}
+.opt,.day,.officer{border:1.5px solid var(--line-strong);border-radius:12px;font-weight:550}
+.opt:has(input:checked),.day:has(input:checked),.opt-other.on{border-color:var(--accent-text);box-shadow:inset 0 0 0 .5px var(--accent-text);font-weight:650}
+.agree .q-l{font-weight:550}
+/* a short list of choices (Squad): buttons, the chosen one filled in */
+.opts.cols{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.q .opts.cols .opt{position:relative;display:block;min-height:0;padding:0;border:0;background:none;box-shadow:none}
+.opts.cols .opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opts.cols .opt span{display:grid;place-items:center;min-height:50px;padding:0 6px;border:1.5px solid var(--line-strong);border-radius:12px;background:var(--surface);font-weight:650;text-align:center;transition:background .12s,border-color .12s,color .12s}
+.opts.cols .opt:hover span{border-color:var(--accent-text)}
+.opts.cols .opt input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.opts.cols .opt input:focus-visible+span{outline:3px solid var(--ring);outline-offset:2px}
+.scale .sc-c{border-radius:12px}.grid tbody tr:nth-child(odd){background:none}.grid tbody tr{border-top:1px solid var(--line)}
+@media (max-width:520px){   /* phones: a long scale in even rows of five, and a grid that fits four answers */
+  .sc-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));flex:1 1 100%}.sc-row:has(.sc-c:nth-child(7)){grid-template-columns:repeat(5,1fr)}
+  .grid th,.grid td{padding:7px 2px;font-size:.875rem}.grid tbody th{min-width:82px;padding-right:6px}}
+.fup-list li{border-radius:12px}.fblock img,.q-img,.vwrap{border-radius:12px}
+.q .pickbtn{min-height:60px;border:1.5px solid var(--line-strong);border-radius:12px;font-weight:650}
+.q .pickbtn .pk-ic{width:38px;height:38px;border-radius:11px}.q .pickbtn .pk-t small{font-size:.875rem;font-weight:500}
+
+/* ---- buttons ---- */
+.btn{min-height:50px;border:1.5px solid var(--line-strong);border-radius:13px;font-weight:650;font-size:1rem;padding:0 22px}
+.btn.primary{border-color:transparent}.btn.primary:hover{filter:none;opacity:.92}
+.send{gap:14px;padding:0}.send .btn{min-height:54px}.send small{font-size:.875rem;padding:0 4px}
+@media (max-width:520px){.send-row{display:flex}.send-row .btn{flex:1 1 auto;min-width:0}.send .btn{align-self:stretch}}
+.err{border-radius:12px}
+
+/* ---- sent, closed and other screens ---- */
+.ok-hero{display:flex;align-items:center;gap:16px;padding:14px 2px 48px}
+.ok-hero h1{font-size:clamp(1.5rem,5vw,1.9rem);line-height:1.15}.ok-hero p{color:rgba(255,255,255,.84)}
+.ok-ic{width:56px;height:56px;background:#4FCB90;color:#0B0E14;box-shadow:0 0 0 6px rgba(79,203,144,.22)}
+.copy,.state{border-radius:var(--r);border-color:var(--line)}
+.copy-h{background:none;border-bottom:1px solid var(--line)}.copy-h .ref{font-weight:750;letter-spacing:-.01em}.lbl,.ans span{font-size:.875rem;font-weight:500}.ans b{font-weight:600}
+.state .ic{border-radius:20px}.state h1{letter-spacing:-.015em}
+.skel{border-radius:var(--r)}
+.toast{width:max-content;max-width:calc(100vw - 32px);background:#14161C;border-radius:16px;padding:14px 20px;font-weight:550}
+@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]) .toast{background:#F0F2F6;color:#14161C}}
+html:root[data-theme="dark"] .toast{background:#F0F2F6;color:#14161C}
+
+/* ---- the calendar ---- */
+body .dp-pop{border-radius:20px}body .dp-pop.sheet{border-radius:24px 24px 0 0}
+body .dp-d{border-radius:11px}body .dp-done,body .dp-q{border-radius:12px;font-weight:650}body .dp-title{font-weight:700}body .dp-wk span{text-transform:none;letter-spacing:0;font-size:.8125rem;font-weight:600}
+
+@media print{.fhead,.ok-hero{color:#000}.fhead::before,.fhead::after,.ok-hero::before,.ok-hero::after{display:none}.fhead h1,.fhead .desc,.ok-hero p,.fhead .chips>.chip{color:#000}}

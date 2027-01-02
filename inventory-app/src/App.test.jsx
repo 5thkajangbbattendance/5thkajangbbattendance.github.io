@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
+import { localStore } from './store.js';
 import { totalSen, statusOf, formatRM, parsePriceSen, parseCount, viewItems, SAMPLE_ITEMS, summarize, toCSV, csvFilename } from './inventory.js';
 
 const rows = () => screen.queryAllByRole('row').slice(1);
@@ -226,6 +227,18 @@ describe('the app', () => {
     expect(alerts()).toEqual(['Handbook (English): Out of Stock', 'Senior Cap Badge: Low Stock', 'Haversack: Low Stock']);
     expect(p).toHaveTextContent('3 items need reordering');
     expect(within(p).getByText('Senior Cap Badge').closest('li')).toHaveTextContent('7 pcs in stock · reorder at 10');
+  });
+
+  it('a long Reorder Alert shows the first five, and a button shows the rest', async () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({ id: 'x' + i, name: 'Item ' + i, section: 'senior', category: 'Uniform', stock: 0, threshold: 5, priceSen: 100 }));
+    const u = userEvent.setup();
+    render(<App store={localStore(many)} />);
+    expect(panel()).toHaveTextContent('8 items need reordering');
+    expect(alerts()).toHaveLength(5);
+    await u.click(within(panel()).getByRole('button', { name: 'Show all 8' }));
+    expect(alerts()).toHaveLength(8);
+    await u.click(within(panel()).getByRole('button', { name: 'Show fewer' }));
+    expect(alerts()).toHaveLength(5);
   });
 
   it('badges and the alert update by themselves when stock changes (edit, add, delete)', async () => {

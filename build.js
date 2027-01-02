@@ -75,9 +75,11 @@ for (const [src, dir, robots, share, sdks] of [['form.html', 'form', true, {}], 
   /* The shared calendar (bb-calendar.html) goes in where a page has the comment BB-CALENDAR. */
   let page = fs.readFileSync(path.join(__dirname, src), 'utf8').replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
   page = page.replace('<!-- BB-CALENDAR -->', () => fs.readFileSync(path.join(__dirname, 'bb-calendar.html'), 'utf8'));
+  /* the new look of the two public forms */
+  page = page.replace('/* PUB-LOOK-CSS */', () => fs.readFileSync(path.join(__dirname, 'pub-look.css'), 'utf8').trim());
   page = review(page);
   fs.mkdirSync(path.join(__dirname, dir), { recursive: true });
   fs.writeFileSync(path.join(__dirname, dir, 'index.html'),
-    shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + publicSdk(sdks || ['app', 'firestore'], '../'), page, src, '#0b1736', share));
+    shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../bb-crest.png">' + (robots ? '<meta name="robots" content="noindex">' : '') + '<script>window.BB_ROOT="../"</script>' + publicSdk(sdks || ['app', 'firestore'], '../'), page, src, /^(leave|form)$/.test(dir) ? '#10204f' : '#0b1736', share));
 }
 console.log('Wrote index.html, attendance/ (with manifest and sw.js), uniform/, form/, notices/, leave/ and me/');

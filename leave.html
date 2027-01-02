@@ -3,7 +3,7 @@
 <meta name="description" content="Apply online for leave from Saturday parade at The 5th Kajang Boys' Brigade Company.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Lexend:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..800&display=swap">
 <style>
 /* fixed stacking scale (baseline-ui): raised, lift, sticky, nav, header, float, strip, modal, toast */
 :root{--z-raised:1;--z-lift:2;--z-sticky:10;--z-nav:20;--z-header:30;--z-float:40;--z-strip:50;--z-modal:60;--z-toast:70}
@@ -229,6 +229,7 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:rgba(30,63,122,.14)}
 @media (max-width:560px){.two{grid-template-columns:1fr}}
 .two .q{height:100%}
 </style>
+<style>/* PUB-LOOK-CSS */</style>
 
 <div class="demo-flag" id="demoFlag" hidden>Preview: leave requests sent from this page are not saved.</div>
 <header class="hdr"><div class="container hdr-in">
@@ -317,8 +318,7 @@ function paintForm(){
   $('#main').innerHTML=headCard()+'<form id="theForm" novalidate>'+
     q('childName','Full name','<input class="input" id="f_childName" data-k="childName" maxlength="80" autocomplete="off" value="'+esc(A.childName)+'" aria-describedby="e_childName" aria-required="true">','',true)+
     q('squad','Squad','<div class="opts cols" role="radiogroup" aria-labelledby="l_squad" aria-describedby="e_squad">'+SQUADS.map(function(s){return '<label class="opt"><input type="radio" name="squad" value="'+s[0]+'"'+(A.squad===s[0]?' checked':'')+'><span>'+esc(s[1])+'</span></label>';}).join('')+'</div>','',true,true)+
-    '<div class="sec"><h2>Leave</h2></div>'+
-    q('dates','Which days?','<div id="dateBox">'+datesHTML()+'</div>','Tap the days on the calendar. Up to '+MAXD+' days.',true,true)+
+    q('dates','Which days?','<div id="dateBox">'+datesHTML()+'</div>','Up to '+MAXD+' days.',true,true)+
     q('reason','Reason','<textarea class="input" id="f_reason" data-k="reason" maxlength="300" rows="3" placeholder="For example: school exam, not feeling well, family trip" aria-describedby="e_reason" aria-required="true">'+esc(A.reason)+'</textarea>','',true)+
     '<div class="hp" aria-hidden="true"><label>Leave this empty <input id="fWebsite" tabindex="-1" autocomplete="off"></label></div>'+
     '<div class="send"><p class="err" id="err" hidden></p><div class="send-row"><button class="btn primary" type="submit" id="sendBtn">'+ICON.send+'Send leave request</button></div>'+
