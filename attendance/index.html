@@ -2295,6 +2295,10 @@ button.td-g{cursor:pointer}button.td-g:active{transform:scale(.985)}button.td-g:
 /* a narrower register drops the older parades first */
 @container (max-width:760px){.rg-hd,.rg .row{grid-template-columns:minmax(0,1fr) repeat(var(--h5,0),33px) 226px 58px}.rg .o9{display:none}}
 @container (max-width:620px){.rg-hd,.rg .row{grid-template-columns:minmax(0,1fr) 220px 56px}.rg .o9,.rg .o5{display:none}}
+/* fingers: wider buttons */
+@media (max-width:999px){.rg-hd,.rg .row{grid-template-columns:minmax(0,1fr) repeat(var(--h,0),33px) 266px 64px}
+  @container (max-width:860px){.rg-hd,.rg .row{grid-template-columns:minmax(0,1fr) repeat(var(--h5,0),33px) 262px 56px}.rg .o9{display:none}}
+  @container (max-width:720px){.rg-hd,.rg .row{grid-template-columns:minmax(0,1fr) 262px 56px}.rg .o9,.rg .o5{display:none}}}
 /* beside the register */
 .td-side{display:flex;flex-direction:column;gap:14px;min-width:0}.td-side>.card{padding:16px 18px 14px;gap:10px}.td-side h2,.td-low h2{font-size:1.06rem}
 .td-side .card-h{flex-wrap:nowrap}.n2-ct{min-width:24px;height:22px;padding:0 7px;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-size:.8125rem;font-weight:700;line-height:22px;text-align:center}
@@ -2350,7 +2354,7 @@ button.td-g{cursor:pointer}button.td-g:active{transform:scale(.985)}button.td-g:
   .td.at-reg .rg>.notice{margin:12px 16px}
   .td.at-reg{padding-bottom:78px}
   .rg-foot{position:fixed;left:0;right:0;bottom:calc(63px + env(safe-area-inset-bottom,0px));z-index:19;display:flex;gap:8px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--surface);border-top:1px solid var(--line)}.rg-foot .btn{min-height:50px;border-radius:14px}.rg-foot .btn.primary{flex:1}
-  body.va-on .td.at-reg{padding-bottom:150px}body.va-on:has(.rg-foot) .va-bar{bottom:calc(140px + env(safe-area-inset-bottom,0px))}body:has(.rg-foot) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
+  body.va-on.n2-today .td{padding-bottom:84px}body.va-on.n2-today .td.at-reg{padding-bottom:150px}body.va-on:has(.rg-foot) .va-bar{bottom:calc(140px + env(safe-area-inset-bottom,0px))}body:has(.rg-foot) .toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
   .rg .mk{min-height:44px;height:44px}.rg .row{min-height:56px;contain-intrinsic-size:auto 123px}
   /* the record is a sheet from the bottom */
   .n2-veil{display:block;position:fixed;inset:0;background:rgba(8,10,16,.5);z-index:41;animation:n2fade .15s}@keyframes n2fade{from{opacity:0}}
@@ -2368,7 +2372,7 @@ button.td-g{cursor:pointer}button.td-g:active{transform:scale(.985)}button.td-g:
   .rg .marks{grid-column:1/-1;padding:0;margin-top:9px}.rg .mk{border-radius:11px;height:46px}.rg .mk-c{display:none}.rg .mk-w{display:inline;font-size:.84rem;font-weight:inherit}
   .rg-add{width:40px;height:40px;margin:-2px 2px -2px 0}
 }
-@media (max-width:359px){.rg .mk .mk-w,.rc .mk .mk-w{font-size:.78rem;letter-spacing:-.03em}.rg .marks,.rc .marks{gap:4px}.td-ring{width:112px;height:112px}.td-ring b{font-size:2.1rem}.td-sum{gap:14px}.td-head h1{font-size:1.6rem}.td-g .n{font-size:1.45rem}}
+@media (max-width:359px){.rg .mk .mk-w,.rc .mk .mk-w{font-size:.78rem;letter-spacing:-.03em}.rg .marks,.rc .marks{gap:4px}.td-ring{width:112px;height:112px}.td-ring b{font-size:2.1rem}.td-sum{gap:14px}.td-head h1{font-size:1.45rem}.td-head h1 span{white-space:nowrap}.td-g .n{font-size:1.45rem}}
 
 /* ---- Year sheet ---- */
 .ys-t{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}.ys-t .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.ys-y{display:flex;align-items:center;gap:4px;font-weight:700}
@@ -2379,7 +2383,8 @@ button.td-g{cursor:pointer}button.td-g:active{transform:scale(.985)}button.td-g:
 .ys .tt{min-width:46px;font-weight:700}.ys td.z{color:var(--muted);font-weight:400}.ys .g td{background:var(--surface-2);height:36px;font-weight:700;text-align:left;padding-left:20px}.ys .g td.n{background:var(--surface-2)}
 .ys .no{background:repeating-linear-gradient(135deg,var(--surface-3) 0 5px,var(--surface-2) 5px 10px)}.ys .now{background:var(--soft2)}.ys thead .now b{color:var(--accent-text)}
 .ys-c{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;font-style:normal;font-size:.8125rem;font-weight:700;color:var(--k);background:var(--kb)}
-@media (max-width:640px){.ys .n{min-width:132px;max-width:132px;padding:0 8px 0 14px;overflow-wrap:anywhere;line-height:1.15;font-size:.84rem}.ys-s{max-height:calc(100dvh - 320px)}.ys-t .seg{width:100%}}
+.ys tbody .n{white-space:normal;line-height:1.2}
+@media (max-width:640px){.ys .n{min-width:132px;max-width:132px;padding:0 8px 0 14px;overflow-wrap:break-word;font-size:.84rem}.ys tbody .n{padding-block:4px}.ys-s{max-height:calc(100dvh - 320px)}.ys-t>.seg{width:100%;flex-wrap:nowrap}.ys-t>.seg button{flex:none}.ys-y{width:100%;flex-wrap:wrap}.ys-y .seg{flex:1 1 176px;width:auto;flex-wrap:nowrap}.ys-y .seg button{flex:1;padding-inline:6px;white-space:nowrap}}
 
 /* ---- search and More ---- */
 .n2-srch .modal{max-width:560px;align-self:flex-start;margin-top:10vh}.n2-srch .modal-f{display:none}.n2-srch .modal-b{padding:14px 14px 10px;gap:8px}.n2-srch .modal-h{display:none}
@@ -3457,6 +3462,7 @@ function writeMarks(entries,extra){
     if(e.leave){rec.leave=e.leave;if(e.why)rec.why=String(e.why).slice(0,80);else if('why' in cur)rec.why=DEL;}   /* marked by a leave request (Undo and Back to New look for this) */
     else ['leave','why'].forEach(function(k){if(k in cur)rec[k]=DEL;});
     if(e.s==='U'&&'memo' in cur) rec.memo=DEL;   /* the note goes with the mark */
+    else if(e.memo&&e.s!=='U'&&memoOf(cur)!==e.memo){rec.memo=e.memo;ops.push({path:'changes/'+uid()+n+'n',data:{date:e.date,pid:e.pid,name:p.name,group:p.section?GROUP_LABEL[groupOf(p)]:'',from:e.s,to:e.s,note:e.memo,at:now,by:ME.uid,byName:ME.name}});}   /* and comes back with it (Undo) */
     if(e.lk) rec.lk=true; else if('lk' in cur) rec.lk=DEL;   /* Absent from a declined leave request: only logins that handle leave can change it */
     byDate[e.date].marks[e.pid]=rec;
     var hold=heldMark(e), was=isHeld(e.date,e.pid);
@@ -9762,6 +9768,7 @@ function n2IsToday(){return n2On()&&/^(command|members|desk)$/.test(currentPage)
 function n2Label(pl){var p=n2Pages(pl);return pl[0]==='today'||p.length>1?pl[1]:pageOf(p[0]).label;}
 function n2Link(pl,short){return '<a href="#'+(pl[0]==='today'&&canSee('command')?'command':n2Pages(pl)[0])+'" data-place="'+pl[0]+'" data-pages="'+n2Pages(pl).join(' ')+'">'+ICON[pl[2]]+'<span>'+esc(pl[1])+'</span></a>';}
 function n2Nav(){
+  if(N2S.me!==ME.uid){N2S.me=ME.uid;N2S.undo=[];N2S.g=N2S.rec=N2S.op='';N2S.sg='all';}   /* someone else signed in on this device */
   var pls=n2Places(), ss=$('#sideSite');
   $('#sideNav').innerHTML='<button type="button" class="n2-find" data-act="n2find" aria-keyshortcuts="/">'+ICON.search+'<span>Search</span><kbd aria-hidden="true">/</kbd></button>'+pls.map(function(pl){return n2Link(pl);}).join('');
   if(ss) ss.innerHTML=ICON.arrowur+'<span>Public site</span>';
@@ -9781,7 +9788,7 @@ function n2Route(h){
   N2S.rec=''; N2S.had='';
   document.body.classList.toggle('n2-today',n2IsToday());
   /* an old link to Staff Attendance or Members opens Today with one of that page's groups */
-  if(h==='desk'&&!/^(officers|primers|helper)$/.test(N2S.g)) N2S.g=['officers','primers','helper'].filter(pageSees)[0]||'';
+  if(h==='desk'&&!/^(officers|primers|helper)$/.test(N2S.g)) N2S.g=N2G.filter(function(g){return !/^sq/.test(g)&&pageSees(g)&&inGroup(g).length;})[0]||'';
   if(h==='members'&&!/^sq/.test(N2S.g)) N2S.g=N2G.filter(function(g){return /^sq/.test(g)&&pageSees(g);})[0]||'';
 }
 function n2Counts(){return {leave:can('leave')?lvNewIds().length:0,enquiries:can('enquiries')?newEnquiries().length:0,orders:can('orders')?newOrders().length:0,forms:can('notices')?newResponses().length:0};}
@@ -9837,6 +9844,7 @@ function n2Hits(q){
   if(w.length&&canSee('person')) out=pfPool().filter(function(p){return ok([p.name,dispName(p),pfCn(p),p.rank||'',GROUP_LABEL[groupOf(p)],DIV_LABEL[divOf(p)]||''].join(' '));}).slice(0,8).map(function(p){return ['p:'+p.id,'',stripRank(p.name),[p.rank,GROUP_LABEL[groupOf(p)],p.active===false?'not on the roll':''].filter(Boolean).join(' · '),p.name];}).concat(out);
   return out.length?out.map(function(r,i){return '<li'+(i?'':' class="on"')+'><button type="button" data-m="'+esc(r[0])+'">'+(r[1]?'<span class="wl-i">'+r[1]+'</span>':avatar(r[4]))+'<span><b>'+esc(r[2])+'</b>'+(r[3]?'<small>'+esc(r[3])+'</small>':'')+'</span></button></li>';}).join(''):'<li><p class="empty">Nothing matches.</p></li>';
 }
+RO_ACT.n2find=1;
 ACT.n2find=function(){
   if($('.n2-srch')) return;
   openModal({title:'Search',keepActions:true,selfFocus:true,actions:[],
@@ -9967,9 +9975,9 @@ function n2Side(){
 document.addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('td-off'))N2S.off=e.target.open;},true);
 function n2Low(all){
   if(!canSee('command')) return '';
-  var ds=paradeDates().filter(function(d){return d<=D&&d.slice(0,4)===D.slice(0,4);}).slice(-8), t=zero(); if(!ds.length) return '';
+  var ds=paradeDates().filter(function(d){return d<=D&&d.slice(0,4)===D.slice(0,4);}).slice(-8), t=zero();
   ds.forEach(function(d){var x=countsOn(d,all);for(var k in t)t[k]+=x[k];}); var r=rateOf(t);
-  return '<div class="td-low"><section class="card"><div class="card-h"><div><h2>Attendance</h2><p class="card-s">Last '+plural(ds.length,'parade')+'</p></div>'+(r==null?'':'<b class="big num">'+fmtPct(r)+'</b>')+'</div>'+trendChart(ds,all)+'</section>'+
+  return '<div class="td-low"><section class="card"><div class="card-h"><div><h2>Attendance</h2>'+(ds.length?'<p class="card-s">Last '+plural(ds.length,'parade')+'</p>':'')+'</div>'+(r==null?'':'<b class="big num">'+fmtPct(r)+'</b>')+'</div>'+trendChart(ds,all)+'</section>'+
     (fullView()?'<section class="card"><div class="card-h"><h2>Squad award</h2></div>'+segHTML('award',[['parade','Parade'],['month','Month'],['all','All time']],AW).replace('class="seg"','class="seg seg-fill"')+awardHTML()+'</section>':'')+'</div>';
 }
 /* One person, beside the register on a computer and as a sheet on a phone. */
@@ -10031,9 +10039,7 @@ ACT.n2undo=function(){
   var u=n2Undos().pop(); if(!u) return; N2S.undo.splice(N2S.undo.lastIndexOf(u),1);
   var l=u.l.filter(function(e){var p=ST.people[e.pid];return p&&markOf(u.d,e.pid)===e.to&&canMark(Object.assign({id:e.pid},p),u.d)&&(canLeave()||!(heldMark(e.was)||heldMark(markRec(u.d,e.pid))));});
   if(!l.length){toast('Changed since, so it stays.');render();return;}
-  writeMarks(l.map(function(e){var w=e.was||{},o={date:u.d,pid:e.pid,s:w.s||'U'};if(w.leave){o.leave=w.leave;o.why=w.why;}if(w.lk)o.lk=true;return o;})).then(function(){
-    return l.reduce(function(q,e){var m=memoOf(e.was);return m&&memoOf(markRec(u.d,e.pid))!==m?q.then(function(){return writeMemo(u.d,e.pid,m);}):q;},Promise.resolve());
-  }).then(function(){toast(l.length===1?'Undone':'Undone for '+l.length);render();},function(e){toast(e.message);});
+  writeMarks(l.map(function(e){var w=e.was||{},o={date:u.d,pid:e.pid,s:w.s||'U'};if(w.leave){o.leave=w.leave;o.why=w.why;}if(w.lk)o.lk=true;if(memoOf(w))o.memo=memoOf(w);return o;})).then(function(){toast(l.length===1?'Undone':'Undone for '+l.length);render();},function(e){toast(e.message);});
 };
 
 /* ---------- Year sheet: every Saturday of half a year, one line for each person ---------- */

@@ -1,21 +1,22 @@
 /* Who can open what. Every page needs its own permission, and a typed address cannot get around it. */
 'use strict';
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
-const { start, until } = require('../lib/app');
+const { start, until, LOOK } = require('../lib/app');
 let t; before(async () => { t = await start(); }); after(() => t.stop());
 const ALL = ['command', 'desk', 'members', 'set', 'leave', 'duty', 'person', 'mlogins', 'report', 'dates', 'changes', 'activity', 'roster', 'promo', 'badges', 'cs', 'staff', 'inventory', 'website', 'notices', 'forms', 'enquiries', 'orders'];
 const EXPECT = {
+  /* the new look adds one page, the Year sheet, for logins that see attendance */
   'demo-owner': ALL, 'demo-admin': ALL,
   'demo-pc': ['command', 'desk', 'duty', 'person', 'dates', 'inventory'],
   'demo-sq1': ['command', 'members', 'duty', 'person', 'dates', 'inventory'],
   'demo-cs': ['cs'], 'demo-web': ['website', 'notices', 'forms', 'enquiries', 'orders'], 'demo-uni': ['inventory', 'orders', 'unisetup']
 };
-const sorted = x => x.slice().sort();
+const sorted = x => x.slice().sort(), SHEET = ['demo-owner', 'demo-admin', 'demo-pc', 'demo-sq1', 'one-run', 'one-reports'], plus = (uid, l) => sorted(LOOK === 'new' && SHEET.includes(uid) ? l.concat('sheet') : l);
 
 for (const uid of Object.keys(EXPECT)) test(uid + ': the menu shows exactly its pages, and other addresses lead away', async () => {
   const a = await t.open({ as: uid });
-  assert.deepEqual(sorted(await a.nav()), sorted(EXPECT[uid]));
-  for (const id of ALL.concat('unisetup').filter(x => !EXPECT[uid].includes(x))) {
+  assert.deepEqual(sorted(await a.nav()), plus(uid, EXPECT[uid]));
+  for (const id of ALL.concat('unisetup', 'sheet').filter(x => !plus(uid, EXPECT[uid]).includes(x))) {
     await a.page.evaluate(h => { location.hash = h; }, id);
     await a.page.waitForFunction(h => location.hash !== '#' + h, id);
   }
@@ -37,7 +38,7 @@ test('each permission on its own opens only its own page', async () => {
   }, editArg: acc });
   for (const k of Object.keys(ONE)) {
     await a.as('one-' + k);
-    assert.deepEqual(sorted(await a.nav()), sorted(ONE[k]), k);
+    assert.deepEqual(sorted(await a.nav()), plus('one-' + k, ONE[k]), k);
   }
   assert.deepEqual(a.errors, []); await a.ctx.close();
 });

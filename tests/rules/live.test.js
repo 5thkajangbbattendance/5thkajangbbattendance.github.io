@@ -34,6 +34,20 @@ test('the live screen follows the squad leader’s marks as they are saved', asy
   await sq.mark('sr1', 'A').click(); await on(0); await p.waitForSelector('.lsc-g [data-g="sq1"].hit'); await sq.mark('sr1', 'P').click(); await on(1);
   assert.equal(await p.innerText('.lsc-g [data-g="sq1"] .lsc-gs'), '1 to mark'); assert.equal(await sq.page.locator('[data-act="liveScr"]').count(), 0); await p.keyboard.press('Escape'); await p.waitForSelector('.lsc', { state: 'detached' });
 });
+test('Undo for a squad leader: a cleared note comes back in the same save, and a mark someone else has changed since stays', async () => {
+  const s = sq.page, undo = s.locator('#view [data-act="n2undo"]:visible').first(), is = (x, memo) => until(async () => { const m = await mark('jr1'); return m.s === x && (m.memo || '') === (memo || ''); }, x + ' ' + (memo || ''));
+  await sq.mark('jr1', 'L').click(); await is('L'); await sq.act('mkNote', '[data-p="jr1"]').click(); await s.fill('#mknT', 'Bus was late'); await sq.press('go'); await is('L', 'Bus was late');
+  await sq.mark('jr1', 'L').click(); await is('U'); await undo.click(); await is('L', 'Bus was late'); await sq.mark('jr1', 'A').click(); await is('A', 'Bus was late');
+  await own.go('members'); await own.mark('jr1', 'H').click(); await is('H', 'Bus was late'); await s.waitForSelector('.row[data-pid="jr1"] .mk[data-s="H"][aria-pressed="true"]'); await undo.click(); await sq.toast(/Changed since/); await is('H', 'Bus was late');
+  await own.mark('jr1', 'H').click(); await is('U'); assert.deepEqual(sq.errors, []); assert.deepEqual(own.errors, []);
+});
+test('the Owner switches to the old look: a squad leader already inside follows at once, and only the Owner can switch', async () => {
+  const is = (a, n) => until(async () => (await a.page.evaluate(() => document.documentElement.classList.contains('n2'))) === n, n ? 'new' : 'old'), org = async () => (await r.read('config/org')) || {}, p = own.page;
+  await p.locator('[data-act="settings"]:visible').first().click(); await p.click('[data-look-opt="old"]'); await until(async () => (await org()).look === 'old', 'saved'); await is(own, false); await is(sq, false); await sq.page.waitForSelector('.row[data-pid="sr1"] .mk[data-s="U"]'); assert.equal((await mark('sr1')).s, 'P');
+  await sq.mark('sr1', 'L').click(); await until(async () => (await mark('sr1')).s === 'L', 'the old page marks'); await sq.mark('sr1', 'P').click(); await until(async () => (await mark('sr1')).s === 'P', 'and back');
+  assert.equal(await sq.page.evaluate(() => firebase.firestore().doc('config/org').set({ look: 'new' }, { merge: true }).then(() => 'saved', e => e.code)), 'permission-denied');
+  await p.click('[data-look-opt="new"]'); await until(async () => !('look' in await org()), 'new again'); await is(own, true); await is(sq, true); await sq.page.waitForSelector('.td .row[data-pid="sr1"]'); await p.keyboard.press('Escape'); assert.deepEqual(sq.errors, []); assert.deepEqual(own.errors, []);
+});
 test('a leave request from the website is declined: Absent, and the squad leader cannot change it', async () => {
   const v = await openAt('leave/', { phone: true }), p = v.page; await p.fill('#f_childName', 'Junior One'); await p.locator('.opt', { hasText: 'Squad 1' }).click(); await p.fill('#f_reason', 'Trip');
   await p.click('#f_dates'); await p.locator(`.dp-d[data-v="${SAT}"]`).click(); await p.click('.dp-done'); await p.click('#sendBtn'); await p.waitForSelector('#okH'); assert.deepEqual(v.errors, []); await v.ctx.close();

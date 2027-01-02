@@ -40,6 +40,13 @@ test('changed records show what differs, and go back only when ticked', async ()
   const now = await a.db(); assert.equal(now['people/p13'].rank, old.p13.rank); assert.equal(now['people/p27'].squad, 4); assert.equal(now['enquiries/q1'].status, 'closed'); await a.ctx.close();
 });
 
+test('an old backup never changes the look', async () => {
+  const a = await t.open(), look = async () => ((await a.db())['config/org'] || {}).look, was = await look(), other = was === 'old' ? undefined : 'old', file = fileOf(await a.db(), d => { if (other) d.config.org.look = other; else delete d.config.org.look; });
+  await openRestore(a); await give(a, file); await a.page.locator('#brBox', { hasText: 'Nothing to restore' }).waitFor(); await a.press('close');
+  await a.edit(db => { db['config/org'].code = 'NEW'; }); await openRestore(a); await give(a, file); await part(a, 'Settings').waitFor(); await part(a, 'Settings').locator('.br-all').check(); await go(a).click(); await a.press('yes'); await a.page.locator('#brSt', { hasText: 'Done.' }).waitFor();
+  assert.equal((await a.db())['config/org'].code, '5THKJBB'); assert.equal(await look(), was); await a.ctx.close();
+});
+
 test('an old backup never closes or opens the staff panel', async () => {
   const shut = { on: true, title: 'Closed' }, a = await t.open(), file = fileOf(await a.db(), d => { d.config.org.hqClosed = shut; });
   await openRestore(a); await give(a, file); await a.page.locator('#brBox', { hasText: 'Nothing to restore' }).waitFor(); await a.press('close');

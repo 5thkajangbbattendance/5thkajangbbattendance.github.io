@@ -6,6 +6,8 @@ const { execSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
 const DB_KEY = 'bb5kj-parade-demo-v3';
+/* Parade HQ has two looks. The tests run in the new one; BB_LOOK=old runs them in the old one. */
+const LOOK = process.env.BB_LOOK === 'old' ? 'old' : 'new';
 
 /* Playwright is used from this folder if it is installed here, or from the computer's global packages. */
 function playwright() {
@@ -49,17 +51,19 @@ async function start() {
       if (u.startsWith(server.url) || /^(data|blob):/.test(u) || (o.config && /^http:\/\/127\.0\.0\.1:/.test(u))) return r.continue();
       return r.abort();                                     /* no test ever talks to the internet */
     });
-    const app = make(page, ctx, errors);
+    const drawAll = () => page.addStyleTag({ content: '*{content-visibility:visible!important}' }), app = make(page, ctx, errors, drawAll);
     await page.goto(server.url + (o.path || 'attendance/'));
     /* the browser draws list rows only as they come on screen, and an undrawn row reads as empty; draw them all */
-    await page.addStyleTag({ content: '*{content-visibility:visible!important}' });
+    await drawAll();
     if (o.edit) { await app.waitReady(); await app.edit(o.edit, o.editArg); }
+    /* the old look is saved with the company settings, the way the Owner chooses it */
+    else if (LOOK === 'old' && !o.path && !o.config) { await app.waitReady(); if (((await app.db())['config/org'] || {}).look !== 'old') await app.edit(() => {}); }
     if (!o.path) await app.waitReady();
     if (o.as) await app.as(o.as);
     if (o.go) await app.go(o.go);
     return app;
   }
-  function make(page, ctx, errors) {
+  function make(page, ctx, errors, drawAll) {
     const app = {
       page, ctx, errors, url: server.url,
       waitReady: () => page.waitForSelector('#view .ph', { timeout: 15000 }),
@@ -67,8 +71,8 @@ async function start() {
       db: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), DB_KEY),
       /* change the sample data before a test: edit((db, arg) => { ... }) */
       async edit(fn, arg) {
-        await page.evaluate(([k, src, a]) => { const db = JSON.parse(localStorage.getItem(k)); (0, eval)('(' + src + ')')(db, a); localStorage.setItem(k, JSON.stringify(db)); }, [DB_KEY, fn.toString(), arg === undefined ? null : arg]);
-        await page.reload(); await app.waitReady();
+        await page.evaluate(([k, src, a, look]) => { const db = JSON.parse(localStorage.getItem(k)); (0, eval)('(' + src + ')')(db, a); if (look === 'old') db['config/org'] = Object.assign({ look }, db['config/org']); localStorage.setItem(k, JSON.stringify(db)); }, [DB_KEY, fn.toString(), arg === undefined ? null : arg, LOOK]);
+        await page.reload(); await app.waitReady(); await drawAll();
       },
       /* preview as another login, the way the Settings pop-up does it */
       async as(uid) {
@@ -89,7 +93,13 @@ async function start() {
       act: (a, more) => page.locator('#view [data-act="' + a + '"]' + (more || '')).first(),
       async toast(re) { await page.waitForFunction(s => [...document.querySelectorAll('.toast')].some(t => new RegExp(s, 'i').test(t.textContent)), re.source, { timeout: 8000 }); },
       text: s => page.locator(s || '#view').first().innerText(),
-      nav: () => page.$$eval('#sideNav a[data-page]', a => a.map(x => x.dataset.page)),
+      nav: () => page.$$eval('#sideNav a[data-page],#sideNav a[data-pages]', a => a.flatMap(x => (x.dataset.page || x.dataset.pages).split(' '))),
+      /* clear one mark: the old look has an x for it, the new one clears when the same mark is pressed again */
+      async clear(pid) { const row = '#view .row[data-pid="' + pid + '"] .marks '; await page.locator(row + (LOOK === 'old' ? '.mk[data-s="U"]' : '.mk[aria-pressed="true"]')).click(); },
+      /* open one group (sq1, officers ...) on the page where it is marked */
+      async group(g) { if (LOOK === 'new') return app.act('n2g', '[data-g="' + g + '"]').click(); if (await app.act('msq', '[data-v="' + g + '"]').count()) await app.act('msq', '[data-v="' + g + '"]').click(); },
+      /* clear a whole group; the question is answered with Yes */
+      async clearAll(g) { if (LOOK === 'old') await app.act('revoke', '[data-g="' + g + '"]').click(); else { await app.act('n2more', '[data-g="' + g + '"]').click(); await app.press('U'); await page.waitForSelector('.modal-wrap [data-m="yes"]'); } await app.press('yes'); },
       mark: (pid, s) => page.locator('#view .row[data-pid="' + pid + '"] .mk[data-s="' + s + '"]'),
       /* what sticks out sideways past the screen (things inside a box that scrolls sideways on purpose are fine) */
       sticksOut: () => page.evaluate(() => {
@@ -114,4 +124,4 @@ async function until(fn, what, ms = 6000) {
   const end = Date.now() + ms; let v;
   for (;;) { v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('Timed out: ' + (what || fn)); await new Promise(r => setTimeout(r, 40)); }
 }
-module.exports = { start, at, until, serve, playwright, ROOT, SAT, LAST_SAT, NEXT_SAT, PHONE, DESKTOP };
+module.exports = { LOOK, start, at, until, serve, playwright, ROOT, SAT, LAST_SAT, NEXT_SAT, PHONE, DESKTOP };

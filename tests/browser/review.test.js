@@ -1,7 +1,7 @@
 /* Year in Review pictures and the live parade screen: the numbers match the rest of Parade HQ, and each login gets only what it may see. */
 'use strict';
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
-const { start, at, until, SAT } = require('../lib/app');
+const { start, at, until, SAT, LOOK } = require('../lib/app');
 let t; before(async () => { t = await start(); }); after(() => t.stop());
 
 /* A small, known record: five dismissed parades in 2026 and two in 2025, service hours and badges.
@@ -127,7 +127,7 @@ test('the live screen counts like the Command page, and shows numbers only', asy
     const one = Object.keys(db).find(k => k.startsWith('people/') && db[k].squad === 2); marks[one.slice(7)] = { s: 'P' }; db['parades/' + d] = { status: 'open', marks };
   }, editArg: SAT, go: 'command' });
   const db = await a.db(), people = Object.keys(db).filter(k => k.startsWith('people/') && db[k].active !== false), sq = n => people.filter(k => db[k].section === 'members' && db[k].squad === n).length;
-  const kpi = (await a.page.locator('.kpi', { hasText: 'On parade' }).locator('.kpi-v').innerText()).replace(/\s/g, '');
+  const kpi = LOOK === 'old' ? (await a.page.locator('.kpi', { hasText: 'On parade' }).locator('.kpi-v').innerText()).replace(/\s/g, '') : (await a.page.$$eval('.td-tot b', b => b.slice(0, 3).reduce((s, x) => s + +x.textContent, 0))) + '/' + (await a.text('.td-ring p span')).replace('of ', '');
   await a.act('liveScr').click(); await a.page.waitForSelector('.lsc-m');
   const b = await big(a); assert.deepEqual(b, { on: sq(1) - 2 + 1, of: people.length, st: 'Live' }); assert.equal(b.on + '/' + b.of, kpi);
   assert.deepEqual(await tile(a, 'sq1'), { n: sq(1) - 2, left: 'All marked', ok: true }); assert.deepEqual(await tile(a, 'sq2'), { n: 1, left: sq(2) - 1 + ' to mark', ok: false });

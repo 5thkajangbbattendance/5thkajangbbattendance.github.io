@@ -25,7 +25,7 @@ test('Approve marks Leave with the reason; Undo puts everything back', async () 
 test('Undo leaves a mark alone when someone changed it by hand since', async () => {
   const a = await t.open({ go: 'leave' });
   await card(a, 'lv1', 'lvApprove').click(); await a.press('yes'); await until(async () => (await rec(a)).s === 'E', 'Leave'); await shut(a);
-  await a.go('members'); await a.mark('p29', 'P').click(); await until(async () => (await rec(a)).s === 'P', 'Present');
+  await a.go('members'); await a.group('sq2'); await a.mark('p29', 'P').click(); await until(async () => (await rec(a)).s === 'P', 'Present');
   await a.go('leave'); await a.act('lvF', '[data-v="approved"]').click(); await card(a, 'lv1', 'lvUndo').click(); await a.press('yes');
   await until(async () => (await req(a)).status === 'new', 'back to new');
   assert.equal((await rec(a)).s, 'P'); await a.ctx.close();
@@ -39,9 +39,9 @@ test('Decline marks Absent with the reason, and squad leaders cannot change it',
   assert.equal((await req(a)).status, 'declined'); assert.equal((await req(a)).declineWhy, 'Enrolment rehearsal'); await shut(a);
   await a.as('demo-sq2'); await a.go('members');
   assert.match(await a.text('.row[data-pid="p29"]'), /Leave declined/);
-  for (const s of ['P', 'L', 'H', 'A', 'U']) assert.equal(await a.mark('p29', s).isDisabled(), true, s);
+  for (const b of await a.page.locator('#view .row[data-pid="p29"] .mk').all()) assert.equal(await b.isDisabled(), true);
   await a.act('bulk', '[data-s="P"]').click(); await until(async () => (await rec(a, SAT, 'p27')).s === 'P', 'others marked');
-  await a.act('revoke').click(); await a.press('yes'); await until(async () => (await rec(a, SAT, 'p27')).s === 'U', 'others cleared');
+  await a.clearAll('sq2'); await until(async () => (await rec(a, SAT, 'p27')).s === 'U', 'others cleared');
   assert.equal((await rec(a)).s, 'A'); assert.equal((await rec(a)).lk, true);
   await a.ctx.close();
 });
@@ -57,7 +57,7 @@ test('Back to New takes the declined Absent away and unlocks it', async () => {
 });
 
 test('Decline then Back to New keeps an Absent that was there before', async () => {
-  const a = await t.open({ go: 'members' });
+  const a = await t.open({ go: 'members' }); await a.group('sq2');
   await a.mark('p29', 'A').click(); await until(async () => (await rec(a)).s === 'A', 'Absent');
   await a.go('leave'); await card(a, 'lv1', 'lvDecline').click(); await a.press('go'); await until(async () => (await rec(a)).lk === true, 'held'); await shut(a);
   await a.act('lvF', '[data-v="declined"]').click(); await card(a, 'lv1', 'lvReopen').click(); await a.press('yes');
@@ -66,7 +66,7 @@ test('Decline then Back to New keeps an Absent that was there before', async () 
 });
 
 test('Decline does not touch someone already marked Present', async () => {
-  const a = await t.open({ go: 'members' });
+  const a = await t.open({ go: 'members' }); await a.group('sq2');
   await a.mark('p29', 'P').click(); await until(async () => (await rec(a)).s === 'P', 'Present');
   await a.go('leave'); await card(a, 'lv1', 'lvDecline').click();
   assert.match(await a.text('.modal-wrap'), /Already marked/); await a.press('go');
@@ -105,7 +105,7 @@ test('held people are listed on the parade, follow the marks, and older leave is
   const a = await t.open({ go: 'leave', edit: db => { const x = db['parades/2026-12-19'] = db['parades/2026-12-19'] || { status: 'open', marks: {} }; x.marks.p27 = { s: 'E' }; x.held = { p30: true }; } });
   await until(async () => await held(a) === 'p27', 'older leave added, a stale name taken off');
   await card(a, 'lv1', 'lvDecline').click(); await a.press('go'); await until(async () => await held(a) === 'p27,p29', 'declined'); await shut(a);
-  await a.go('members'); await a.mark('p29', 'P').click(); await until(async () => await held(a) === 'p27', 'marked Present by an officer');
+  await a.go('members'); await a.group('sq2'); await a.mark('p29', 'P').click(); await until(async () => await held(a) === 'p27', 'marked Present by an officer');
   assert.equal((await rec(a)).s, 'P'); assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 

@@ -1,7 +1,7 @@
 /* Taking attendance: what each button saves, and who may press it. */
 'use strict';
 const { test, before, after } = require('node:test'), assert = require('node:assert/strict');
-const { start, until, SAT, LAST_SAT } = require('../lib/app');
+const { start, until, SAT, LAST_SAT, LOOK } = require('../lib/app'), NEW = LOOK === 'new';
 let t; before(async () => { t = await start(); }); after(() => t.stop());
 const markOf = async (a, pid, d = SAT) => (((await a.db())['parades/' + d] || {}).marks || {})[pid];
 const saved = (a, pid, s) => until(async () => ((await markOf(a, pid)) || { s: 'U' }).s === s, pid + ' saved as ' + s);
@@ -19,12 +19,12 @@ test('every mark button saves its own mark, who made it, and a line in Changes',
   assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 
-test('pressing the same mark again, or the x, clears it', async () => {
+test('pressing the same mark again clears it (the old look has an x as well)', async () => {
   const a = await t.open({ as: 'demo-sq1', go: 'members' });
   await a.mark('p13', 'P').click(); await saved(a, 'p13', 'P');
   await a.mark('p13', 'P').click(); await saved(a, 'p13', 'U');
   await a.mark('p13', 'A').click(); await saved(a, 'p13', 'A');
-  await a.mark('p13', 'U').click(); await saved(a, 'p13', 'U');
+  await a.clear('p13'); await saved(a, 'p13', 'U');
   await a.ctx.close();
 });
 
@@ -36,7 +36,7 @@ test('All Present only fills people still unmarked, and Revoke All clears the gr
   assert.equal(m.p13.s, 'A', 'an Absent already given stays');
   assert.equal(Object.keys(m).length, 13);
   assert.equal(Object.values(m).filter(x => x.s === 'P').length, 12);
-  await a.act('revoke', '[data-g="sq1"]').click(); await a.press('yes'); await saved(a, 'p12', 'U');
+  await a.clearAll('sq1'); await saved(a, 'p12', 'U');
   m = (await a.db())['parades/' + SAT].marks;
   assert.ok(Object.values(m).every(x => x.s === 'U'));
   await a.ctx.close();
@@ -52,8 +52,8 @@ test('a squad leader sees and marks only their own squad, without a Leave button
 
 test('the Parade Commander marks officers and primers, not squads', async () => {
   const a = await t.open({ as: 'demo-pc', go: 'desk' });
-  const ids = await a.page.$$eval('#view .row[data-pid]', r => r.map(x => x.dataset.pid));
-  assert.equal(ids.length, 11);
+  const ids = []; for (const g of ['primers', 'officers', 'helper']) { if (NEW) await a.group(g); ids.push(...await shown(a)); }
+  assert.equal(new Set(ids).size, 11); if (NEW) { assert.equal(ids.length, 11); await a.group('officers'); }
   await a.mark('p1', 'P').click(); await saved(a, 'p1', 'P');
   assert.ok(!(await a.nav()).includes('members'));
   await a.ctx.close();
@@ -63,14 +63,15 @@ test('a Leave mark cannot be changed by a squad leader, one by one or with the b
   const a = await t.open({ go: 'members' });
   await a.mark('p13', 'E').click(); await saved(a, 'p13', 'E');
   await a.as('demo-sq1'); await a.go('members');
-  for (const s of ['P', 'L', 'H', 'A', 'U']) assert.equal(await a.mark('p13', s).isDisabled(), true, s + ' is locked');
+  const mks = await a.page.locator('#view .row[data-pid="p13"] .mk').all(); assert.equal(mks.length, 5); for (const b of mks) assert.equal(await b.isDisabled(), true, 'locked');
   await a.act('bulk', '[data-s="P"]').click(); await saved(a, 'p12', 'P'); assert.equal((await markOf(a, 'p13')).s, 'E');
-  await a.act('revoke').click(); await a.press('yes'); await saved(a, 'p12', 'U'); assert.equal((await markOf(a, 'p13')).s, 'E');
+  await a.clearAll('sq1'); await saved(a, 'p12', 'U'); assert.equal((await markOf(a, 'p13')).s, 'E');
   await a.ctx.close();
 });
 
 test('parade off: nobody can mark that date, and cancelling it opens it again', async () => {
   const a = await t.open({ go: 'command' });
+  if (NEW) await a.page.click('.td-off summary');
   await a.page.fill('#offReason', 'Public holiday'); await a.act('setOff').click();
   await until(async () => ((await a.db())['parades/' + SAT] || {}).status === 'off', 'parade off saved');
   await a.go('members');
@@ -102,17 +103,17 @@ const shown = a => a.page.$$eval('#view .row[data-pid]', r => r.map(x => x.datas
 const find = async (a, q) => { await a.page.fill('#mkQ', q); };
 test('the search finds anyone from either page, and marks only that person', async () => {
   const a = await t.open({ go: 'members' }), db = await a.db(), name = p => db['people/' + p].name;
-  await a.act('msq', '[data-v="sq4"]').click(); await find(a, name('p13').slice(0, 9).toLowerCase());   /* a Squad 1 name, with Squad 4 open */
-  assert.deepEqual(await shown(a), ['p13']); assert.match(await a.text('#view .mk-hit h2'), /Squad 1/);
+  await a.group('sq4'); await find(a, name('p13').slice(0, 9).toLowerCase());   /* a Squad 1 name, with Squad 4 open */
+  assert.deepEqual(await shown(a), ['p13']); assert.match(await a.text('#mkOut h2'), /Squad 1/);
   assert.equal(await a.page.locator('#view [data-act="bulk"],#view [data-act="revoke"]').count(), 0, 'nothing here marks a whole squad');
   await a.mark('p13', 'L').click(); await saved(a, 'p13', 'L'); await a.page.waitForSelector('#view .row[data-pid="p13"] .mk[data-s="L"][aria-pressed="true"]');
-  assert.deepEqual(Object.keys((await a.db())['parades/' + SAT].marks).filter(k => k !== 'p13'), []); assert.match(await a.text('#view .ph .sub'), /^1\/53 on parade/);
+  assert.deepEqual(Object.keys((await a.db())['parades/' + SAT].marks).filter(k => k !== 'p13'), []); if (NEW) assert.equal(await a.text('#view .td-ring b'), '1'); else assert.match(await a.text('#view .ph .sub'), /^1\/53 on parade/);
   assert.equal(await a.page.inputValue('#mkQ'), name('p13').slice(0, 9).toLowerCase(), 'the search stays');
   await a.page.click('#mkQ'); await a.page.keyboard.type(name('p1').split(' ').slice(-1)[0]);           /* typing replaces the last name; p1 is an officer */
   assert.ok((await shown(a)).includes('p1')); await a.mark('p1', 'P').click(); await saved(a, 'p1', 'P');
   await find(a, 'zzzz'); assert.match(await a.text('#mkOut'), /No names match “zzzz”/);
   await find(a, ''); assert.equal((await shown(a)).length, 14, 'back to the squad that was open');
-  await find(a, 'a'); await a.go('desk'); assert.equal(await a.page.inputValue('#mkQ'), ''); assert.equal((await shown(a)).length, 11);
+  await find(a, 'a'); await a.go('desk'); assert.equal(await a.page.inputValue('#mkQ'), ''); assert.equal((await shown(a)).length, NEW ? 6 : 11);
   await find(a, name('p13')); assert.deepEqual(await shown(a), ['p13']); assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 
@@ -145,7 +146,8 @@ test('the search is for logins that run parades: Owner and Admin, not squad lead
 
 test('Command counts Half-day as on parade in Formation too, the same as the total above it', async () => {
   const a = await t.open({ edit: (db, d) => { const m = {}; Object.keys(db).filter(k => k.startsWith('people/') && db[k].squad === 1 && db[k].active !== false).forEach((k, i) => { m[k.slice(7)] = { s: i < 3 ? 'H' : i < 5 ? 'L' : 'P' }; }); db['parades/' + d] = { status: 'open', marks: m }; }, editArg: SAT, go: 'command' });
-  assert.match((await a.text('#view .kpis > :nth-child(2)')).replace(/\s+/g, ' '), /13 ?\/64/); assert.match((await a.text('#view .bars li:nth-child(4)')).replace(/\s+/g, ' '), /Squad 1 ?13\/13/);
+  if (NEW) { assert.match((await a.text('#view .td-ring')).replace(/\s+/g, ' '), /13 ?of 64/); assert.match((await a.text('#view .td-g[data-g="sq1"]')).replace(/\s+/g, ' '), /Squad 1 ?13 ?\/13/); assert.equal(await a.text('#view .rg-s'), 'All marked, 13 here'); }
+  else { assert.match((await a.text('#view .kpis > :nth-child(2)')).replace(/\s+/g, ' '), /13 ?\/64/); assert.match((await a.text('#view .bars li:nth-child(4)')).replace(/\s+/g, ' '), /Squad 1 ?13\/13/); }
   assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 
@@ -156,10 +158,10 @@ test('a note: saved with the mark, kept when the mark changes, gone when it is c
   const a = await t.open({ as: 'demo-sq1', go: 'members' }), row = '#view .row[data-pid="p13"]', T = 'Came at 2.30, <b>bus</b> was "late"';
   assert.equal(await a.page.locator('[data-act="mkNote"]').count(), 0, 'no note without a mark');
   await a.mark('p13', 'L').click(); await saved(a, 'p13', 'L'); await write(a, 'p13', '  Came at 2.30,\n<b>bus</b>  was "late" '); await until(async () => await memo(a, 'p13') === T, 'note saved');
-  assert.equal(await a.text(row + ' .mk-note span'), T); assert.equal(await a.page.locator(row + ' .mk-note b').count(), 0, 'shown as plain text');
+  assert.equal(await a.text(row + (NEW ? ' .mk-note' : ' .mk-note span')), T); assert.equal(await a.page.locator(row + ' .mk-note b').count(), 0, 'shown as plain text');
   await a.mark('p13', 'H').click(); await saved(a, 'p13', 'H'); assert.equal(await memo(a, 'p13'), T, 'kept when the mark changes');
   await a.act('mkNote', '[data-p="p13"]').click(); assert.equal(await a.page.inputValue('#mknT'), T); await a.press('del'); await until(async () => await memo(a, 'p13') === undefined, 'removed'); assert.equal((await markOf(a, 'p13')).s, 'H');
-  await write(a, 'p13', 'Left early'); await a.mark('p13', 'U').click(); await saved(a, 'p13', 'U'); assert.equal(await memo(a, 'p13'), undefined, 'cleared with the mark');
+  await write(a, 'p13', 'Left early'); await a.clear('p13'); await saved(a, 'p13', 'U'); assert.equal(await memo(a, 'p13'), undefined, 'cleared with the mark');
   await a.mark('p13', 'P').click(); await saved(a, 'p13', 'P'); assert.equal(await a.page.locator(row + ' .mk-note').count(), 0);
   const ch = Object.values(await a.db()).filter(x => x && x.pid === 'p13' && x.date === SAT && x.from !== undefined).sort((x, y) => x.at < y.at ? -1 : 1);
   assert.deepEqual(ch.filter(x => x.note !== undefined).map(x => [x.from, x.to, x.note, x.by]).sort((x, y) => x[2] < y[2] ? -1 : 1), [['H', 'H', '', 'demo-sq1'], ['L', 'L', T, 'demo-sq1'], ['H', 'H', 'Left early', 'demo-sq1']].sort((x, y) => x[2] < y[2] ? -1 : 1));
@@ -186,9 +188,10 @@ test('only a login that may change the mark can write its note', async () => {
 
 test('a note that is open while the mark is cleared elsewhere is not saved', async () => {
   const a = await t.open({ go: 'members' }); await a.mark('p13', 'P').click(); await saved(a, 'p13', 'P'); await a.act('mkNote', '[data-p="p13"]').click(); await a.page.fill('#mknT', 'x');
-  await a.page.$eval('#view .row[data-pid="p13"] .mk[data-s="U"]', b => b.click()); await saved(a, 'p13', 'U'); await a.press('go'); assert.match(await a.text('.modal-wrap [data-err]'), /can’t be changed now/); assert.equal(await memo(a, 'p13'), undefined); await a.ctx.close();
+  await a.page.$eval('#view .row[data-pid="p13"] .mk[data-s="' + (NEW ? 'P' : 'U') + '"]', b => b.click()); await saved(a, 'p13', 'U'); await a.press('go'); assert.match(await a.text('.modal-wrap [data-err]'), /can’t be changed now/); assert.equal(await memo(a, 'p13'), undefined); await a.ctx.close();
 });
 test('a mark with no saved time shows who marked it, without a stray dot', async () => {
   const a = await t.open({ edit: (db, d) => { db['parades/' + d] = { status: 'open', marks: { p13: { s: 'P', byName: 'Owner' } } }; }, editArg: SAT, go: 'members' });
+  if (NEW) { await a.act('n2rec', '[data-p="p13"]').click(); assert.deepEqual(await a.page.$$eval('.rc .kv2:first-of-type li', l => l.map(e => e.textContent)), ['Marked byOwner']); return a.ctx.close(); }
   const x = (await a.page.locator('.row[data-pid="p13"] .who').textContent()).replace(/\s+/g, ' '); assert.match(x, /Owner · Add note/); assert.doesNotMatch(x, /· ·/); await a.ctx.close();
 });

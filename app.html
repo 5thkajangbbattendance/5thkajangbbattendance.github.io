@@ -2944,6 +2944,7 @@ function writeMarks(entries,extra){
     if(e.leave){rec.leave=e.leave;if(e.why)rec.why=String(e.why).slice(0,80);else if('why' in cur)rec.why=DEL;}   /* marked by a leave request (Undo and Back to New look for this) */
     else ['leave','why'].forEach(function(k){if(k in cur)rec[k]=DEL;});
     if(e.s==='U'&&'memo' in cur) rec.memo=DEL;   /* the note goes with the mark */
+    else if(e.memo&&e.s!=='U'&&memoOf(cur)!==e.memo){rec.memo=e.memo;ops.push({path:'changes/'+uid()+n+'n',data:{date:e.date,pid:e.pid,name:p.name,group:p.section?GROUP_LABEL[groupOf(p)]:'',from:e.s,to:e.s,note:e.memo,at:now,by:ME.uid,byName:ME.name}});}   /* and comes back with it (Undo) */
     if(e.lk) rec.lk=true; else if('lk' in cur) rec.lk=DEL;   /* Absent from a declined leave request: only logins that handle leave can change it */
     byDate[e.date].marks[e.pid]=rec;
     var hold=heldMark(e), was=isHeld(e.date,e.pid);
