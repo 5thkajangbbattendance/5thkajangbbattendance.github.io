@@ -133,9 +133,10 @@ test('the live screen counts like the Command page, and shows numbers only', asy
   assert.deepEqual(await tile(a, 'sq1'), { n: sq(1) - 2, left: 'All marked', ok: true }); assert.deepEqual(await tile(a, 'sq2'), { n: 1, left: sq(2) - 1 + ' to mark', ok: false });
   assert.deepEqual(await a.page.$$eval('.lsc-k li', l => l.map(x => x.textContent)), ['Present' + (sq(1) - 4 + 1), 'Late1', 'Half-day1', 'Leave1', 'Absent1', 'To mark' + (people.length - sq(1) - 1)]);
   const txt = (await a.text('.lsc')).toLowerCase(); for (const k of people) assert.ok(!txt.includes(db[k].name.toLowerCase()), db[k].name);
-  await a.page.click('[data-lsc="theme"]'); assert.ok(await a.page.locator('.lsc.lt').count());
+  const light = () => a.page.locator('.lsc.lt').count(), first = LOOK === 'old' ? 0 : 1;   /* the new look starts like the rest of Parade HQ (light here), the old one dark */
+  assert.equal(await light(), first); await a.page.click('[data-lsc="theme"]'); assert.equal(await light(), 1 - first);
   await a.page.keyboard.press('Escape'); assert.equal(await a.page.locator('.lsc').count(), 0); assert.equal(await a.page.evaluate(() => document.querySelectorAll('[inert]').length), 0);
-  await a.act('liveScr').click(); assert.ok(await a.page.locator('.lsc.lt').count(), 'light is remembered'); await a.page.click('[data-lsc="close"]'); assert.equal(await a.page.locator('.lsc').count(), 0);
+  await a.act('liveScr').click(); assert.equal(await light(), 1 - first, 'the choice is remembered'); await a.page.click('[data-lsc="close"]'); assert.equal(await a.page.locator('.lsc').count(), 0);
   assert.deepEqual(a.errors, []); await a.ctx.close();
 });
 
@@ -154,6 +155,47 @@ test('the live screen says when the internet is gone', async () => {
   await a.ctx.setOffline(true); await a.page.locator('.lsc-st', { hasText: 'No internet' }).waitFor(); await a.ctx.setOffline(false); await a.page.locator('.lsc-st', { hasText: 'Live' }).waitFor(); await a.ctx.close();
 });
 
+/* the new look: a tick and a bar for every person, in the colours of Home */
+test('in the new look the live screen shows one tick and one bar for each person', { skip: LOOK === 'old' }, async () => {
+  const a = await t.open({ edit: (db, d) => {
+    const marks = {}; Object.keys(db).filter(k => k.startsWith('people/') && db[k].section === 'members' && db[k].squad === 1).forEach((k, i) => { if (i < 7) marks[k.slice(7)] = { s: ['A', 'L', 'H', 'E'][i] || 'P' }; }); db['parades/' + d] = { status: 'open', marks };
+  }, editArg: SAT, go: 'command' }), p = a.page;
+  const home = await p.$$eval('.td-gl .td-g', l => l.map(x => x.dataset.g)), ring = () => p.$$eval('.td-ring line', l => l.map(x => x.getAttribute('class')));
+  const homeRing = await ring(); await a.act('liveScr').click(); await p.waitForSelector('.lsc-m');
+  for (const theme of ['light', 'dark']) {
+    const s = await p.evaluate(() => {
+      const c = (e, k) => getComputedStyle(e)[k], li = [...document.querySelectorAll('.lsc-g li')];
+      return { order: li.map(l => l.dataset.g), ring: [...document.querySelectorAll('.lsc-tn line')].map(l => l.getAttribute('class')), navy: c(document.querySelector('.lsc'), 'backgroundColor'),
+        lines: [...document.querySelectorAll('.lsc-tn line')].map(l => c(l, 'stroke')), of: li.map(l => +l.querySelector('.lsc-n span').textContent.slice(1)),
+        bars: li.map(l => [...l.querySelectorAll('.n2-strip i')].map(i => [i.className, c(i, 'backgroundColor')])), card: c(li[0], 'backgroundColor') };
+    });
+    assert.deepEqual(s.order, home, 'same order as Home'); assert.deepEqual(s.ring, homeRing, 'same ring as Home'); assert.deepEqual(s.bars.map(b => b.length), s.of, 'a bar for each person');
+    assert.deepEqual(s.bars[0].map(b => b[0]).filter(Boolean).sort(), ['s1-A', 's1-E', 's1-H', 's1-L', 's1-P', 's1-P', 's1-P']);
+    const col = {}; s.bars.flat().forEach(([k, v]) => { (col[k] = col[k] || new Set()).add(v); }); assert.equal(Object.keys(col).length, 6);
+    assert.equal(new Set(Object.values(col).map(x => { assert.equal(x.size, 1); return [...x][0]; }).concat(s.card)).size, 7, theme + ': every mark, and no mark, has its own colour and shows on the card');
+    assert.equal(new Set(s.lines.concat(s.navy)).size, 7, theme + ': the same in the ring');
+    await p.click('[data-lsc="theme"]');
+  }
+  assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('the live screen fits logins that see only some groups', { skip: LOOK === 'old' }, async () => {
+  const bad = [];
+  for (const see of [['officers', 'primers', 'helper'], ['sq2', 'sq3'], ['sq1', 'officers', 'primers'], ['officers', 'primers']]) {
+    const a = await t.open({ edit: (db, see) => { db['staff/eye'] = { username: 'eye', name: 'Oversight', duty: 'custom', active: true, roles: [], access: { read: ['command'], write: [], see, mark: [] } }; }, editArg: see, as: 'eye', go: 'command' });
+    await a.page.evaluate(() => { document.documentElement.requestFullscreen = null; });   /* a full-screen window cannot be resized here */
+    await a.act('liveScr').click(); await a.page.waitForSelector('.lsc-m');
+    for (const [w, h] of [[1366, 768], [1920, 1080], [844, 390], [390, 844]]) {
+      await a.page.setViewportSize({ width: w, height: h });
+      bad.push(...await a.page.evaluate(n => { const out = [], l = document.querySelector('.lsc'), li = [...l.querySelectorAll('.lsc-g li')], wide = innerWidth > innerHeight; if (li.length !== n) out.push(li.length + ' cards');
+        for (const e of li) { const b = e.getBoundingClientRect(); if (wide && b.bottom > innerHeight - 8) out.push(e.dataset.g + ' runs past the panel'); for (const k of e.children) { const q = k.getBoundingClientRect(); if (q.bottom > b.bottom || q.top < b.top || q.right > b.right) out.push(e.dataset.g + ' ' + k.className + ' sticks out'); } for (let i = 1; i < e.children.length; i++) if (e.children[i].getBoundingClientRect().top < e.children[i - 1].getBoundingClientRect().bottom - 1) out.push(e.dataset.g + ' overlaps'); }
+        return out; }, see.length).then(x => x.map(y => see.join() + ' ' + w + 'x' + h + ': ' + y)));
+    }
+    bad.push(...a.errors); await a.ctx.close();
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('the phone’s Back button closes the live screen', async () => {
   const a = await t.open({ phone: true }); await a.go('members'); await a.go('command'); await a.act('liveScr').click(); await a.page.waitForSelector('.lsc-m');
   await a.page.goBack(); await a.page.waitForSelector('.lsc', { state: 'detached' }); assert.equal(await a.hash(), '#members'); await a.ctx.close();
@@ -161,9 +203,10 @@ test('the phone’s Back button closes the live screen', async () => {
 
 test('both fit every screen', async () => {
   const bad = [];
-  for (const [w, h] of [[1920, 1080], [1366, 768], [1024, 768], [844, 390], [820, 1180], [390, 844], [320, 568]]) {
+  for (const [w, h] of [[1920, 1080], [1366, 768], [1024, 768], [844, 390], [820, 1180], [390, 844], [320, 568]].concat(LOOK === 'old' ? [] : [[667, 375]])) {
     const a = await t.open({ phone: w < 1000 ? { width: w, height: h } : undefined, go: 'person' }), p = a.page, at = w + 'x' + h + ': ';
     if (w >= 1000) await p.setViewportSize({ width: w, height: h });
+    if (w !== 667) {   /* the picture pop-up has little room on the smallest phone held sideways */
     await p.evaluate(() => { navigator.canShare = () => true; }); await a.act('yrCo').click(); await drawn(a);
     bad.push(...await p.evaluate(() => {
       const box = s => document.querySelector(s).getBoundingClientRect(), out = [], i = box('.yrv img'), c = box('.yrv-l'), f = box('.yrv-f'), H = innerHeight;
@@ -171,11 +214,16 @@ test('both fit every screen', async () => {
       const all = box('.yrv-b'); for (const e of document.querySelectorAll('.yrv-c select:not([hidden]),.yrv-c button')) { const q = e.getBoundingClientRect(); if (q.right > all.right + 1 || q.left < all.left || q.height > 60) out.push((e.textContent || e.title).slice(0, 14) + ' is out of place'); }
       const p = box('.yrv-p'); if (i.bottom > p.bottom + 1 || i.right > p.right + 1) out.push('picture sticks out'); return out;
     }).then(x => x.map(y => at + y)));
-    await p.keyboard.press('Escape'); await a.go('command'); await a.act('liveScr').click(); await p.waitForSelector('.lsc-m');
+    await p.keyboard.press('Escape'); }
+    await a.go('command'); await a.act('liveScr').click(); await p.waitForSelector('.lsc-m');
     bad.push(...await p.evaluate(() => {
       const l = document.querySelector('.lsc'), out = [], wide = innerWidth >= innerHeight;
       if (l.scrollWidth > l.clientWidth + 1) out.push('live screen scrolls sideways'); if (wide && l.scrollHeight > l.clientHeight + 1) out.push('live screen needs scrolling');
       for (const b of l.querySelectorAll('.lsc-g li,.lsc-t')) { const r = b.getBoundingClientRect(); for (const e of b.querySelectorAll('b,em,p,svg,.lsc-gs,.lsc-bar')) { const q = e.getBoundingClientRect(); if (q.right > r.right + 1 || q.bottom > r.bottom + 2) out.push((b.dataset.g || 'total') + ' ' + e.className + ' sticks out'); } }
+      const rg = l.querySelector('.lsc-tn svg');   /* new look: the words stay inside the ring, and the cards inside the panel */
+      if (rg) { const q = rg.getBoundingClientRect(), R = Math.min(q.width, q.height) / 2, x = q.left + q.width / 2, y = q.top + q.height / 2; if (R < 50) out.push('ring is only ' + Math.round(R * 2) + ' wide');
+        for (const e of l.querySelectorAll('.lsc-tn>:not(svg)')) { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(), h = e.matches('b') ? b.height * .36 : b.height / 2, m = b.top + b.height / 2; const far = Math.max(...[b.left, b.right].flatMap(X => [m - h, m + h].map(Y => Math.hypot(X - x, Y - y)))); if (far > R * .77) out.push('"' + e.textContent + '" touches the ring'); }
+        for (const e of l.querySelectorAll('.lsc-g li')) { const b = e.getBoundingClientRect(), kids = [...e.querySelectorAll('.lsc-gh b,.lsc-gs,.n2-strip,.lsc-n em')].map(k => k.getBoundingClientRect()), pad = parseFloat(getComputedStyle(e).paddingRight); if (kids.some(k => k.right > b.right - pad + 1)) out.push(e.dataset.g + ' goes into the edge of its card'); if (wide && b.bottom > innerHeight - 8) out.push(e.dataset.g + ' runs past the panel'); } }
       return out;
     }).then(x => x.map(y => at + y)));
     bad.push(...(await a.sticksOut()).concat(a.errors).map(x => at + x)); await a.ctx.close();

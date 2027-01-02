@@ -4094,17 +4094,19 @@ var LSC={el:null,d:'',was:{},hot:{},html:'',full:false,lock:null,tick:0,idle:0,m
 function liveOk(){return canSee('command')&&scopeGroups().length>1;}
 function lscPaint(){
   if(!LSC.el) return; if(!ME||!liveOk()) return lscClose();
-  var d=LSC.d, s=paradeState(d), gs=scopeGroups().filter(function(g){return inGroup(g).length;}), all=seen(), c=countsOn(d,all), on=onP(c), KS=['P','L','H','E','A'];
+  var d=LSC.d, s=paradeState(d), gs=scopeGroups().filter(function(g){return inGroup(g).length;}), all=seen(), c=countsOn(d,all), on=onP(c), KS=['P','L','H','E','A'], nw=n2On();   /* nw: the new look, with a ring and bars that count people one by one */
+  if(nw){N2C={};gs.sort(function(a,b){return N2G.indexOf(a)-N2G.indexOf(b);});}   /* count the roll afresh, in the order of Home */
   var bar=function(x){return '<div class="lsc-bar" aria-hidden="true">'+KS.concat('U').filter(function(k){return x[k];}).map(function(k){return '<span class="s-'+k+'" style="flex:'+x[k]+' 1 0"></span>';}).join('')+'</div>';};
   var tile=function(g){var m=inGroup(g),x=countsOn(d,m),sig=JSON.stringify(x);if(LSC.was[g]&&LSC.was[g]!==sig)LSC.hot[g]=Date.now();LSC.was[g]=sig;
-    return '<li class="'+(x.U?'':'ok')+'" data-g="'+g+'"><div class="lsc-gh"><b>'+GROUP_LABEL[g]+'</b><span class="lsc-gs">'+(x.U?x.U+' to mark':ICON.check+'<span>All marked</span>')+'</span></div><div class="lsc-n"><b>'+onP(x)+'</b><span>/ '+m.length+'</span><em>'+Math.round(pct(onP(x),m.length))+'%</em></div>'+bar(x)+'</li>';};
+    return '<li class="'+(x.U?'':'ok')+'" data-g="'+g+'"><div class="lsc-gh"><b>'+GROUP_LABEL[g]+'</b><span class="lsc-gs">'+(x.U?x.U+' to mark':ICON.check+'<span>All marked</span>')+'</span></div><div class="lsc-n"><b>'+onP(x)+'</b><span>'+(nw?'/':'/ ')+m.length+'</span><em>'+Math.round(pct(onP(x),m.length))+'%</em></div>'+(nw?n2Strip(m,d):bar(x))+'</li>';};
   var sq=gs.filter(function(g){return g.indexOf('sq')===0;}), st=gs.filter(function(g){return g.indexOf('sq')<0;});
   var soon=s.shut&&isSat(d)&&d===today(), lab=netState()==='off'?'No internet':s.st==='off'?'No parade':soon?'Opens '+OPEN_LABEL:s.label, cls=netState()==='off'?'off':s.st==='off'||s.st==='dismissed'||s.shut?'':'on';
   $('.lsc-st',LSC.el).className='lsc-st '+cls; $('.lsc-st span',LSC.el).textContent=lab; $('.lsc-dt',LSC.el).textContent=fmtLong(d);
+  LSC.el.classList.toggle('none',s.st==='off');
   var html=s.st==='off'?'<div class="lsc-no"><b>No parade</b><p>'+esc((ST.parades[d]||{}).reason||'')+'</p></div>':
-    '<div class="lsc-m"><section class="lsc-t"><div><b class="lsc-on'+(all.length>99?' w':'')+'">'+on+'</b><p>of '+all.length+' on parade</p><em>'+fmtPct(pct(on,all.length))+'</em></div><div>'+bar(c)+
+    '<div class="lsc-m"><section class="lsc-t"><div class="lsc-tn">'+(nw?n2Ring(gs,d):'')+'<b class="lsc-on'+(all.length>99?' w':'')+'">'+on+'</b><p>of '+all.length+'<span> on parade</span></p><em>'+fmtPct(pct(on,all.length))+'</em></div><div>'+(nw?'':bar(c))+
       '<ul class="lsc-k">'+KS.concat('U').map(function(k){return '<li class="s-'+k+'"><i aria-hidden="true"></i>'+(k==='U'?'To mark':MSHORT[k])+'<b>'+c[k]+'</b></li>';}).join('')+'</ul></div></section>'+
-    '<div class="lsc-g">'+(sq.length?'<ul class="sq" style="--k:'+Math.min(2,sq.length)+'">'+sq.map(tile).join('')+'</ul>':'')+(st.length?'<ul class="'+(sq.length?'st':'sq')+'" style="--k:'+(sq.length?st.length:1)+'">'+st.map(tile).join('')+'</ul>':'')+'</div></div>';
+    '<div class="lsc-g">'+(sq.length?'<ul class="sq'+(sq.length<3?' r1':'')+'" style="--k:'+Math.min(2,sq.length)+'">'+sq.map(tile).join('')+'</ul>':'')+(st.length?'<ul class="'+(sq.length?'st':'sq'+(st.length>2?' r3':''))+'" style="--k:'+(sq.length?st.length:1)+'">'+st.map(tile).join('')+'</ul>':'')+'</div></div>';
   if(html===LSC.html) return; LSC.html=html; $('.lsc-b',LSC.el).innerHTML=html;
   /* a group whose numbers just changed lights up for a moment, and keeps going if something else redraws the screen meanwhile */
   $$('.lsc-g li',LSC.el).forEach(function(l){var ago=Date.now()-(LSC.hot[l.dataset.g]||0);if(ago<1600){l.style.animationDelay=-ago+'ms';l.classList.add('hit');}});
@@ -4114,7 +4116,8 @@ function lscTick(){
   if(LSC.auto&&n.date!==LSC.d){LSC.d=n.date;LSC.was={};LSC.hot={};}   /* left on overnight: move to the new day */
   lscPaint();
 }
-function lscTheme(){var lt=ls('bb-live-theme')==='light',b=$('[data-lsc=theme]',LSC.el);LSC.el.classList.toggle('lt',lt);b.innerHTML=ICON[lt?'moon':'sun'];b.setAttribute('aria-label',lt?'Dark screen':'Light screen');}
+function lscLt(){var v=ls('bb-live-theme');return v?v==='light':n2On()&&!isDark();}   /* until someone picks: dark in the old look, like the rest of Parade HQ in the new one */
+function lscTheme(){var lt=lscLt(),b=$('[data-lsc=theme]',LSC.el);LSC.el.classList.toggle('lt',lt);b.innerHTML=ICON[lt?'moon':'sun'];b.setAttribute('aria-label',lt?'Dark screen':'Light screen');}
 function lscWake(){if(!LSC.el||document.visibilityState!=='visible'||!navigator.wakeLock)return;navigator.wakeLock.request('screen').then(function(l){if(LSC.el)LSC.lock=l;else l.release();},function(){});}   /* keep the screen from sleeping */
 function lscMove(){if(!LSC.el)return;LSC.el.classList.remove('idle');clearTimeout(LSC.idle);LSC.idle=setTimeout(function(){if(LSC.el&&matchMedia('(pointer:fine)').matches&&!$(':focus-visible',LSC.el.querySelector('.lsc-bt')))LSC.el.classList.add('idle');},4000);}
 function lscKey(e){if(e.key==='Escape'&&LSC.el&&!$('.modal-wrap')){e.preventDefault();lscClose();}}
@@ -4127,7 +4130,7 @@ function lscOpen(){
   LSC={el:el,d:D,auto:D===today(),was:{},hot:{},html:'',full:false,lock:null,idle:0,min:'',back:document.activeElement,hid:[]};
   $$('body > *').forEach(function(x){if(!x.inert&&!/^(SCRIPT|STYLE)$/.test(x.tagName)){x.inert=true;LSC.hid.push(x);}});
   document.body.appendChild(el); document.documentElement.classList.add('lsc-on-page');
-  el.addEventListener('click',function(e){var b=e.target.closest('[data-lsc]');if(!b)return;if(b.dataset.lsc==='close')return lscClose();ls('bb-live-theme',ls('bb-live-theme')==='light'?null:'light');lscTheme();b.blur();});
+  el.addEventListener('click',function(e){var b=e.target.closest('[data-lsc]');if(!b)return;if(b.dataset.lsc==='close')return lscClose();ls('bb-live-theme',LSC.el.classList.contains('lt')?'dark':'light');lscTheme();b.blur();});
   el.addEventListener('pointermove',lscMove); document.addEventListener('keydown',lscKey); document.addEventListener('visibilitychange',lscWake); document.addEventListener('fullscreenchange',lscFull); window.addEventListener('hashchange',lscAway);
   lscTheme(); lscTick(); LSC.tick=setInterval(lscTick,1000); el.focus({preventScroll:true}); lscWake(); lscMove();
   var r=document.documentElement; if(r.requestFullscreen&&matchMedia('(min-width:900px)').matches){try{var q=r.requestFullscreen();if(q&&q.catch)q.catch(function(){});}catch(e){}}

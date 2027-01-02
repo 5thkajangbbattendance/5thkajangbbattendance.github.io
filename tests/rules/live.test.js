@@ -32,7 +32,13 @@ test('a wrong password is refused', async () => { const a = await signIn('squad1
 test('the live screen follows the squad leader’s marks as they are saved', async () => {
   const p = own.page, on = n => until(async () => await p.innerText('.lsc-on') === String(n), n + ' on parade'); await p.keyboard.press('Escape'); await own.go('command'); await own.act('liveScr').click(); await on(1);
   await sq.mark('sr1', 'A').click(); await on(0); await p.waitForSelector('.lsc-g [data-g="sq1"].hit'); await sq.mark('sr1', 'P').click(); await on(1);
-  assert.equal(await p.innerText('.lsc-g [data-g="sq1"] .lsc-gs'), '1 to mark'); assert.equal(await sq.page.locator('[data-act="liveScr"]').count(), 0); await p.keyboard.press('Escape'); await p.waitForSelector('.lsc', { state: 'detached' });
+  assert.equal(await p.innerText('.lsc-g [data-g="sq1"] .lsc-gs'), '1 to mark'); assert.equal(await sq.page.locator('[data-act="liveScr"]').count(), 0);
+  /* someone joins the squad while the screen is open: the ring and the bar count them straight away */
+  const all = async () => [+(await p.innerText('.lsc-t p')).match(/\d+/)[0], await p.locator('.lsc-tn line').count(), await p.locator('.lsc-g [data-g="sq1"] .n2-strip i').count()].join(), n = +(await all()).split(',')[0];
+  await r.put({ 'people/joins': { name: 'Joins Today', section: 'members', squad: 1, active: true } }); await until(async () => await all() === [n + 1, n + 1, 3].join(), 'the ring and the bar follow'); await r.env.withSecurityRulesDisabled(c => c.firestore().doc('people/joins').delete()); await until(async () => await all() === [n, n, 2].join(), 'and back');
+  /* the look is changed from another device while the screen is open */
+  const org = await r.read('config/org'); await r.put({ 'config/org': Object.assign({}, org, { look: 'old' }) }); await p.waitForSelector('.lsc-t .lsc-bar'); assert.equal(await p.locator('.lsc-tn line').count(), 0); await r.put({ 'config/org': org }); await p.waitForSelector('.lsc-tn line'); assert.equal(await p.locator('.lsc-bar').count(), 0);
+  await p.keyboard.press('Escape'); await p.waitForSelector('.lsc', { state: 'detached' });
 });
 test('Undo for a squad leader: a cleared note comes back in the same save, and a mark someone else has changed since stays', async () => {
   const s = sq.page, undo = s.locator('#view [data-act="n2undo"]:visible').first(), is = (x, memo) => until(async () => { const m = await mark('jr1'); return m.s === x && (m.memo || '') === (memo || ''); }, x + ' ' + (memo || ''));

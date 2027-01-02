@@ -41,6 +41,7 @@ function n2Set(look){
   if(!on){['n2-today','n2-reg','n2-solo','pg-forms'].forEach(function(c){document.body.classList.remove(c);});['#n2Band','#n2Mf','#n2Mn'].forEach(function(q){dropEl($(q));});$('#sideNav').innerHTML='';}
   N2S.rec=''; applyAppearance();
   if(ready&&ME&&!document.body.classList.contains('login-mode')){buildNav();route();}
+  if(LSC.el){lscTheme();lscPaint();}
 }
 /* Settings: two little pictures, Owner only. */
 function n2PickHTML(){
@@ -196,13 +197,13 @@ function n2State(){
   return ['',D===t&&!pd.keepOpen?'Open until '+AUTO_CUT_LABEL:'Open'];
 }
 /* one tick is one person, with a small space between the groups */
-function n2Ring(gs){
+function n2Ring(gs,d){
   var n=0,k=0,out='',ms=gs.map(n2In); ms.forEach(function(m){n+=m.length;}); if(!n) return '';
   var gap=gs.length>1?.9:0, tot=n+gs.length*gap, w=Math.min(6,270/tot*.58);
-  ms.forEach(function(m){m.forEach(function(p){var a=(k+.5)/tot*2*Math.PI-Math.PI/2,c=Math.cos(a),s=Math.sin(a),v=markOf(D,p.id);out+='<line class="'+(v==='U'?'':'s1-'+v)+'" x1="'+(50+38.5*c).toFixed(2)+'" y1="'+(50+38.5*s).toFixed(2)+'" x2="'+(50+46*c).toFixed(2)+'" y2="'+(50+46*s).toFixed(2)+'"/>';k++;});k+=gap;});
+  ms.forEach(function(m){m.forEach(function(p){var a=(k+.5)/tot*2*Math.PI-Math.PI/2,c=Math.cos(a),s=Math.sin(a),v=markOf(d||D,p.id);out+='<line class="'+(v==='U'?'':'s1-'+v)+'" x1="'+(50+38.5*c).toFixed(2)+'" y1="'+(50+38.5*s).toFixed(2)+'" x2="'+(50+46*c).toFixed(2)+'" y2="'+(50+46*s).toFixed(2)+'"/>';k++;});k+=gap;});
   return '<svg viewBox="0 0 100 100" stroke-width="'+w.toFixed(2)+'" aria-hidden="true">'+out+'</svg>';
 }
-function n2Strip(mem){return '<span class="n2-strip" aria-hidden="true">'+mem.map(function(p){var v=markOf(D,p.id);return '<i'+(v==='U'?'':' class="s1-'+v+'"')+'></i>';}).join('')+'</span>';}
+function n2Strip(mem,d){return '<span class="n2-strip" aria-hidden="true">'+mem.map(function(p){var v=markOf(d||D,p.id);return '<i'+(v==='U'?'':' class="s1-'+v+'"')+'></i>';}).join('')+'</span>';}
 function n2Card(g,cur,few){
   var m=n2In(g), c=countsOn(D,m), n=m.length-c.U, done=m.length&&!c.U, ok=pageSees(g), lab=GROUP_LABEL[g]+': '+n+' of '+m.length+' marked';
   var html='<span class="t"><b>'+GROUP_LABEL[g]+'</b>'+(done?'<span class="ok">'+ICON.check+'</span>':'')+'</span><span class="n">'+n+'<small>/'+m.length+'</small></span>'+n2Strip(m);
