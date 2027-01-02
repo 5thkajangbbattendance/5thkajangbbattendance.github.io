@@ -5,7 +5,7 @@
    own copy of the data on the phone (see Fire.init in app.html).
    build.js fills in the version and the list of files, and writes attendance/sw.js. */
 'use strict';
-const CACHE = 'parade-hq-025438535d';
+const CACHE = 'parade-hq-cb10231b37';
 const PRECACHE = [
   "./",
   "../bb-crest.png",
@@ -16,7 +16,7 @@ const PRECACHE = [
   "https://cdn.jsdelivr.net/npm/firebase@10.12.5/firebase-app-compat.js",
   "https://cdn.jsdelivr.net/npm/firebase@10.12.5/firebase-auth-compat.js",
   "https://cdn.jsdelivr.net/npm/firebase@10.12.5/firebase-firestore-compat.js",
-  "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Lexend:wght@500;600;700&display=swap"
+  "https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Lexend:wght@500;600;700&family=Figtree:wght@400..800&display=swap"
 ];
 const SCOPE = self.registration.scope;                       // https://…/attendance/
 const PAGE_WAIT_MS = 4000;                                   // weak signal: after this, open the copy on the phone

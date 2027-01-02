@@ -1,7 +1,7 @@
 <title>5th Kajang Parade HQ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Lexend:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Lexend:wght@500;600;700&family=Figtree:wght@400..800&display=swap">
 <style>
 /* fixed stacking scale (baseline-ui): raised, lift, sticky, nav, header, float, strip, modal, toast */
 :root{--z-raised:1;--z-lift:2;--z-sticky:10;--z-nav:20;--z-header:30;--z-float:40;--z-strip:50;--z-modal:60;--z-toast:70}
@@ -2076,6 +2076,13 @@ html.lsc-on-page,html.lsc-on-page body{overflow:hidden}
 @media (max-width:350px) and (max-aspect-ratio:1/1){.lsc-g .sq{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.lsc *,.lsc li.hit{animation:none!important;transition:none!important}}
 </style>
+<!-- New look (hq-look.css, hq-look.js): on unless the Owner chose the old look in Settings. Decided here, before anything is drawn. -->
+<style id="n2css">
+/* HQ-LOOK-CSS */
+</style>
+<script>(function(){var r=document.documentElement,o,t;try{o=localStorage.getItem('bb-look');t=localStorage.getItem('bb-theme');}catch(e){}
+var on=o!=='old';r.classList.toggle('n2',on);document.getElementById('n2css').media=on?'all':'not all';
+r.classList.toggle('dk',(t||r.getAttribute('data-theme'))==='dark'||(t!=='light'&&r.getAttribute('data-theme')!=='light'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches));})();</script>
 
 <a class="skip" href="#view">Skip to content</a>
 <div class="app">
@@ -2309,6 +2316,7 @@ var PAGES=[
   {id:'set',label:'Set Marks',short:'Set',who:['owner','admin']},
   {id:'leave',label:'Leave requests',short:'Leave',who:['owner','admin']},
   {id:'duty',label:'Duty roster',short:'Duty',who:['owner','admin','commander','leader']},
+  {id:'sheet',label:'Year sheet',short:'Year',who:[]},   /* new look only */
   {id:'report',label:'Report',short:'Report',who:['owner','admin']},
   {id:'person',label:'Member profiles',short:'Profiles',who:['owner','admin','commander','leader']},
   {id:'mlogins',label:'Member logins',short:'Logins',who:['owner','admin']},
@@ -2394,6 +2402,7 @@ function applyAppearance(){
   if(cv) root.setAttribute('data-accent','custom');
   else if(a==='navy'||!ACCENTS.some(function(x){return x[0]===a;})) root.removeAttribute('data-accent'); else root.setAttribute('data-accent',a);
   var tb=document.getElementById('themeBtn'); if(tb){tb.innerHTML=ICON[t==='light'?'sun':t==='dark'?'moon':'monitor'];tb.setAttribute('aria-label','Theme: '+THEME_LABEL[t]+'. Tap to change.');tb.title='Theme: '+THEME_LABEL[t];}
+  n2Paint();
 }
 applyAppearance();
 
@@ -2751,6 +2760,7 @@ var PAGE_OK={
   set:function(){return canEdit('run');},
   leave:function(){return can('leave');},
   duty:function(){return can('duty');},
+  sheet:function(){return n2On()&&n2SheetGs().length>0;},
   report:function(){return can('reports');},
   person:function(){return can('person');},
   mlogins:function(){return canEdit('mlogin');},
@@ -2821,7 +2831,7 @@ function keepBack(was){
   });
 }
 function startSubs(){
-  unsubs.push(Store.subDoc('config/org',function(v){ST.org=v||{};paintOrg();hqGate();onData('org');}));
+  unsubs.push(Store.subDoc('config/org',function(v){ST.org=v||{};paintOrg();n2Set(ST.org.look);hqGate();onData('org');}));
   var anyG=seesAny(), ppl=anyG||can('roster')||can('cs')||can('promo')||can('person')||canEdit('leave'), colls=ppl?['people','services','csgroups','cshours']:[];
   if(anyG||can('person')||canEdit('leave')) colls.splice(1,0,'parades'); else {ST.parades={};got.parades=true;}
   if(!ppl){ST.people={};got.people=true;}
@@ -3190,7 +3200,7 @@ function openModal(o){
     var form=$('form',wrap); if(form) form.addEventListener('submit',function(e){e.preventDefault();var p=$('.modal-f .btn.primary',wrap);if(p)p.click();});
     if(o.onOpen) o.onOpen(wrap);
     if(!o.keepActions) lockView($('.modal-b',wrap)||wrap,true);
-    setTimeout(function(){if(o.alert){var c=$('.modal-f [data-m=no]',wrap);if(c){c.focus();return;}}if(window.matchMedia&&!matchMedia('(pointer:fine)').matches){var md=$('.modal',wrap);md.setAttribute('tabindex','-1');md.focus({preventScroll:true});return;}var f=$('.modal-b input:not([type=hidden]):not([type=checkbox]):not([type=file]),.modal-b select,.modal-b textarea,.modal-f .btn.primary',wrap);if(f)f.focus();},40);
+    setTimeout(function(){if(o.selfFocus)return;if(o.alert){var c=$('.modal-f [data-m=no]',wrap);if(c){c.focus();return;}}if(window.matchMedia&&!matchMedia('(pointer:fine)').matches){var md=$('.modal',wrap);md.setAttribute('tabindex','-1');md.focus({preventScroll:true});return;}var f=$('.modal-b input:not([type=hidden]):not([type=checkbox]):not([type=file]),.modal-b select,.modal-b textarea,.modal-f .btn.primary',wrap);if(f)f.focus();},40);
   });
 }
 /* ---------- Date picker ----------
@@ -3379,6 +3389,7 @@ function noticeOrders(m){
   seenOrd=fresh;
 }
 function paintBadges(){
+  if(n2On()) return n2Badges();
   var counts={leave:can('leave')?lvNewIds().length:0,enquiries:can('enquiries')?newEnquiries().length:0,orders:can('orders')?newOrders().length:0,forms:can('notices')?newResponses().length:0}, hidden=0;
   Object.keys(counts).forEach(function(pg){var n=counts[pg];if(BNAV.indexOf(pg)<0)hidden+=n;
     $$('#sideNav a[data-page="'+pg+'"],#bnav [data-page="'+pg+'"]').forEach(function(a){var b=a.querySelector('.nbadge');if(!n){if(b)b.remove();return;}if(!b){b=document.createElement('span');b.className='nbadge';a.appendChild(b);}b.textContent=n;b.setAttribute('aria-label',n+' new');});});
@@ -3396,6 +3407,7 @@ function buildNav(){
   $('#sideUser').innerHTML=avatar(ME.name)+'<div class="grow"><b>'+esc(ME.name)+'</b><span>'+esc(dutyLine())+'</span></div>'+(MODE==='firebase'?'<button class="ibtn sm" type="button" data-act="signOut" aria-label="Sign out">'+ICON.out+'</button>':'<button class="ibtn sm" type="button" data-act="settings" aria-label="Settings">'+ICON.more+'</button>');
   var gs=$('.gsearch'); if(gs) gs.hidden=!canSee('person');
   $('#topAvatar').textContent=initials(ME.name); $('#mAvatar').textContent=initials(ME.name);
+  if(n2On()) n2Nav();
 }
 /* Top bar on computers: the menu group, then the page (a link back to it when a record inside it is open). */
 function paintCrumbs(h){var c=$('#crumbs');if(!c)return;if(h==='none'){c.innerHTML='';return;}
@@ -3413,6 +3425,7 @@ function route(){
   $$('#sideNav a,#bnav [data-page]').forEach(function(a){var on=a.dataset.page===h||(a.dataset.page==='__more'&&BNAV.indexOf(h)<0);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   $('#mTitle').textContent=h==='none'?'Parade HQ':pageOf(h).label;
   paintCrumbs(h);
+  if(n2On()) n2Route(h);
   paintBadges();
   render(); window.scrollTo(0,0);
 }
@@ -3432,10 +3445,10 @@ function invFrameSize(){var f=$('#invFrame');if(!f)return;var bn=$('#bnav'),bh=b
   f.style.height=Math.max(420,Math.floor(window.innerHeight-f.getBoundingClientRect().top-bh-12))+'px';}
 window.addEventListener('resize',function(){if(currentPage==='inventory')invFrameSize();});
 new MutationObserver(function(){document.querySelectorAll('#view input:not([autocomplete]),#view textarea:not([autocomplete]),.modal-wrap input:not([autocomplete]),.modal-wrap textarea:not([autocomplete])').forEach(function(e){if(/^(checkbox|radio|file|date|hidden|range|color)$/.test(e.type))return;e.setAttribute('autocomplete','off');if(e.type==='email')e.setAttribute('spellcheck','false');});}).observe(document.body,{childList:true,subtree:true});
-function render(){pendingRender=false;if(!ME||!ready)return;hqGate();var was=KEPT.filter(function(f){return view.contains(f);}),at=keepOf(document.activeElement)&&document.activeElement;(VIEWS[currentPage]||VIEWS.none)();keepBack(was);if(at&&view.contains(at))at.focus({preventScroll:true});bkStrip();wsStrip();lockView(view);ppRefocus();}
+function render(){pendingRender=false;if(!ME||!ready)return;hqGate();var was=KEPT.filter(function(f){return view.contains(f);}),at=keepOf(document.activeElement)&&document.activeElement,k2=n2On()?n2Key(document.activeElement):'';((n2On()&&N2V[currentPage])||VIEWS[currentPage]||VIEWS.none)();keepBack(was);if(at&&view.contains(at))at.focus({preventScroll:true});bkStrip();wsStrip();lockView(view);if(n2On()){n2After();n2Focus(k2);}ppRefocus();}
 /* The Owner sees a backup reminder on every page while the last backup is over 30 days old (or there is none). */
 function bkStrip(){
-  if(!isOwner()||currentPage==='command'||$('.bk-strip',view)) return;
+  if(!isOwner()||currentPage==='command'||n2IsToday()||$('.bk-strip',view)) return;
   try{if(sessionStorage.getItem('bkLater')===today())return;}catch(e){}
   var d=bkAge(); if(d!=null&&d<BK_EVERY) return;
   var h=$('.ph',view); if(!h) return;
@@ -3584,6 +3597,7 @@ ACT.netInfo=function(){netInfo();};
 ACT.install=function(){installNow();};
 ACT.installLater=function(){installLater();};
 ACT.more=function(){
+  if(n2On()) return n2More();
   var allowed=PAGES.filter(function(p){return canSee(p.id);});
   openModal({title:'All sections',html:'<a class="btn site-back" href="'+esc(ROOT||'../')+'">'+ICON.left+'Back to the website</a><div class="menu-list">'+allowed.map(function(p){return '<button type="button" data-m="'+p.id+'"'+(p.id===currentPage?' aria-current="page"':'')+'>'+ICON[p.id]+esc(p.label)+'</button>';}).join('')+'</div>',actions:[{label:'Settings',value:'__settings'},{label:'Close',value:'close'}]})
     .then(function(v){if(v==='__settings')openSettings();else if(v&&v!=='close')location.hash='#'+v;});
@@ -4188,7 +4202,7 @@ VIEWS.desk=VIEWS.members=function(){
   view.innerHTML=head(m.title,m.sub,datebar())+(mkFind()?'<div class="searchbox mk-find">'+ICON.search+'<input class="input" type="search" id="mkQ" data-input="mkQ" placeholder="Search a name…" aria-label="Search a name to mark" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" value="'+esc(MKQ)+'"></div>':'')+'<div class="mk-out'+(mkFind()&&MKQ.trim()?' on':'')+'" id="mkOut">'+m.body+'</div>';
 };
 /* While the search box is in use, only what is around it is redrawn, so the cursor (and the phone's keyboard) stays. */
-function mkPaint(){var o=$('#mkOut',view);if(!o)return render();var m=mkPage(),t=$('.ph .sub',view);o.innerHTML=m.body;o.classList.toggle('on',!!MKQ.trim());if(t)t.textContent=m.sub;}
+function mkPaint(){if(n2On())return n2MkPaint();var o=$('#mkOut',view);if(!o)return render();var m=mkPage(),t=$('.ph .sub',view);o.innerHTML=m.body;o.classList.toggle('on',!!MKQ.trim());if(t)t.textContent=m.sub;}
 ON.mkQ=function(t){MKQ=t.value;mkPaint();mkTop(t);};
 /* On a phone the keyboard covers the lower half: once typing starts, the box moves up under the top bar so the names show above the keyboard. */
 function mkTop(t){if(!MKQ.trim()||innerWidth>=1000)return;var bar=$('.mtop'),y=t.getBoundingClientRect().top-(bar?bar.getBoundingClientRect().bottom:0)-10;if(Math.abs(y)>4)window.scrollBy(0,y);}
@@ -4199,6 +4213,7 @@ ACT.mark=function(b){
   var pid=b.dataset.p, s=b.dataset.s, cur=markOf(D,pid), ns=(s===cur&&s!=='U')?'U':s;
   if(!canLeave()&&heldMark(markRec(D,pid))&&cur==='A'){toast('Leave was declined. Ask an officer who handles leave.');return;}
   if(!canLeave()&&(ns==='E'||cur==='E')){toast('Leave is given through Leave requests. Ask an officer who handles leave.');return;}
+  n2Did([{date:D,pid:pid,s:ns}]);
   writeMarks([{date:D,pid:pid,s:ns}]).catch(function(e){toast(e.message);});
 };
 ACT.mkNote=function(b){
@@ -4220,12 +4235,14 @@ ACT.mkNote=function(b){
 ACT.bulk=function(b){
   var s=b.dataset.s, list=inGroup(b.dataset.g).filter(function(p){return canMark(p,D)&&markOf(D,p.id)==='U';});
   if(!list.length){toast('Everyone in '+GROUP_LABEL[b.dataset.g]+' is already marked.');return;}
+  n2Did(list.map(function(p){return {date:D,pid:p.id,s:s};}));
   writeMarks(list.map(function(p){return {date:D,pid:p.id,s:s};})).then(function(n){toast('Marked '+n+' as '+STATUS[s]);},function(e){toast(e.message);});
 };
 ACT.revoke=function(b){
   var g=b.dataset.g, lv=canLeave(), list=inGroup(g).filter(function(p){var m=markOf(D,p.id);return canMark(p,D)&&m!=='U'&&(lv||!heldMark(markRec(D,p.id)));});
   if(!list.length){toast('No marks to revoke in '+GROUP_LABEL[g]+'.');return;}
   confirmBox('Revoke all marks?','<p>This clears <b>'+list.length+'</b> marks in '+GROUP_LABEL[g]+' on '+fmtDate(D)+'. Everyone goes back to Unmarked. The Changes page keeps a record.</p>','Revoke all','danger').then(function(ok){
+    if(ok) n2Did(list.map(function(p){return {date:D,pid:p.id,s:'U'};}));
     if(ok) writeMarks(list.map(function(p){return {date:D,pid:p.id,s:'U'};})).then(function(n){toast('Cleared '+n+' marks');},function(e){toast(e.message);});
   });
 };
@@ -8888,7 +8905,7 @@ ACT.bkRun=function(){
    Logins, roles and the two logs are left out on purpose: putting an old login back would give someone their access back. */
 var BR_SKIP={changes:1,staff:1,roles:1,logins:1,activity:1,inventoryMeta:1};
 var BR_CFG=[['badges','Badge list'],['org','Organisation details'],['site','Site details'],['uniform','Uniform ordering'],['leave','Leave form settings'],['drive','Photo storage'],['payproof','Payment proof link']];
-var BR_NOISE={updatedAt:1,updatedBy:1}, BR_NOISE_IN={'config/org':{lastBackupAt:1,lastBackupBy:1,lastBackupFolder:1,hqClosed:1},inventoryItems:{by:1,byUid:1}};
+var BR_NOISE={updatedAt:1,updatedBy:1}, BR_NOISE_IN={'config/org':{lastBackupAt:1,lastBackupBy:1,lastBackupFolder:1,hqClosed:1,look:1},inventoryItems:{by:1,byUid:1}};
 function brObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
 function brKey(v){return Array.isArray(v)?'['+v.map(brKey).join(',')+']':brObj(v)?'{'+Object.keys(v).filter(function(k){return v[k]!==undefined;}).sort().map(function(k){return JSON.stringify(k)+':'+brKey(v[k]);}).join(',')+'}':JSON.stringify(v===undefined?null:v);}
 function brParse(text){
@@ -8942,7 +8959,7 @@ function brOps(pt,rows,cur){
   var ops=rows.map(function(r){
     var d=clone(r.data);
     if(pt.key==='inventoryItems'){d.by=ME.name;d.byUid=ME.uid;if(r.now) d.createdAt=r.now.createdAt;}
-    if(r.path==='config/org') Object.keys(BR_NOISE_IN['config/org']).forEach(function(k){if(!r.now&&k!=='hqClosed')return;delete d[k];if(r.now&&r.now[k]!==undefined)d[k]=r.now[k];});
+    if(r.path==='config/org') Object.keys(BR_NOISE_IN['config/org']).forEach(function(k){if(!r.now&&k!=='hqClosed'&&k!=='look')return;delete d[k];if(r.now&&r.now[k]!==undefined)d[k]=r.now[k];});
     if(MODE!=='firebase') d=(function un(v){if(Array.isArray(v))return v.map(un);if(!brObj(v))return v;if(typeof v.__time==='string')return v.__time;var o={};Object.keys(v).forEach(function(k){o[k]=un(v[k]);});return o;})(d);
     return {path:r.path,data:d};
   });
@@ -9042,7 +9059,7 @@ ACT.brRun=function(){
 
 function openSettings(){
   var t=themeMode(), a=ls('bb-accent')||'navy', org=ST.org||{};
-  var html='<div class="field"><span>Theme</span><div class="seg">'+[['system','Match device'],['light','Light'],['dark','Dark']].map(function(o){return '<button type="button" data-theme-opt="'+o[0]+'" aria-pressed="'+(t===o[0])+'">'+o[1]+'</button>';}).join('')+'</div></div>'+
+  var html=(isOwner()&&!VA?n2PickHTML():'')+'<div class="field"><span>Theme</span><div class="seg">'+[['system','Match device'],['light','Light'],['dark','Dark']].map(function(o){return '<button type="button" data-theme-opt="'+o[0]+'" aria-pressed="'+(t===o[0])+'">'+o[1]+'</button>';}).join('')+'</div></div>'+
     (isOwner()?'<div class="field"><span>Colour (Owner only)</span><div class="swatches">'+ACCENTS.map(function(o){return '<button type="button" class="swatch" data-accent-opt="'+o[0]+'" aria-pressed="'+(a===o[0])+'" style="--sw:'+o[2]+'"><i></i>'+o[1]+'</button>';}).join('')+
       '<label class="swatch swatch-custom'+(a==='custom'?' on':'')+'" style="--sw:'+esc(ls('bb-accent-custom')||'#0f766e')+'"><i></i>Custom…<input type="color" id="accCustom" value="'+esc(ls('bb-accent-custom')||'#0f766e')+'" aria-label="Choose your own colour"></label>'+
       '</div><small class="g">Pick any colour with <b>Custom…</b>; very light colours are darkened a little so text stays readable. Everyone else always sees navy. Theme and colour are saved on this device only.</small></div>':'<p class="g small muted">Theme is saved on this device only.</p>')+
@@ -9057,7 +9074,8 @@ function openSettings(){
   openModal({title:'Settings',html:html,
     actions:(VA?[{label:'Stop viewing',value:'va'}]:MODE==='firebase'?[{label:'Sign out',value:'out',kind:'danger'}]:[{label:'Reset demo data',value:'reset',kind:'danger'}]).concat([{label:'Close',value:'close'}]).concat(isOwner()?[{label:'Save organisation',value:'save',kind:'primary'}]:[]),
     onClick:function(e,w){
-      var b=e.target.closest('[data-theme-opt],[data-accent-opt]');
+      var b=e.target.closest('[data-theme-opt],[data-accent-opt]'), lk=e.target.closest('[data-look-opt]');
+      if(lk&&lk.getAttribute('aria-pressed')!=='true'){$$('[data-look-opt]',w).forEach(function(x){x.setAttribute('aria-pressed',String(x===lk));});n2Choose(lk.dataset.lookOpt);}
       if(b){if(b.dataset.themeOpt){ls('bb-theme',b.dataset.themeOpt);$$('[data-theme-opt]',w).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});}else{ls('bb-accent',b.dataset.accentOpt);$$('[data-accent-opt]',w).forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});var sc=$('.swatch-custom',w);if(sc)sc.classList.remove('on');}applyAppearance();}
       if(e.target.closest('[data-pw]')){var cur=$('#pwCur',w).value,nw=$('#pwNew',w).value;if(nw.length<8){toast('Use a new password of at least 8 characters.');return;}Auth.changePassword(cur,nw).then(function(){toast('Password changed');$('#pwCur',w).value='';$('#pwNew',w).value='';},function(er){toast(er.message);});}
     },
@@ -9168,6 +9186,7 @@ function boot(){
     },function(e){if(e.code==='permission-denied')return viewNotPosted();view.innerHTML='<div class="empty"><p>Could not load your post: '+esc(e.message)+'</p><button class="btn" onclick="location.reload()">Try again</button></div>';});
   });
 }
+/* HQ-LOOK-JS */
 boot();
 })();
 </script>

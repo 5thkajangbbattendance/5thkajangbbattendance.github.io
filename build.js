@@ -39,7 +39,9 @@ fs.writeFileSync(path.join(__dirname, 'index.html'),
 
 /* The Year in Review pictures (bb-review.js) go in where a page has the comment BB-REVIEW: Parade HQ and the member page. */
 const review = page => page.replace('<!-- BB-REVIEW -->', () => '<script>\n' + fs.readFileSync(path.join(__dirname, 'bb-review.js'), 'utf8') + '</script>');
-const app = review(fs.readFileSync(path.join(__dirname, 'app.html'), 'utf8')).replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
+/* Parade HQ's new look: its styles and script are in their own files and go in where app.html has HQ-LOOK-CSS and HQ-LOOK-JS. */
+const look = page => ['css', 'js'].reduce((p, x) => p.replace('/* HQ-LOOK-' + x.toUpperCase() + ' */', () => fs.readFileSync(path.join(__dirname, 'hq-look.' + x), 'utf8').trim()), page);
+const app = review(look(fs.readFileSync(path.join(__dirname, 'app.html'), 'utf8'))).replace(/src="bb-crest\.png"/g, 'src="../bb-crest.png"');
 fs.mkdirSync(path.join(__dirname, 'attendance'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'attendance', 'index.html'),
   shell('<link rel="icon" href="../bb-crest.png"><link rel="apple-touch-icon" href="../img/app/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">' +
