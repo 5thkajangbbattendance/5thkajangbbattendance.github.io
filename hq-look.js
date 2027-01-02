@@ -134,7 +134,7 @@ function n2Inventory(){
     if(!s){s=d.createElement('style');s.id='n2inv';d.head.appendChild(s);var l=document.querySelector('link[href*="Figtree"]');if(l)d.head.appendChild(l.cloneNode());}
     var c=getComputedStyle(document.documentElement), v=['bg','surface','surface-2','surface-3','ink','ink-2','muted','line','line-strong','acc','p','p-bg','p-bd','l','l-bg','l-bd','a','a-bg','a-bd','shadow','gold','brass','gold-on-dark','deep'].map(function(k){return '--'+k+':'+c.getPropertyValue('--'+k).trim();});
     var css='html:root:root{'+v.join(';')+';--acc-text:'+c.getPropertyValue('--acc-tl')+';--accent:'+(isDark()?c.getPropertyValue('--acc-td'):c.getPropertyValue('--acc'))+';--accent-ink:'+(isDark()?'#0B0E14':'#fff')+';--f:Figtree,system-ui,sans-serif;--fd:var(--f);--fn:var(--f)}'+(isDark()?'html:root:root{--acc-text:'+c.getPropertyValue('--acc-td')+'}':'')+
-      'html:root:root{--r-card:18px;--r-ctl:12px}'+(n2Wide()?'':'.page.page{padding:14px 16px 30px}');
+      'html:root:root{--r-card:18px;--r-ctl:12px}select,input,button{font-family:var(--f)!important}'+(n2Wide()?'':'.page.page{padding:14px 16px 30px}');
     if(s.textContent!==css) s.textContent=css;
   }catch(e){}};
   if(!f.dataset.n2){f.dataset.n2='1';f.addEventListener('load',go);} go();

@@ -22,7 +22,7 @@ test('the Owner goes back to the old look with one press, for every login and ev
     await openSettings(a); await a.page.click('[data-look-opt="old"]'); await until(async () => (await a.db())['config/org'].look === 'old', 'saved');
     assert.equal(await isNew(a), false); assert.equal(await a.page.getAttribute('[data-look-opt="old"]', 'aria-pressed'), 'true'); assert.equal(await a.page.getAttribute('[data-look-opt="new"]', 'aria-pressed'), 'false');
     await a.page.keyboard.press('Escape'); await gone(a);
-    const old = async x => { assert.equal(await isNew(x), false); assert.ok(await x.page.locator('.kpis').count(), 'the old Command page'); assert.ok(!(await x.nav()).includes('sheet')); assert.equal(await x.page.locator('#n2Band,#n2Mf,.n2-tabs,.td,.n2-find').count(), 0, 'nothing of the new look is left'); assert.deepEqual(await x.sticksOut(), []); };
+    const old = async x => { assert.equal(await isNew(x), false); assert.ok(await x.page.locator('.kpis').count(), 'the old Command page'); assert.ok(!(await x.nav()).includes('sheet')); assert.equal(await x.page.locator('#n2Band,#n2Mf,#n2Mn,.n2-tabs,.td,.n2-find').count(), 0, 'nothing of the new look is left'); assert.deepEqual(await x.sticksOut(), []); };
     await old(a); await a.page.reload(); await a.waitReady(); await old(a);
     assert.equal(await a.page.evaluate(() => localStorage.getItem('bb-look')), 'old', 'remembered, so the page opens in it straight away');
     await a.as('demo-sq1'); await a.go('members'); assert.equal(await isNew(a), false); await a.mark('p13', 'L').click(); await saved(a, 'p13', 'L');
@@ -42,7 +42,7 @@ test('only the Owner has the switch, and not while viewing as someone', async ()
 
 /* ---------- the menu ---------- */
 test('every login: the menu has one line per place, the tabs are its pages, and everything fits on every size', async () => {
-  const want = { 'demo-owner': 'today attendance people awards stores website staff', 'demo-pc': 'today attendance people stores', 'demo-sq1': 'today attendance people stores', 'demo-cs': 'awards', 'demo-web': 'stores website', 'demo-uni': 'stores' };
+  const want = { 'demo-owner': 'today attendance calendar duty people mlogins cs uniform inventory website staff', 'demo-pc': 'today calendar duty people inventory', 'demo-sq1': 'today calendar duty people inventory', 'demo-cs': 'cs', 'demo-web': 'uniform website', 'demo-uni': 'uniform inventory' };
   await Promise.all([[1440, 900], [1100, 760], [820, 1100], [390, 844]].map(async ([width, height]) => {
     const a = await t.open(width < 1000 ? { phone: { width, height } } : { context: await t.browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Kuala_Lumpur', locale: 'en-GB', serviceWorkers: 'block' }) });
     for (const uid of Object.keys(want)) {
@@ -50,7 +50,7 @@ test('every login: the menu has one line per place, the tabs are its pages, and 
       for (const id of pls.flatMap(x => x[1])) {
         await a.go(id); assert.deepEqual(await a.sticksOut(), [], uid + ' ' + id + ' ' + width);
         const g = await a.page.evaluate(() => { const vis = e => e && e.getBoundingClientRect().height > 0, tabs = [...document.querySelectorAll('.n2-tabs')].filter(vis); return { now: [...document.querySelectorAll('#sideNav [aria-current],#bnav [aria-current]')].filter(vis).map(x => x.dataset.place), tabs: tabs.map(n => [...n.querySelectorAll('a')].map(x => x.dataset.tab).join(' ')), on: tabs.map(n => n.querySelector('[aria-current]').dataset.tab).join(), h1: [...document.querySelectorAll('#view h1')].length }; });
-        const pl = pls.find(x => x[1].includes(id)); assert.equal(g.now.length, 1, uid + ' ' + id); assert.ok(g.now[0] === pl[0] || g.now[0] === '__more', g.now[0]); assert.equal(g.h1, 1, id);
+        const pl = pls.find(x => x[1].includes(id)), bar = width >= 1000 || (pls.length > 1 && pls.indexOf(pl) < 5); assert.deepEqual(g.now, bar ? [pl[0]] : [], uid + ' ' + id + ' ' + width); assert.equal(g.h1, 1, id);
         assert.deepEqual(g.tabs, pl[0] === 'today' || pl[1].length < 2 ? [] : [pl[1].join(' ')], uid + ' ' + id + ' ' + width); if (g.tabs.length) assert.equal(g.on, id);
       }
     }
@@ -62,13 +62,77 @@ test('the numbers in the menu and on the tabs are what is waiting, and go down w
   const a = await t.open({ go: 'leave' }), n = async s => ((await a.page.locator(s + ' .nbadge').count()) ? +(await a.page.locator(s + ' .nbadge').first().textContent()) : 0);
   await until(async () => await n('#sideNav [data-place="attendance"]') === 2, 'two waiting'); assert.equal(await n('.n2-tabs [data-tab="leave"]'), 2); await until(async () => await n('#sideNav [data-place="website"]') === 6, '1 enquiry and 5 form responses');
   await a.page.click('[data-lv="lv1"] [data-act="lvApprove"]'); await a.press('yes'); await a.page.locator('.modal-wrap [data-m="__close"]').click({ timeout: 1500 }).catch(() => {}); await until(async () => await n('#sideNav [data-place="attendance"]') === 1, 'one left'); assert.equal(await n('.n2-tabs [data-tab="leave"]'), 1);
-  const p = await t.open({ phone: PH }); await until(async () => +(await p.page.locator('#bnav [data-place="__more"] .nbadge').textContent()) === 7, 'the places behind More, added up'); await p.ctx.close(); await a.ctx.close();
+  const p = await t.open({ phone: PH }); await until(async () => +(await p.page.locator('#n2Mn .nbadge').textContent()) === 7, 'the places that are only in the menu, added up'); await p.ctx.close(); await a.ctx.close();
 });
 
-test('More on a phone has every place that is not in the bar, and the public site', async () => {
-  const a = await t.open({ phone: PH, go: 'command' }); assert.deepEqual(await a.page.$$eval('#bnav [data-place]', l => l.map(x => x.dataset.place)), ['today', 'attendance', 'people', 'awards', '__more']);
-  await a.page.tap('#bnav [data-act="more"]'); await a.page.waitForSelector('.n2-more'); const m = await a.page.$$eval('.n2-more [data-m]', l => l.map(x => x.dataset.m)); for (const x of ['orders', 'inventory', 'website', 'staff', 'activity', '__settings']) assert.ok(m.includes(x), x);
-  await a.press('staff'); await a.page.waitForSelector('#bnav [data-act="more"][aria-current="page"]'); assert.equal(await a.hash(), '#staff'); assert.equal(await a.text('#mTitle'), 'Staff'); assert.deepEqual(a.errors, []); await a.ctx.close();
+test('the phone’s menu opens from the left with every place, shows where you are, and closes in every way', async () => {
+  const a = await t.open({ phone: PH, go: 'command' }), open = async () => { await a.page.tap('#n2Mn'); await a.page.waitForSelector('.n2-drw .n2-dn'); await a.page.waitForFunction(() => document.querySelector('.n2-drw .modal').getBoundingClientRect().left === 0); };
+  assert.deepEqual(await a.page.$$eval('#bnav [data-place]', l => l.map(x => x.dataset.place)), ['today', 'attendance', 'calendar', 'duty', 'people']);
+  await open(); const box = await a.page.$eval('.n2-drw .modal', e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.bottom, r.width / innerWidth]; }); assert.deepEqual(box.slice(0, 3), [0, 0, PH.height]); assert.ok(box[3] > .6 && box[3] < .9, 'the page behind can still be seen');
+  const m = await a.page.$$eval('.n2-dn a', l => l.map(x => [x.dataset.m, x.querySelector('.fl,span').textContent])); assert.deepEqual(m.map(x => x[1]), ['Home', 'Attendance', 'Calendar', 'Duty roster', 'People', 'Member logins', 'Community Service', 'Uniform', 'Inventory', 'Website', 'Staff']);
+  assert.deepEqual(await a.page.$$eval('.n2-dn [aria-current]', l => l.map(x => x.dataset.m)), ['today']); assert.equal(await a.page.getAttribute('.n2-drw .n2-out', 'href'), '../'); assert.doesNotMatch(await a.text('.n2-drw'), /Settings/);
+  /* X, outside, Escape and the phone’s back button */
+  await a.press('__close'); await gone(a); await open(); await a.page.mouse.click(PH.width - 8, 400); await gone(a); await open(); await a.page.keyboard.press('Escape'); await gone(a);
+  await a.go('dates'); await open(); await a.page.goBack(); await gone(a); assert.equal(await a.hash(), '#command');
+  /* choosing a place goes there; one that is not in the bar leaves nothing lit in the bar */
+  await open(); await a.page.tap('.n2-dn [data-m="staff"]'); await a.page.waitForFunction(() => location.hash === '#staff'); await gone(a); await until(async () => (await a.text('#mTitle')) === 'Staff', 'the title'); assert.equal(await a.page.locator('#bnav [aria-current]').count(), 0);
+  await open(); assert.deepEqual(await a.page.$$eval('.n2-dn [aria-current]', l => l.map(x => x.dataset.m)), ['staff']); await a.page.tap('.n2-dn [data-m="today"]'); await a.page.waitForFunction(() => location.hash === '#command'); await gone(a); assert.deepEqual(a.errors, []); await a.ctx.close();
+});
+
+test('the whole menu fits without scrolling on short phones and small laptops', async () => {
+  await Promise.all([[360, 640], [320, 568], [390, 844], [820, 1100]].map(async ([width, height]) => {
+    const a = await t.open({ phone: { width, height }, go: 'command' }); await a.page.tap('#n2Mn'); await a.page.waitForSelector('.n2-drw .n2-dn'); await a.page.waitForFunction(() => document.querySelector('.n2-drw .modal').getBoundingClientRect().left === 0);
+    const g = await a.page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), l = [...document.querySelectorAll('.n2-dn a')].map(x => x.getBoundingClientRect().height); return [r('.n2-dn a:last-child').bottom, r('.n2-out').bottom, Math.min(...l)]; });
+    if (height >= 640) { assert.ok(g[1] <= height, 'Public site ends at ' + g[1] + ' of ' + height); } assert.ok(g[2] >= 39.5, 'big enough to press: ' + g[2]); assert.deepEqual(await a.sticksOut(), []); await a.ctx.close();
+  }));
+  await Promise.all([[1366, 620], [1100, 700], [1024, 740], [1180, 640], [1440, 900]].map(async ([width, height]) => {
+    const a = await t.open({ context: await t.browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', timezoneId: 'Asia/Kuala_Lumpur', locale: 'en-GB' }), go: 'cs' });
+    const g = await a.page.evaluate(() => { const e = document.querySelector('.side'), l = [...document.querySelectorAll('#sideNav a')]; return { over: e.scrollHeight - e.clientHeight, lap: l.slice(1).some((x, i) => x.getBoundingClientRect().top < l[i].getBoundingClientRect().bottom - 1), foot: document.querySelector('.n2-me').getBoundingClientRect().bottom <= innerHeight, set: [...document.querySelectorAll('.side a,.side button')].some(x => /^\s*Settings\s*$/.test(x.textContent)) }; });
+    assert.deepEqual(g, { over: 0, lap: false, foot: true, set: false }, width + 'x' + height); await a.ctx.close();
+  }));
+});
+
+test('a place goes by the name of its page when that is all a login may open, and a login with one place has no menu', async () => {
+  const make = db => { const c = (name, read) => ({ username: name.toLowerCase(), name, duty: 'custom', active: true, access: { read, write: [], see: [], mark: [] } }); db['staff/one'] = c('One', ['enquiries']); db['staff/two'] = c('Two', ['enquiries', 'inv', 'badges']); }, a = await t.open({ phone: PH, edit: make, as: 'two' }), see = (x, s) => x.page.locator(s).isVisible();
+  const names = () => a.page.$$eval('#sideNav a', l => l.map(x => (x.querySelector('.fl') || x.querySelector('span')).textContent)); assert.deepEqual(await names(), ['Badges', 'Inventory', 'Enquiries']); assert.equal(await see(a, '#bnav'), true); assert.equal(await see(a, '#n2Mn'), true); assert.deepEqual(a.errors, []); await a.ctx.close();
+  const b = await t.open({ phone: PH, edit: make, as: 'one', go: 'enquiries' }); await until(async () => (await b.text('#mTitle')) === 'Enquiries', 'the title'); assert.equal(await see(b, '#bnav'), false); assert.equal(await see(b, '#n2Mn'), false); assert.equal(await see(b, '#mAvatar'), true); assert.deepEqual(await b.sticksOut(), []); assert.deepEqual(b.errors, []); await b.ctx.close();
+});
+
+test('your name opens Settings on every size', async () => {
+  for (const phone of [undefined, PH]) { const a = await t.open({ phone, as: 'demo-sq1' }); await a.page.locator(phone ? '#mAvatar' : '.n2-who').click(); await a.page.waitForSelector('.modal-wrap'); assert.match(await a.text('.modal-wrap'), /Settings/); await a.page.keyboard.press('Escape'); await gone(a); await a.ctx.close(); }
+});
+
+test('a commander on a phone: the names show under the group that is pressed, and can be marked there', async () => {
+  await Promise.all([[390, 844], [360, 640], [820, 1100]].map(async ([width, height]) => {
+    const a = await t.open({ phone: { width, height }, as: 'demo-pc', go: 'command' }), db = await a.db(), of = s => Object.keys(db).filter(k => k.startsWith('people/') && db[k].section === s && db[k].active !== false).map(k => k.slice(7)).sort();
+    const shown = () => a.page.$$eval('#view .row[data-pid]', l => l.filter(x => x.getBoundingClientRect().height).map(x => x.dataset.pid).sort()), on = () => a.page.$$eval('.td-g[aria-pressed="true"]', l => l.map(x => x.dataset.g)), bar = () => a.page.locator('#bnav').isVisible();
+    assert.deepEqual(await on(), ['primers'], 'the first group is open straight away'); assert.deepEqual(await shown(), of('primers'));
+    await a.page.tap('.td-g[data-g="officers"]'); await a.page.waitForFunction(() => document.querySelector('.td-g[data-g="officers"]').getAttribute('aria-pressed') === 'true'); assert.deepEqual(await shown(), of('officers')); assert.equal(await bar(), true, 'still on Home, the bar stays'); assert.equal(await a.hash(), '#command');
+    /* the cards stay on screen above the names */
+    await a.page.waitForTimeout(600); const g = await a.page.evaluate(() => { const c = document.querySelector('.td-g[data-g="officers"]').getBoundingClientRect(), r = document.querySelector('#view .row[data-pid]').getBoundingClientRect(); return [c.top >= 0, c.bottom <= r.top, r.bottom <= innerHeight]; }); assert.deepEqual(g, [true, true, true], width + 'x' + height);
+    const pid = (await shown())[0]; await a.mark(pid, 'P').tap(); await saved(a, pid, 'P'); assert.match(await a.text('.td-g[data-g="officers"] .n'), /^1\//); assert.deepEqual(await on(), ['officers']);
+    await a.page.tap('.td-g[data-g="primers"]'); await a.page.waitForFunction(() => document.querySelector('.td-g[data-g="primers"]').getAttribute('aria-pressed') === 'true'); assert.deepEqual(await shown(), of('primers')); assert.deepEqual(await a.sticksOut(), []); assert.deepEqual(a.errors, []); await a.ctx.close();
+  }));
+});
+
+test('Inventory fills the screen: nothing empty under it, and only the list scrolls', async () => {
+  await Promise.all([[390, 844], [360, 640], [820, 1100], [1440, 900]].map(async ([width, height]) => {
+    const ph = width < 1000, a = await t.open(Object.assign(ph ? { phone: { width, height } } : { context: await t.browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' }) }, { go: 'inventory' })), f = a.page.frameLocator('#invFrame'); await f.locator('.kpi').first().waitFor();
+    await a.page.evaluate(() => scrollTo(0, 9999)); const g = await a.page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { y: scrollY, page: document.documentElement.scrollHeight - innerHeight, f: r('#invFrame').bottom, b: r('#bnav').height ? r('#bnav').top : innerHeight }; });
+    assert.equal(g.y, 0); assert.ok(g.page <= 0, 'the page itself does not scroll'); const gap = g.b - g.f; assert.ok(gap >= -1 && gap <= (ph ? 1 : 12), width + ': ' + gap + ' empty under the list');
+    const fr = a.page.frames().find(x => /^\/inventory\//.test(new URL(x.url()).pathname)), i = await fr.evaluate(() => { scrollTo(0, 99999); const d = document.documentElement; return { down: scrollY > 0, over: d.scrollWidth - d.clientWidth, side: document.querySelector('.card').getBoundingClientRect().left }; }); assert.ok(i.down, 'the list scrolls'); assert.equal(i.over, 0); if (ph) assert.ok(i.side >= 12, 'a margin beside the cards: ' + i.side);
+    await a.go('dates'); assert.equal(await a.page.evaluate(() => getComputedStyle(document.body).overflowY !== 'hidden'), true, 'other pages scroll again'); assert.deepEqual(a.errors, []); await a.ctx.close();
+  }));
+});
+
+test('the staff Forms page: a short list, every part of one form fits, and a draft says so in one sentence', async () => {
+  await Promise.all([320, 390, 820, 1280].map(async width => {
+    const a = await t.open(Object.assign(width < 1000 ? { phone: { width, height: 800 } } : {}, { go: 'forms' })); await a.page.waitForSelector('.fm-card'); const c = await a.page.$$eval('.fm-card', l => l.map(x => [x.getBoundingClientRect().height, x.querySelector('.fm-cv').getBoundingClientRect().width])); assert.equal(c.length, 2); for (const [h, w] of c) { assert.ok(h < 190, 'a row, not a big empty box: ' + h); assert.ok(w <= 70); }
+    if (width < 700) assert.equal(new Set(await a.page.$$eval('#view .kpi', l => l.map(x => Math.round(x.getBoundingClientRect().top)))).size, 1, 'the numbers in one row');
+    await a.page.locator('.fm-card', { hasText: 'Camp' }).click(); await a.page.waitForSelector('[data-act="fmTab"]');
+    for (const tab of ['questions', 'responses', 'share']) { await a.act('fmTab', '[data-v="' + tab + '"]').click(); await a.page.waitForSelector('[data-act="fmTab"][data-v="' + tab + '"][aria-pressed="true"]'); assert.deepEqual(await a.sticksOut(), [], tab + ' ' + width); }
+    assert.ok(await a.page.$eval('#view .notice span', e => e.getBoundingClientRect().height < 90)); assert.match((await a.text('#view .notice span')).replace(/\s+/g, ' '), /^This form is draft, so parents cannot send responses yet\./); assert.deepEqual(a.errors, []); await a.ctx.close();
+  }));
 });
 
 /* ---------- search ---------- */
@@ -222,9 +286,11 @@ test('the Year sheet shows every mark of the half year, parade-off days and the 
   const n = s => ds.filter(d => d.startsWith('2026') && (db['parades/' + d].marks || {}).p13 && db['parades/' + d].marks.p13.s === s).length; assert.deepEqual(r.slice(-5), ['P', 'L', 'H', 'E', 'A'].map(s => n(s) ? String(n(s)) : '·'), 'the totals are for the whole year');
   await a.act('n2half', '[data-v="0"]').click(); h = await heads(); assert.ok(h.includes('7Mar')); r = await line(nm); assert.equal(r[h.indexOf('7Mar') + 1], 'Half-day present');
   await a.act('n2sg', '[data-v="sq2"]').click(); assert.equal(await a.page.locator('.ys tbody tr').count(), 13); assert.deepEqual(a.errors, []); await a.ctx.close();
-  const b = await t.open({ as: 'demo-sq1', phone: PH, go: 'sheet' }); const names = await b.page.$$eval('.ys tbody .n', l => l.map(x => x.textContent)); assert.equal(names.length, 13); assert.equal(await b.page.locator('[data-act="n2sg"][data-v="sq2"]').count(), 0); assert.deepEqual(await b.sticksOut(), []);
+  const b = await t.open({ edit: db => { db['staff/rep'] = { username: 'rep', name: 'Rep', duty: 'custom', active: true, access: { read: ['reports'], write: [], see: ['sq1', 'sq3'], mark: [] } }; }, as: 'rep', phone: PH, go: 'sheet' }); assert.deepEqual(await b.page.$$eval('[data-act="n2sg"]', l => l.map(x => x.dataset.v).filter(x => x !== 'all')), ['sq1', 'sq3']); await b.act('n2sg', '[data-v="sq1"]').click(); const names = await b.page.$$eval('.ys tbody .n', l => l.map(x => x.textContent)); assert.equal(names.length, 13); assert.deepEqual(await b.sticksOut(), []);
   /* a long name stays in its own column */
   assert.deepEqual(await b.page.$$eval('.ys tbody .n', l => l.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent)), []); await b.ctx.close();
+  /* squad leaders and commanders only mark: no Year sheet in their menu, and its address sends them Home */
+  for (const uid of ['demo-sq1', 'demo-pc']) { const c = await t.open({ as: uid }); assert.ok(!(await c.nav()).includes('sheet'), uid); await c.page.evaluate(() => { location.hash = 'sheet'; }); await c.page.waitForFunction(() => location.hash !== '#sheet'); await c.page.waitForSelector('.td'); assert.equal(await c.page.locator('.ys').count(), 0); await c.page.keyboard.press('/'); await c.page.fill('#n2q', 'year sheet'); assert.match(await c.text('#n2r'), /Nothing matches/); await c.ctx.close(); }
 });
 
 test('a login that marks nobody, and a squad with nobody in it, get a page that still makes sense', async () => {
@@ -234,5 +300,5 @@ test('a login that marks nobody, and a squad with nobody in it, get a page that 
 
 test('the theme button goes light, dark, auto, and the whole page follows', async () => {
   const a = await t.open({ go: 'command' }), dark = () => a.page.evaluate(() => [document.documentElement.classList.contains('dk'), getComputedStyle(document.querySelector('#view .card')).backgroundColor]), seen = {};
-  for (let i = 0; i < 3; i++) { await a.page.click('#n2Theme'); const w = await a.text('#n2Theme'), d = await dark(); seen[w] = d; } assert.deepEqual(Object.keys(seen).sort(), ['Auto', 'Dark', 'Light']); assert.equal(seen.Dark[0], true); assert.equal(seen.Light[0], false); assert.notEqual(seen.Dark[1], seen.Light[1]); assert.deepEqual(a.errors, []); await a.ctx.close();
+  for (let i = 0; i < 3; i++) { await a.page.click('#n2Theme'); const w = (await a.page.textContent('#n2Theme')).trim(), d = await dark(); seen[w] = d; } assert.deepEqual(Object.keys(seen).sort(), ['Auto', 'Dark', 'Light']); assert.equal(seen.Dark[0], true); assert.equal(seen.Light[0], false); assert.notEqual(seen.Dark[1], seen.Light[1]); assert.deepEqual(a.errors, []); await a.ctx.close();
 });

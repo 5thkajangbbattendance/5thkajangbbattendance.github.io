@@ -11,7 +11,7 @@ const EXPECT = {
   'demo-sq1': ['command', 'members', 'duty', 'person', 'dates', 'inventory'],
   'demo-cs': ['cs'], 'demo-web': ['website', 'notices', 'forms', 'enquiries', 'orders'], 'demo-uni': ['inventory', 'orders', 'unisetup']
 };
-const sorted = x => x.slice().sort(), SHEET = ['demo-owner', 'demo-admin', 'demo-pc', 'demo-sq1', 'one-run', 'one-reports'], plus = (uid, l) => sorted(LOOK === 'new' && SHEET.includes(uid) ? l.concat('sheet') : l);
+const sorted = x => x.slice().sort(), SHEET = ['demo-owner', 'demo-admin', 'one-reports'], plus = (uid, l) => sorted(LOOK === 'new' && SHEET.includes(uid) ? l.concat('sheet') : l);
 
 for (const uid of Object.keys(EXPECT)) test(uid + ': the menu shows exactly its pages, and other addresses lead away', async () => {
   const a = await t.open({ as: uid });

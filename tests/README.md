@@ -26,7 +26,7 @@ Playwright is not in `package.json`, because the cloud sessions already have it 
 | `browser/marking` | Marks, notes, points and the attendance rate |
 | `browser/hours` | Marking opens and closes on time; dismiss, open and reopen |
 | `browser/leave` | Approve, decline, undo |
-| `browser/look` | The new look: the switch in Settings, menu and tabs, squad cards, register, Undo, search, one person's record, the Year sheet, outlines that can be seen in light and dark |
+| `browser/look` | The new look: the switch in Settings, menu and tabs, the phone's side menu, a commander's Home, Inventory without empty space, the staff Forms page, squad cards, register, Undo, search, one person's record, the Year sheet, outlines that can be seen in light and dark |
 | `browser/permissions` | Which pages each login can open |
 | `browser/memberlogin` | Codes, set-up, the member's own page (Seniors only) |
 | `browser/records` | Badges, service hours, age, roster, report, orders |
@@ -36,6 +36,7 @@ Playwright is not in `package.json`, because the cloud sessions already have it 
 | `browser/review` | Year in Review pictures and the live parade screen |
 | `browser/pages` | Every page opens and fits the screen, light and dark |
 | `browser/status` | Closing and opening the website; the "having trouble" screen |
+| `browser/pubforms` | The leave form and the sign-up forms: every size in light and dark, every kind of question, missing answers, sent and closed |
 | `browser/website` | Sign in menu, leave form, uniform order |
 | `browser/build` | `node build.js` was run; no roster files in the repo |
 | `rules/access` | Who can read and change each part of the database |
